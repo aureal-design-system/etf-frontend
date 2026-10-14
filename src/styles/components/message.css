@@ -1,0 +1,113 @@
+/* ===================================================================
+   AUREAL — Message
+   Spec: componentes/message-especificacion.md (Figma 8295:6381)
+
+   Franja de aviso minimalista: sin fondo, sin borde, sin botón de
+   cierre. Para banners informativos discretos dentro de una página.
+
+   No confundir con Alert, que sí tiene fondo, borde, acción y cierre.
+   §4.4: si el mensaje necesita poder cerrarse, probablemente el caso de
+   uso pide Alert, no esto.
+
+   Reutiliza Link (accent, medium) para el CTA inline (§4.1).
+   =================================================================== */
+
+/* ===================================================================
+   TOKENS — la tabla da el MISMO valor en los dos modos salvo el texto:
+
+     Variable                   darkMode        lightMode
+     message/border             color/cyan/500  color/cyan/500
+     message/icon               color/cyan/500  color/cyan/500
+     message/typography/primary primary         primary
+   =================================================================== */
+
+:root,
+[data-theme='light'],
+[data-theme='dark'] {
+}
+
+:root {
+  --message-icon: var(--color-cyan-500);
+  --message-border: var(--color-cyan-500);
+}
+
+.message {
+  display: flex;
+  align-items: center;
+  gap: var(--spacing-16);
+  width: 100%;
+  max-width: 106rem; /* 1696px */
+  min-width: 21rem; /* 336px, confirmado en vivo */
+  /* docs/Message.md: los 4 lados llevan message/border de 1px, con radio
+     SOLO en las esquinas derechas — confirmado en vivo en los 2 tipos.
+     El spec previo decía "sin fondo, sin borde"; la implementación
+     anterior no tenía ninguno de los dos. */
+  border: var(--border-weight-1) var(--border-style-solid) var(--message-border);
+  border-radius: 0 var(--radius-size-12) var(--radius-size-12) 0;
+  padding: var(--spacing-16);
+  color: var(--message-typography-primary);
+  font-family: var(--typography-family-lato);
+  font-size: var(--typography-size-14);
+  line-height: var(--typography-line-height-1-5);
+  letter-spacing: var(--typography-letter-spacing-3);
+}
+
+/* docs/Message.md: 80px de alto máximo confirmado en vivo para AMBOS
+   tipos (icon e image) — el spec previo había estimado 68px/72px, valores
+   distintos entre sí, que no coincidían con el dato real. */
+.message--icon,
+.message--image { max-height: 5rem; } /* 80px */
+
+.message__icon {
+  flex-shrink: 0;
+  display: grid;
+  place-items: center;
+  width: var(--icons-size-24);
+  height: var(--icons-size-24);
+  color: var(--message-icon);
+}
+
+/* §2.2: Logos, Platform=EOMM+ — reemplaza al ícono en type="image". */
+.message__logo {
+  flex-shrink: 0;
+  display: block;
+  width: 8.9375rem; /* 143px */
+  height: var(--spacing-40);
+  object-fit: contain;
+}
+
+.message__text {
+  display: flex;
+  align-items: center;
+  gap: var(--spacing-4);
+  min-width: 0;
+}
+
+/* docs/Message.md: el texto trunca a 1 línea con ellipsis en Figma
+   (whitespace-nowrap + text-ellipsis), no hace wrap como antes — el Link
+   siempre queda visible al final de la misma fila. */
+.message__text-content {
+  flex: 1 1 0%;
+  min-width: 0;
+  /* Nunca se recorta: el texto envuelve y el contenedor crece. Antes
+     llevaba `text-overflow: ellipsis` y el contenido largo se leía con
+     "…" — ver Quick start/Quick Start.md §12.2. */
+  overflow-wrap: anywhere;
+}
+
+/* ⚠️ Estos alias se declaran acá, sobre el selector del componente, y no
+   en el bloque `:root` / `[data-theme]`.
+
+   Un `var()` dentro de una custom property se sustituye en el elemento
+   donde está DECLARADA, y el valor ya resuelto se hereda fijo hacia
+   abajo. Declarado en `:root`, `var(--typography-primary)` quedaba
+   congelado en el valor del tema de la página — y adentro de una isla
+   oscura (Panel, Combo Box, FAQs Panel…), que fija su propio juego de
+   tokens, el texto salía blue-900 sobre blue-800: ilegible.
+
+   Declarado sobre el componente, se resuelve con lo que el componente
+   hereda, que es lo correcto esté donde esté. */
+
+.message {
+  --message-typography-primary: var(--typography-primary);
+}

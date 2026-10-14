@@ -1,0 +1,973 @@
+/* ===================================================================
+   ETF Mercado Primario — pantallas
+
+   NO es CSS de design system: es la composición de las pantallas
+   (shell, encabezados, columnas) y las piezas sin componente que cada
+   JSX declara en su cabecera. No redefine ni un color, ni una
+   tipografía, ni un radio, ni un padding de ningún componente del kit.
+
+   Layout: la grilla del sistema (Quick start §11, style.css §4.1):
+   `.layout-content` + `.layout-grid`, sin `max-width` propio. Los únicos
+   `@media` son cambios adaptive en S (`width < 100rem`).
+
+   Sólo tokens. Los colores que cambian con el tema se declaran en los
+   dos bloques (Quick start §10.2).
+   =================================================================== */
+
+/* ─── Tokens de pantalla (siguen al tema) ─────────────────────────── */
+
+:root,
+[data-theme='light'] {
+  --pantalla-fondo: var(--color-neutral-80);
+  --pantalla-superficie: var(--color-neutral-60);
+  --pantalla-texto: var(--color-blue-900);
+  --pantalla-texto-secundario: var(--color-neutral-600);
+  --pantalla-texto-terciario: var(--color-neutral-600);
+  --pantalla-acento: var(--color-blue-700);
+  --etf-borde: var(--color-neutral-200);
+  --etf-peligro: var(--color-red-600);
+  --etf-alerta: var(--color-orange-700);
+  --etf-exito: var(--color-green-700);
+  --etf-info: var(--color-cyan-700);
+  --etf-marca-hecho: var(--color-teal-600);
+}
+
+[data-theme='dark'] {
+  --pantalla-fondo: var(--color-blue-900);
+  --pantalla-superficie: var(--color-blue-800);
+  --pantalla-texto: var(--color-neutral-50);
+  --pantalla-texto-secundario: var(--color-neutral-200);
+  --pantalla-texto-terciario: var(--color-neutral-400);
+  --pantalla-acento: var(--color-blue-300);
+  --etf-borde: var(--color-blue-600);
+  --etf-peligro: var(--color-red-400);
+  --etf-alerta: var(--color-orange-300);
+  --etf-exito: var(--color-green-400);
+  --etf-info: var(--color-cyan-400);
+  --etf-marca-hecho: var(--color-teal-500);
+}
+
+:root {
+  /* La fuente de los íconos (Google Fonts, index.html). */
+  --etf-familia-iconos: 'Material Symbols Outlined';
+}
+
+/* ─── Íconos: Material Symbols ──────────────────────────────────────
+   Sin `size`, el glifo llena el slot del componente del kit donde se use
+   (Sidebar 32, Button 20, Tag 16…): el contenedor es de tamaño y el
+   glifo mide 100cqh. Con `size`, tamaño propio. */
+
+.ms-icon {
+  display: inline-grid;
+  place-items: center;
+  flex-shrink: 0;
+  overflow: hidden;
+  line-height: 1;
+}
+
+.ms-icon--llena {
+  width: 100%;
+  height: 100%;
+  container-type: size;
+}
+
+.ms-icon--fijo {
+  width: var(--icon-size);
+  height: var(--icon-size);
+  vertical-align: middle;
+}
+
+.ms-icon__glifo {
+  font-family: var(--etf-familia-iconos);
+  font-weight: var(--typography-weight-regular);
+  font-style: normal;
+  line-height: 1;
+  letter-spacing: normal;
+  text-transform: none;
+  white-space: nowrap;
+  word-wrap: normal;
+  direction: ltr;
+  -webkit-font-smoothing: antialiased;
+  font-feature-settings: 'liga';
+  font-variation-settings: 'FILL' 0, 'wght' 400, 'GRAD' 0, 'opsz' 24;
+}
+
+.ms-icon--llena .ms-icon__glifo {
+  font-size: 100cqh;
+}
+
+.ms-icon--fijo .ms-icon__glifo {
+  font-size: var(--icon-size);
+}
+
+.ms-icon--relleno .ms-icon__glifo {
+  font-variation-settings: 'FILL' 1, 'wght' 400, 'GRAD' 0, 'opsz' 24;
+}
+
+/* ─── Shell ───────────────────────────────────────────────────────── */
+
+.etf {
+  background-color: var(--pantalla-fondo);
+  color: var(--pantalla-texto);
+  font-family: var(--typography-family-lato);
+}
+
+/* El Header queda fijo arriba: la única barra global. */
+.etf > .header {
+  position: sticky;
+  top: 0;
+  z-index: 20;
+}
+
+.etf__body {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  align-items: start;
+}
+
+/* El Sidebar del kit usa `height: 100%`: este wrapper le da alto y lo
+   deja sticky bajo el Header. */
+.etf__rail {
+  position: sticky;
+  top: var(--layout-header-height);
+  z-index: 10;
+  height: calc(100dvh - var(--layout-header-height));
+}
+
+.etf__main {
+  min-width: 0;
+}
+
+/* La barra de jornada ocupa el lugar de la separación con el Header:
+   el contenido arranca con la mitad del aire de arriba. */
+.etf__main > .layout-content {
+  padding-block-start: var(--spacing-32);
+}
+
+.etf__aviso-global {
+  margin-block-end: var(--grid-gutter);
+}
+
+/* — Marca del producto, en texto (skill §6.1) — */
+.etf__marca {
+  display: inline-flex;
+  align-items: center;
+  min-height: var(--spacing-40);
+  font-family: var(--typography-family-montserrat);
+  font-size: var(--typography-size-20);
+  font-weight: var(--typography-weight-semibold);
+  line-height: var(--typography-line-height-1-5);
+  letter-spacing: var(--typography-letter-spacing-5);
+  color: var(--pantalla-texto);
+  white-space: nowrap;
+}
+
+.etf__marca--footer {
+  font-size: var(--typography-size-16);
+}
+
+/* Rol activo de un usuario de un solo rol: texto, sin selector (S8). */
+.etf__rol {
+  font-size: var(--typography-size-14);
+  font-weight: var(--typography-weight-bold);
+  color: var(--pantalla-texto);
+  white-space: nowrap;
+}
+
+/* — Barra de jornada — */
+.etf-jornada {
+  position: sticky;
+  top: var(--layout-header-height);
+  z-index: 15;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--spacing-12) var(--spacing-24);
+  padding: var(--spacing-12) var(--grid-margin);
+  background-color: var(--pantalla-superficie);
+  border-block-end: var(--border-weight-1) solid var(--etf-borde);
+  font-size: var(--typography-size-14);
+  line-height: var(--typography-line-height-1-5);
+}
+
+.etf-jornada__dato,
+.etf-jornada__estado,
+.etf-jornada__simulacion {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--spacing-8);
+}
+
+.etf-jornada__dato {
+  font-weight: var(--typography-weight-bold);
+}
+
+.etf-jornada__hora {
+  font-variant-numeric: tabular-nums;
+}
+
+.etf-jornada__simulacion {
+  margin-inline-start: auto;
+}
+
+/* — Popover de notificaciones, anclado bajo la campana — */
+.etf-notificaciones-popover {
+  position: fixed;
+  top: calc(var(--layout-header-height) + var(--spacing-8));
+  inset-inline-end: var(--grid-margin);
+  z-index: 30;
+}
+
+/* — Toasts: el kit no define su posición; abajo a la derecha — */
+.etf-toasts {
+  position: fixed;
+  inset-block-end: var(--spacing-24);
+  inset-inline-end: var(--spacing-24);
+  z-index: 40;
+  display: flex;
+  flex-direction: column;
+  gap: var(--spacing-12);
+}
+
+/* ─── Encabezado de página ────────────────────────────────────────── */
+
+.etf-page-header {
+  display: flex;
+  flex-direction: column;
+  gap: var(--spacing-12);
+}
+
+.etf-page-header__fila {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: var(--spacing-16) var(--spacing-24);
+}
+
+.etf-page-header__textos {
+  display: flex;
+  flex-direction: column;
+  gap: var(--spacing-8);
+  min-width: 0;
+}
+
+.etf-page-header__titulo {
+  margin: 0;
+  font-family: var(--typography-family-montserrat);
+  font-size: var(--typography-size-32);
+  font-weight: var(--typography-weight-semibold);
+  line-height: var(--typography-line-height-1-455);
+  color: var(--pantalla-texto);
+  overflow-wrap: anywhere;
+}
+
+.etf-page-header__titulo:focus {
+  outline: none;
+}
+
+.etf-page-header__subtitulo {
+  margin: 0;
+  font-size: var(--typography-size-16);
+  line-height: var(--typography-line-height-1-5);
+  color: var(--pantalla-texto-secundario);
+}
+
+.etf-page-header__estados,
+.etf-page-header__acciones {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--spacing-12);
+}
+
+/* ─── Columnas principal + lateral (skill §6.10) ──────────────────── */
+
+.etf-columna {
+  display: flex;
+  flex-direction: column;
+  gap: var(--grid-gutter);
+  min-width: 0;
+}
+
+.etf-columna--principal {
+  grid-column: span 8;
+}
+
+.etf-columna--lateral {
+  grid-column: span 4;
+}
+
+/* Dentro de la columna el ancho lo da la columna, igual que en
+   `.layout-grid` (style.css §4.1.5): el Panel pierde su tope de kit. */
+.etf-columna > .panel {
+  width: auto;
+  max-width: none;
+}
+
+/* Breakpoint Desktop 1280 × 832 (S) — Quick start §11.1 y §11.8.
+   Adaptive: la lateral pasa debajo de la principal.
+   Literal: las custom properties no funcionan en la condición de @media. */
+@media (width < 100rem) {
+  .etf-columna--principal,
+  .etf-columna--lateral {
+    grid-column: span 12;
+  }
+}
+
+/* ─── Piezas comunes ──────────────────────────────────────────────── */
+
+.etf-seccion__titulo {
+  margin: 0;
+  font-family: var(--typography-family-montserrat);
+  font-size: var(--typography-size-18);
+  font-weight: var(--typography-weight-medium);
+  line-height: var(--typography-line-height-1-5);
+  color: var(--pantalla-texto);
+}
+
+.etf-nota {
+  display: inline-flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--spacing-4);
+  margin: 0;
+  font-size: var(--typography-size-14);
+  line-height: var(--typography-line-height-1-5);
+  color: var(--typography-secondary);
+}
+
+.etf-nota--info {
+  color: var(--pantalla-texto);
+}
+
+.etf-error {
+  font-size: var(--typography-size-14);
+  line-height: var(--typography-line-height-1-5);
+  color: var(--feedback-negative);
+}
+
+.etf-texto {
+  display: flex;
+  flex-direction: column;
+  gap: var(--spacing-12);
+}
+
+.etf-texto p {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--spacing-8);
+  margin: 0;
+  color: inherit;
+}
+
+.etf-acciones {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: var(--spacing-12);
+}
+
+.etf-acciones--pie {
+  padding-block-start: var(--spacing-8);
+}
+
+.etf-acciones-fila {
+  display: inline-flex;
+  gap: var(--spacing-8);
+}
+
+.etf-estado-centrado {
+  display: flex;
+  justify-content: center;
+}
+
+.etf-cargando {
+  display: flex;
+  flex-direction: column;
+  gap: var(--spacing-12);
+}
+
+.etf-dialogo__cuerpo {
+  display: flex;
+  flex-direction: column;
+  gap: var(--spacing-16);
+}
+
+.etf-dialogo__cuerpo p,
+.etf-dialogo__texto {
+  margin: 0;
+  color: inherit;
+}
+
+.etf-dialogo__texto {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--spacing-8);
+}
+
+/* — Botón deshabilitado con su motivo (DisabledReason) — */
+.etf-motivo {
+  display: inline-flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: var(--spacing-4);
+}
+
+.etf-motivo__texto {
+  display: inline-flex;
+  align-items: flex-start;
+  gap: var(--spacing-4);
+  max-width: 22rem; /* layout: el motivo no estira la fila de acciones */
+  font-size: var(--typography-size-12);
+  line-height: var(--typography-line-height-1-5);
+  color: var(--typography-secondary);
+  text-align: end;
+}
+
+/* — KeyValue (<dl>) — */
+.etf-kv {
+  display: grid;
+  gap: var(--spacing-12);
+  margin: 0;
+}
+
+.etf-kv--2 {
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 24rem), 1fr));
+  gap: var(--spacing-16) var(--spacing-32);
+}
+
+.etf-kv__fila {
+  display: flex;
+  flex-direction: column;
+  gap: var(--spacing-2);
+}
+
+.etf-kv__clave {
+  font-size: var(--typography-size-14);
+  line-height: var(--typography-line-height-1-5);
+  color: var(--typography-secondary);
+}
+
+.etf-kv__valor {
+  display: flex;
+  flex-direction: column;
+  margin: 0;
+  font-size: var(--typography-size-16);
+  font-weight: var(--typography-weight-bold);
+  line-height: var(--typography-line-height-1-5);
+  overflow-wrap: anywhere;
+}
+
+.etf-kv__valor--numerico {
+  font-variant-numeric: tabular-nums;
+}
+
+.etf-kv__nota {
+  font-size: var(--typography-size-14);
+  font-weight: var(--typography-weight-regular);
+  color: var(--typography-secondary);
+}
+
+/* — Stepper (lista ordenada) — */
+.etf-stepper {
+  display: flex;
+  flex-direction: column;
+  gap: var(--spacing-16);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.etf-stepper__paso {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--spacing-12);
+}
+
+.etf-stepper__marca {
+  display: inline-grid;
+  place-items: center;
+  flex-shrink: 0;
+  width: var(--icons-size-32);
+  height: var(--icons-size-32);
+  border: var(--border-weight-2) solid var(--etf-borde);
+  border-radius: var(--radius-size-9999);
+  font-weight: var(--typography-weight-bold);
+  font-variant-numeric: tabular-nums;
+}
+
+.etf-stepper__paso--hecho .etf-stepper__marca {
+  border-color: var(--etf-marca-hecho);
+  color: var(--etf-marca-hecho);
+}
+
+.etf-stepper__paso--actual .etf-stepper__marca {
+  border-color: var(--pantalla-acento);
+  color: var(--pantalla-acento);
+}
+
+.etf-stepper__texto {
+  display: flex;
+  flex-direction: column;
+  gap: var(--spacing-2);
+  padding-block-start: var(--spacing-4);
+  min-width: 0;
+}
+
+.etf-stepper__titulo {
+  font-weight: var(--typography-weight-bold);
+}
+
+.etf-stepper__detalle {
+  font-size: var(--typography-size-14);
+  color: var(--typography-secondary);
+}
+
+/* — Celdas de tabla — */
+.etf-celda-icono,
+.etf-celda-falta {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--spacing-4);
+  white-space: nowrap;
+}
+
+.etf-celda-icono--alerta {
+  color: var(--etf-alerta);
+}
+
+.etf-celda-falta {
+  font-weight: var(--typography-weight-bold);
+  color: var(--etf-peligro);
+}
+
+.etf-celda-estado {
+  display: inline-flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--spacing-8);
+}
+
+.etf-celda-estado--columna {
+  flex-direction: column;
+  align-items: flex-start;
+}
+
+.etf-celda-orden {
+  display: inline-flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: var(--spacing-4);
+}
+
+/* ─── Login y selección de rol ────────────────────────────────────── */
+
+.etf-auth {
+  min-height: 0;
+}
+
+.etf-login {
+  display: flex;
+  flex-direction: column;
+  gap: var(--spacing-24);
+}
+
+.etf-login__campos {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 21rem), 1fr));
+  gap: var(--spacing-16) var(--spacing-24);
+  align-items: start;
+}
+
+.etf-login__ingresar {
+  align-self: flex-start;
+}
+
+/* «Mostrar contraseña» va en su propia fila, debajo de los campos. */
+.etf-login__campos > .checkbox {
+  grid-column: 1 / -1;
+}
+
+.etf-login__contexto {
+  display: flex;
+  flex-direction: column;
+  gap: var(--spacing-24);
+}
+
+.etf-login__contexto p {
+  margin: 0;
+  color: inherit;
+}
+
+.etf-login__prueba {
+  display: flex;
+  flex-direction: column;
+  gap: var(--spacing-16);
+  padding-block-start: var(--spacing-24);
+  border-block-start: var(--border-weight-1) solid var(--etf-borde);
+}
+
+.etf-login__prueba-encabezado {
+  display: flex;
+  flex-direction: column;
+  gap: var(--spacing-4);
+}
+
+/* Cards S que llenan su columna (regla 10, patrón Normativas): con el
+   tope de 400 de spec dejaban un hueco a la derecha de cada una. */
+.etf-login__tarjetas,
+.etf-tarjetas {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 21rem), 1fr));
+  gap: var(--grid-gutter);
+}
+
+.etf-login__tarjetas > .card--s,
+.etf-tarjetas > .card--s {
+  width: 100%;
+  max-width: none;
+}
+
+.etf-rol {
+  display: flex;
+  flex-direction: column;
+  gap: var(--spacing-24);
+}
+
+.etf-rol__opciones,
+.etf-form__grupo,
+.etf-candidatos {
+  display: flex;
+  flex-direction: column;
+  gap: var(--spacing-16);
+  margin: 0;
+  padding: 0;
+  border: 0;
+  min-width: 0;
+}
+
+/* ─── Formularios ─────────────────────────────────────────────────── */
+
+.etf-form {
+  display: flex;
+  flex-direction: column;
+  gap: var(--spacing-24);
+}
+
+.etf-form__legend {
+  margin-block-end: var(--spacing-8);
+  padding: 0;
+  font-size: var(--typography-size-14);
+  font-weight: var(--typography-weight-bold);
+  color: var(--pantalla-texto);
+}
+
+.etf-form__opcion {
+  display: flex;
+  flex-direction: column;
+  gap: var(--spacing-4);
+}
+
+.etf-form__opcion > .etf-nota,
+.etf-candidatos__detalle {
+  padding-inline-start: var(--spacing-32);
+}
+
+.etf-form__fila {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--spacing-16);
+}
+
+.etf-form__bloque {
+  display: flex;
+  flex-direction: column;
+  gap: var(--spacing-8);
+}
+
+.etf-candidatos__opcion {
+  display: flex;
+  flex-direction: column;
+  gap: var(--spacing-4);
+}
+
+.etf-candidatos__detalle {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--spacing-8);
+}
+
+.etf-pcf-ref {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--spacing-12);
+  font-weight: var(--typography-weight-bold);
+}
+
+.etf-stepper-numero__fila {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--spacing-12);
+}
+
+/* El campo conserva el ancho del símbolo `Input` (337 px, como los
+   filtros de Pool): una cantidad de 4 dígitos no ocupa todo el Panel. */
+.etf-stepper-numero__fila > .input {
+  flex: 0 1 21.0625rem;
+  min-width: 0;
+}
+
+/* Los botones −/+ se alinean con el campo, no con su label. */
+.etf-stepper-numero__fila > .circular-btn {
+  margin-block-start: var(--spacing-26);
+}
+
+.etf-resumen {
+  display: flex;
+  flex-direction: column;
+  gap: var(--spacing-20);
+}
+
+.etf-canasta {
+  display: flex;
+  flex-direction: column;
+  gap: var(--spacing-8);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.etf-canasta li {
+  display: grid;
+  grid-template-columns: minmax(4rem, auto) 1fr auto;
+  gap: var(--spacing-12);
+  align-items: center;
+  font-size: var(--typography-size-14);
+}
+
+.etf-canasta__nominal {
+  font-variant-numeric: tabular-nums;
+  text-align: end;
+}
+
+.etf-confirmacion {
+  display: flex;
+  flex-direction: column;
+  gap: var(--spacing-24);
+}
+
+.etf-confirmacion__estado {
+  display: flex;
+  align-items: center;
+  gap: var(--spacing-12);
+  color: var(--etf-exito);
+}
+
+/* ─── Panel ───────────────────────────────────────────────────────── */
+
+.etf-tareas {
+  display: flex;
+  flex-direction: column;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.etf-tareas__item {
+  display: grid;
+  grid-template-columns: auto 1fr auto;
+  align-items: center;
+  gap: var(--spacing-16);
+  padding-block: var(--spacing-12);
+  border-block-end: var(--border-weight-1) solid var(--etf-borde);
+}
+
+.etf-tareas__item:last-child {
+  border-block-end: 0;
+}
+
+.etf-tareas__item--danger > .ms-icon { color: var(--etf-peligro); }
+.etf-tareas__item--warning > .ms-icon { color: var(--etf-alerta); }
+.etf-tareas__item--info > .ms-icon { color: var(--etf-info); }
+
+.etf-tareas__texto {
+  overflow-wrap: anywhere;
+}
+
+.etf-vacio-linea {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--spacing-12);
+}
+
+.etf-vacio-linea > .ms-icon {
+  color: var(--etf-exito);
+}
+
+.etf-contadores {
+  display: flex;
+  flex-direction: column;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.etf-contadores li {
+  border-block-end: var(--border-weight-1) solid var(--etf-borde);
+}
+
+.etf-contadores li:last-child {
+  border-block-end: 0;
+}
+
+/* El Link del kit ocupa la fila: contador a la derecha. */
+.etf-contadores li > * {
+  display: flex;
+  width: 100%;
+  padding-block: var(--spacing-8);
+}
+
+.etf-contadores__label {
+  flex: 1;
+}
+
+.etf-contadores__numero {
+  font-weight: var(--typography-weight-bold);
+  font-variant-numeric: tabular-nums;
+}
+
+/* ─── Detalle de orden y monitor ──────────────────────────────────── */
+
+.etf-situacion {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--spacing-12);
+  margin: 0;
+  font-size: var(--typography-size-16);
+  line-height: var(--typography-line-height-1-5);
+  color: var(--pantalla-texto);
+}
+
+.etf-situacion--danger > .ms-icon { color: var(--etf-peligro); }
+.etf-situacion--warning > .ms-icon { color: var(--etf-alerta); }
+.etf-situacion--success > .ms-icon { color: var(--etf-exito); }
+.etf-situacion--info > .ms-icon { color: var(--etf-info); }
+
+.etf-condiciones {
+  display: flex;
+  flex-direction: column;
+  gap: var(--spacing-12);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.etf-condiciones li {
+  display: flex;
+  align-items: center;
+  gap: var(--spacing-8);
+}
+
+.etf-condiciones__ok > .ms-icon { color: var(--etf-exito); }
+.etf-condiciones__falta > .ms-icon { color: var(--etf-peligro); }
+
+/* — Medidor «día N de 5» (DeferralMeter, sin componente) — */
+.etf-medidor {
+  display: grid;
+  grid-template-columns: repeat(5, 1fr);
+  gap: var(--spacing-4);
+  margin-block-end: var(--spacing-16);
+}
+
+.etf-medidor__dia {
+  height: var(--spacing-8);
+  border-radius: var(--radius-size-4);
+  background-color: var(--etf-borde);
+}
+
+.etf-medidor__dia--usado {
+  background-color: var(--etf-alerta);
+}
+
+.etf-simulacion,
+.etf-contadores-chips,
+.etf-vista {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--spacing-12);
+}
+
+.etf-expandido {
+  padding-block: var(--spacing-8);
+}
+
+/* ─── Cronograma ──────────────────────────────────────────────────── */
+
+.etf-timeline {
+  display: flex;
+  flex-direction: column;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.etf-timeline__item {
+  display: grid;
+  grid-template-columns: minmax(8rem, 10rem) 1fr;
+  gap: var(--spacing-16);
+  padding: var(--spacing-16) var(--spacing-12);
+  border-inline-start: var(--border-weight-4) solid var(--etf-borde);
+}
+
+.etf-timeline__item--ahora {
+  border-inline-start-color: var(--pantalla-acento);
+  border-radius: var(--radius-size-8);
+  background-color: var(--pantalla-fondo);
+}
+
+.etf-timeline__hora {
+  font-weight: var(--typography-weight-bold);
+  font-variant-numeric: tabular-nums;
+}
+
+.etf-timeline__cuerpo {
+  display: flex;
+  flex-direction: column;
+  gap: var(--spacing-4);
+  min-width: 0;
+}
+
+.etf-timeline__cabecera {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--spacing-8);
+}
+
+.etf-timeline__rol {
+  font-weight: var(--typography-weight-bold);
+  color: var(--pantalla-acento);
+}
+
+.etf-timeline__que {
+  margin: 0;
+  color: inherit;
+}
+
+/* ─── Notificaciones ──────────────────────────────────────────────── */
+
+.etf-notif {
+  display: flex;
+  flex-direction: column;
+  gap: var(--spacing-2);
+}
+
+.etf-notif__titulo--nueva {
+  font-weight: var(--typography-weight-bold);
+}

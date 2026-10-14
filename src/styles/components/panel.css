@@ -1,0 +1,131 @@
+/* ===================================================================
+   AUREAL — Panel
+   Figma: `Panel`, nodo 251:1514 (verificado sobre las tres instancias
+   del frame "Normativas" 251:9780 — 251:9790, 251:11118, 251:12257).
+
+   Superficie de sección: contiene y estructura contenido dentro de una
+   pantalla. A diferencia de `Widget`, el alto lo pone el contenido — no
+   hay alto mínimo. Ver el comentario de Panel.jsx para la comparación
+   completa con Widget.
+
+   Reutiliza Circular Button (tertiary/medium) y la Scrollbar del kit.
+   =================================================================== */
+
+/* ===================================================================
+   TOKENS — uno por modo, tal cual la tabla de variables del componente
+
+     Variable           darkMode          lightMode
+     panel/background   color/blue/800    color/neutral/60
+     panel/typography   primary           primary
+
+   ⚠️ El Panel deja de ser una isla oscura: tiene variante clara real.
+   =================================================================== */
+
+:root,
+[data-theme='light'] {
+  --panel-background: var(--color-neutral-60);
+}
+
+[data-theme='dark'] {
+  --panel-background: var(--color-blue-800);
+}
+
+/* Padding uniforme de 32px, confirmado por geometría: el Header y el
+   Slot arrancan los dos en x=32 y miden 1640 dentro de un Panel de 1704
+   (1704 − 2×32 = 1640).
+
+   El gap de 20px entre el header y el slot sale de la misma aritmética:
+   el Slot está en y=92 con el Header en y=32 y 40px de alto
+   (92 = 32 + 40 + 20). No es un paso de la escala de spacing — es un
+   valor literal del archivo fuente, igual que el gap de 10px del
+   Widget. */
+.panel {
+
+  display: flex;
+  flex-direction: column;
+  gap: var(--spacing-20);
+  width: 100%;
+  padding: var(--spacing-32);
+  border-radius: var(--radius-size-12);
+  background-color: var(--panel-background);
+  color: var(--panel-typography);
+  font-family: var(--typography-family-lato);
+}
+
+/* Header de 40px cuando hay sólo título, 64 cuando hay título +
+   subtítulo (medido sobre 251:11118, que es el único de los tres con
+   subtítulo). Se implementa con `min-height` y el alto real lo da el
+   contenido, así los dos casos salen de la misma regla.
+
+   Sin borde inferior: esa línea es del Widget, no de este componente. */
+.panel__header {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: var(--spacing-16);
+  flex-shrink: 0;
+  min-height: var(--spacing-40);
+}
+
+.panel__title {
+  display: flex;
+  flex-direction: column;
+  gap: var(--spacing-8);
+  min-width: 0;
+}
+
+/* Montserrat 20 **Medium** — no Semibold como el Widget. Confirmado en
+   `get_variable_defs`: el token del nodo es `montserrat/20px/medium`. */
+.panel__title-text {
+  margin: 0;
+  font-family: var(--typography-family-montserrat);
+  font-weight: var(--typography-weight-medium);
+  font-size: var(--typography-size-20);
+  line-height: var(--typography-line-height-1-5);
+  letter-spacing: var(--typography-letter-spacing-5);
+  /* Nunca se recorta: el texto envuelve y el contenedor crece. Antes
+     llevaba `text-overflow: ellipsis` y el contenido largo se leía con
+     "…" — ver Quick start/Quick Start.md §12.2. */
+  overflow-wrap: anywhere;
+}
+
+.panel__subtitle {
+  margin: 0;
+  color: var(--panel-typography);
+  font-weight: var(--typography-weight-regular);
+  font-size: var(--typography-size-16);
+  line-height: var(--typography-line-height-1-5);
+  letter-spacing: var(--typography-letter-spacing-3);
+}
+
+/* Los Circular Button del header, alineados a la derecha. El gap de 16px
+   es el mismo que usa el Widget entre sus dos botones. */
+.panel__actions {
+  display: flex;
+  align-items: center;
+  gap: var(--spacing-16);
+  flex-shrink: 0;
+}
+
+.panel__slot {
+  min-width: 0;
+}
+
+/* — Size: define el ANCHO —
+   Como en Widget y en los demás paneles del kit, va de `max-width` y no
+   de ancho fijo, para que el Panel acompañe la grilla donde vive.
+
+   L mide 1704px y no 1696 como el Widget: es el mismo ancho que declara
+   `TableContainer` (ver docs/Table System.md §1), y es el que usan las
+   tres instancias del frame de referencia. */
+.panel--S { max-width: 34rem; } /* 544px */
+.panel--M { max-width: 70rem; } /* 1120px */
+.panel--L { max-width: 106.5rem; } /* 1704px */
+
+/* Alias declarados sobre el selector del componente, no en `:root`: un
+   `var()` dentro de una custom property se resuelve donde está declarada
+   y el valor se hereda fijo. Ver Quick start/Quick Start.md §10. */
+
+.panel {
+  --panel-typography: var(--typography-primary);
+}

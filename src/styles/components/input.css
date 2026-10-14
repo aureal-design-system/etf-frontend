@@ -1,0 +1,417 @@
+/* ===================================================================
+   AUREAL — Input (base del sistema de formularios)
+   Spec: componentes/input-especificacion.md (Figma 9812:3134)
+
+   El componente raíz del que derivan ComboBox, Dropdown, Date Picker
+   Input, Time Picker, Searchbar y Filter Chip. Este archivo es la
+   referencia definitiva de los estilos compartidos: los derivados usan
+   estas clases en vez de redefinir el campo, el label y el feedback.
+
+   §11.1 recomienda además unificar los derivados como configuraciones de
+   este único componente. Acá está unificado el CSS y las medidas; las
+   APIs siguen separadas porque cada derivado tiene su propio spec con su
+   propio comportamiento (paneles distintos, máscaras distintas). Es una
+   decisión de arquitectura pendiente, anotada en la página de docs.
+   =================================================================== */
+
+/* ===================================================================
+   TOKENS — uno por modo, tal cual la tabla de variables del componente
+
+   input/typography      darkMode            lightMode
+     primary · active    primary             primary
+     secondary · disabled secondary          secondary
+     success             feedback/positive   feedback/positive
+     error               feedback/negative   feedback/negative
+
+   input/border          darkMode            lightMode
+     default             color/neutral/50    color/blue/900
+     disabled            color/neutral/400   color/neutral/500
+     success             color/green/600     igual
+     error               color/red/500       igual
+
+   input/background/default color/blue/600   color/neutral/100
+
+   input/icon            darkMode            lightMode
+     default             color/teal/500      color/teal/300
+     hover               color/teal/300      color/teal/500
+     active              color/teal/600      color/teal/700
+     disabled            color/neutral/500   igual
+     error               color/red/500       igual
+     success             color/green/600     igual
+     static              color/neutral/50    color/blue/900
+
+   ⚠️ El Input deja de ser una isla oscura: tiene variante clara real
+   (fondo neutral/100).
+
+   Nota sobre `input/icon/default` en claro = teal/300: es el mismo valor
+   que da `accordion/icon/default`, que había quedado anotado como
+   sospechoso por ser más claro que su hover. Dos tablas independientes
+   dicen lo mismo, así que es la convención del archivo para el ícono
+   dentro de una superficie, no un error de tipeo en una de las dos.
+   =================================================================== */
+
+:root,
+[data-theme='light'] {
+  --input-border-default: var(--color-blue-900);
+  --input-border-disabled: var(--color-neutral-500);
+  --input-background-default: var(--color-neutral-100);
+  --input-icon-default: var(--color-teal-300);
+  --input-icon-hover: var(--color-teal-500);
+  --input-icon-active: var(--color-teal-700);
+  --input-icon-static: var(--color-blue-900);
+}
+
+[data-theme='dark'] {
+  --input-border-default: var(--color-neutral-50);
+  --input-border-disabled: var(--color-neutral-400);
+  --input-background-default: var(--color-blue-600);
+  --input-icon-default: var(--color-teal-500);
+  --input-icon-hover: var(--color-teal-300);
+  --input-icon-active: var(--color-teal-600);
+  --input-icon-static: var(--color-neutral-50);
+}
+
+:root {
+  /* Iguales en los dos modos. */
+  --input-border-success: var(--color-green-600);
+  --input-border-error: var(--color-red-500);
+
+  --input-icon-disabled: var(--color-neutral-500);
+  --input-icon-success: var(--color-green-600);
+  --input-icon-error: var(--color-red-500);
+  --input-spinner-color: var(--color-teal-400);
+}
+
+.input {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  gap: var(--spacing-8);
+  width: 100%;
+  font-family: var(--typography-family-lato);
+
+  /* `input/icon/*` no coincide con `actionIcon/accent/*` en modo claro
+     —teal/300 vs teal/600 en el default—, así que los Action Icon del
+     campo toman los tokens del campo. Mismo patrón que Access Panel. */
+  --action-icon-accent-default: var(--input-icon-default);
+  --action-icon-accent-hover: var(--input-icon-hover);
+  --action-icon-accent-active: var(--input-icon-active);
+  --action-icon-accent-disabled: var(--input-icon-disabled);
+}
+
+.input__label {
+  font-weight: var(--typography-weight-regular);
+  font-size: var(--typography-size-14);
+  line-height: var(--typography-line-height-1-5);
+  letter-spacing: var(--typography-letter-spacing-3);
+  color: var(--input-typography-primary);
+}
+
+/* — Field — §1: borde de 1px, radio 12px, alto 40px. */
+.input__field {
+  display: flex;
+  align-items: center;
+  gap: var(--spacing-16);
+  width: 100%;
+  min-height: var(--spacing-40);
+  padding: var(--spacing-4) var(--spacing-8);
+  border: var(--border-weight-1) var(--border-style-solid) var(--input-border-default);
+  border-radius: var(--radius-size-12);
+  background: none;
+  color: var(--input-typography-primary);
+  font-family: inherit;
+  font-size: var(--typography-size-14);
+  line-height: var(--typography-line-height-1-5);
+  letter-spacing: var(--typography-letter-spacing-3);
+  text-align: start;
+  transition: border-color var(--motion-fast);
+}
+
+/* Adición fuera del spec: el kit no documenta :focus-visible en el
+   campo, y sin él es inusable por teclado. */
+.input__field:focus-visible,
+.input__field:has(:focus-visible) {
+  outline: var(--focus-ring-width) var(--border-style-solid) var(--focus-ring-color);
+  outline-offset: var(--focus-ring-offset);
+}
+
+.input__field--button {
+  cursor: pointer;
+}
+
+/* — _Mask: el valor o placeholder — §3.3 */
+.input__mask {
+
+  flex: 1;
+  min-width: 0;
+  border: none;
+  background: none;
+  color: var(--input-typography-primary);
+  font: inherit;
+  letter-spacing: inherit;
+  /* Sin `text-overflow: ellipsis`: un `<input>` nativo no puede
+     envolver, pero al menos no reemplaza el final del valor por "…"; el
+     texto sigue accesible con el cursor. */
+}
+
+.input__mask::placeholder {
+  color: var(--input-typography-secondary);
+}
+
+.input__mask:focus {
+  outline: none;
+}
+
+.input__mask--placeholder {
+  color: var(--input-typography-secondary);
+}
+
+/* — Íconos — §3.2 y §3.5 */
+.input__icon {
+  flex-shrink: 0;
+  display: grid;
+  place-items: center;
+  width: var(--icons-size-20);
+  height: var(--icons-size-20);
+}
+
+.input__icon--leading {
+  color: var(--input-icon-static);
+}
+
+/* — RightIcons —
+   Corregido: son DOS íconos, no uno. `get_metadata` sobre el nodo
+   `RightIcons` (14293:1170) del símbolo `Type=basic, State=default` da
+   un contenedor de 56×24 con `Action Icon 20px` en x=0, una `Line` de
+   24px en x=28 y `right icon` de 20px en x=36 — o sea 8px de gap a cada
+   lado del divisor. Verificado por píxel sobre el render a 1:1: la X
+   teal (#00b6b8) cae en x=303..306, el divisor blanco en x=323 y el
+   chevron en x=336..345, con el borde del campo en x=358.
+
+   El divisor va en todos los tipos de una línea, no sólo en
+   `chip`/`readOnly` como asumía la versión previa de esta hoja. */
+.input__right {
+  display: flex;
+  align-items: center;
+  gap: var(--spacing-8);
+  flex-shrink: 0;
+}
+
+.input__separator {
+  width: 0;
+  height: var(--icons-size-24);
+  border-inline-start: var(--border-weight-1) var(--border-style-solid) var(--divider-primary);
+}
+
+/* — Type: chip — §9: el Chip ocupa el lugar del texto del campo. En
+   Figma el contenido es un count chip ("Filtrado (10)") y el campo no
+   lleva ícono izquierdo. */
+.input__chip {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  align-items: center;
+  overflow: hidden;
+}
+
+/* — Feedback — §3.4 */
+.input__feedback {
+  font-size: var(--typography-size-12);
+  line-height: var(--typography-line-height-1-5);
+  letter-spacing: var(--typography-letter-spacing-2);
+  /* §3.4: en hover el kit usa input/typography/primary en vez de
+     description/default. Mismo color; se usa el semánticamente correcto. */
+  color: var(--input-typography-description-default);
+}
+
+/* — Estados — §3.1 */
+.input--disabled .input__label,
+.input--disabled .input__field {
+  color: var(--input-typography-disabled);
+}
+
+/* Corregido: el valor de un campo deshabilitado también va en gris.
+   `.input__field` es el contenedor, pero el `<input>`/`<textarea>` de
+   adentro declara su propio `color: var(--input-typography-primary)` y
+   por especificidad no heredaba el estado — el texto quedaba en
+   neutral-50, igual que un campo editable. También el placeholder:
+   Chrome le aplica su propio color de UA en `:disabled` si no se lo
+   pisa explícitamente. */
+.input--disabled .input__mask,
+.input__mask:disabled {
+  color: var(--input-typography-disabled);
+  -webkit-text-fill-color: var(--input-typography-disabled);
+}
+
+.input--disabled .input__mask::placeholder,
+.input__mask:disabled::placeholder {
+  color: var(--input-typography-disabled);
+  -webkit-text-fill-color: var(--input-typography-disabled);
+}
+
+.input--disabled .input__field {
+  border-color: var(--input-border-disabled);
+  cursor: not-allowed;
+}
+
+.input--disabled .input__icon--leading {
+  color: var(--input-icon-disabled);
+}
+
+.input--disabled .input__feedback {
+  color: var(--input-typography-description-disabled);
+}
+
+.input--success .input__field { border-color: var(--input-border-success); }
+.input--success .input__icon--leading { color: var(--input-icon-success); }
+.input--success .input__feedback { color: var(--input-typography-success); }
+
+.input--error .input__field { border-color: var(--input-border-error); }
+.input--error .input__icon--leading { color: var(--input-icon-error); }
+.input--error .input__feedback { color: var(--input-typography-error); }
+
+/* — Type: textArea — §6: 56px de alto, sin íconos. */
+.input--textarea .input__field {
+  min-height: 3.5rem; /* 56px */
+  align-items: flex-start;
+}
+
+.input--textarea .input__mask {
+  resize: vertical;
+  min-height: 2.5rem;
+  white-space: pre-wrap;
+  overflow: auto;
+}
+
+/* — Type: readOnly — §7: el único tipo con background propio. */
+.input--readonly .input__field {
+  background-color: var(--input-background-default);
+}
+
+/* §7: el ícono izquierdo de readOnly usa #e3e3e3 hardcodeado, sin token
+   semántico. Corresponde a neutral-100; queda como token de componente
+   hasta confirmar con diseño. */
+.input--readonly .input__icon--leading {
+  color: var(--color-neutral-100);
+}
+
+/* — Type: loading — §8: spinner en vez del ícono de flecha. */
+.input__spinner {
+  flex-shrink: 0;
+  width: var(--icons-size-24);
+  height: var(--icons-size-24);
+  border: var(--border-weight-2) var(--border-style-solid) var(--opacities-neutral-50-25);
+  border-block-start-color: var(--input-spinner-color);
+  border-radius: var(--radius-size-9999);
+  animation: input-spin 800ms linear infinite;
+}
+
+@keyframes input-spin {
+  to { rotate: 360deg; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .input__spinner { animation: none; }
+}
+
+/* ═══════════════════════════════════════════════════════════════════
+   Panel desplegable — component set `_dropdown` (9812:3229)
+
+   Corregido: el chevron del Input no desplegaba nada. Figma define un
+   component set propio para el panel, con 8 `Type`: `basic`, `checkbox`,
+   `radio button`, `icon`, `notification`, `calendar`, `time` y
+   `date picker`. Los cinco primeros son listas y los resuelve el
+   `Listbox` del kit (que ya trae esas filas); los tres últimos son los
+   paneles de Calendar, TimePicker y DatePicker, que tienen componente
+   propio y no se reimplementan acá.
+
+   Anatomía verificada (`get_metadata` sobre `Type=basic`, 9812:3238):
+   panel de 294×260 con el List box de 278×240 adentro, o sea 8px de
+   padding lateral y 10px arriba, más un Scrollbar de 8px oculto por
+   defecto. `Type=icon` (9812:3241) agrega el "Header del dropdown" de
+   21px arriba de la lista.
+
+   Tokens (`get_variable_defs` sobre 9812:3229): `listbox/background/
+   default` #152d5c (blue-700), `radius/sizes/8px`, `Glow/Level 1`.
+   ═══════════════════════════════════════════════════════════════════ */
+.input__dropdown {
+  position: absolute;
+  /* Debajo del Field: el Label mide 21px y el gap 8px, así que el campo
+     arranca en 29 y mide 40. Se ancla al final del contenedor y se
+     corrige con el alto del feedback cuando existe. */
+  inset-block-start: calc(100% + var(--spacing-4));
+  inset-inline-start: 0;
+  z-index: 30;
+  /* Ancho: el panel acompaña al campo, no al contenedor. En Figma el
+     símbolo mide 294px con el List box de 278 adentro, pero el Input es
+     `width: 100%` de su columna, así que el panel toma el ancho del
+     campo (`min-width: 100%`) y crece hasta 294px si el campo es más
+     angosto — que es la medida del component set. */
+  min-width: 100%;
+  width: max-content;
+  max-width: 18.375rem; /* 294 px - el ancho del símbolo de Figma */
+  padding: var(--spacing-10) var(--spacing-8);
+  border-radius: var(--radius-size-8);
+  background-color: var(--listbox-background-default);
+  box-shadow: var(--glow-level-1);
+}
+
+/* El Listbox va `embedded`: la caja flotante (fondo, radio, glow y
+   padding) la pone este panel, que es lo que dibuja Figma. Sin esto se
+   apilarían dos superficies con dos glows. */
+.input__dropdown .listbox {
+  width: 100%;
+}
+
+/* Con el panel abierto el campo queda en estado `active`: el símbolo
+   `Type=basic, State=active` muestra el chevron hacia arriba y el borde
+   del campo con el glow de foco. */
+.input--open .input__field {
+  box-shadow: var(--glow-level-1);
+}
+
+/* El Input necesita ser el contexto de posicionamiento del panel.
+   `.input` ya declara `position: relative` más arriba. */
+
+/* ⚠️ Estos alias se declaran acá, sobre el selector del componente, y no
+   en el bloque `:root` / `[data-theme]`.
+
+   Un `var()` dentro de una custom property se sustituye en el elemento
+   donde está DECLARADA, y el valor ya resuelto se hereda fijo hacia
+   abajo. Declarado en `:root`, `var(--typography-primary)` quedaba
+   congelado en el valor del tema de la página — y adentro de una isla
+   oscura (Panel, Combo Box, FAQs Panel…), que fija su propio juego de
+   tokens, el texto salía blue-900 sobre blue-800: ilegible.
+
+   Declarado sobre el componente, se resuelve con lo que el componente
+   hereda, que es lo correcto esté donde esté. */
+
+/* `.date-picker-input` también: usa estos alias para el label, el
+   placeholder y el error, pero no vive adentro de un `.input` — suelto,
+   los tres quedaban sin definir y caían al color heredado. */
+.input,
+.date-picker-input {
+  --input-typography-primary: var(--typography-primary);
+  --input-typography-description-default: var(--typography-primary);
+}
+
+/* Alias que cambian por modo, sobre el selector del componente: un
+   `var()` en una custom property se resuelve donde está declarada. Ver
+   Quick start/Quick Start.md §10. */
+
+.input,
+.date-picker-input {
+  --input-typography-secondary: var(--typography-secondary);
+  --input-typography-disabled: var(--typography-secondary);
+  --input-typography-error: var(--feedback-negative);
+  --input-typography-description-disabled: var(--typography-secondary);
+}
+
+/* `feedback/positive` es green/600 en los dos modos y sobre las
+   superficies azules del Input da 3.45–4.63:1. Para TEXTO hace falta
+   4.5, así que en oscuro sube a green/400 (6.32–8.49) y en claro baja a
+   green/700 (6.41 y 6.14). El ícono y el borde siguen en green/600: a
+   ellos les alcanza con 3:1. */
+.input {
+  --input-typography-success: var(--feedback-positive-typography);
+}

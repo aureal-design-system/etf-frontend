@@ -1,0 +1,49 @@
+/* ===================================================================
+   AUREAL — Image (paleta de las ilustraciones)
+
+   El grupo `image` de la tabla de variables no es un componente: es la
+   paleta con la que están dibujadas las ilustraciones del sistema —las
+   seis de Error State y las seis de Empty State—. Los cuatro colores que
+   usan los SVG son exactamente estos cuatro tokens.
+
+     Variable          darkMode           lightMode
+     image/background  color/blue/900     color/neutral/100
+     image/primary     color/neutral/300  color/neutral/500
+     image/secondary   color/neutral/500  color/neutral/400
+     image/accent      color/teal/500     color/teal/600
+
+   Los SVG traen los valores oscuros horneados (#061533, #afb2b8,
+   #7b808c, #00b6b8). Para que la ilustración siga al tema se insertan en
+   línea y se cambian esos cuatro hex por estas variables — ver
+   `src/components/ui/Ilustracion.jsx`. No hay copias claras de cada
+   archivo que mantener en paralelo.
+   =================================================================== */
+
+:root,
+[data-theme='light'] {
+  --image-background: var(--color-neutral-100); /* #e3e3e3 */
+  --image-primary: var(--color-neutral-500);
+  --image-secondary: var(--color-neutral-400);
+  --image-accent: var(--color-teal-600);
+}
+
+[data-theme='dark'] {
+  --image-background: var(--color-blue-900); /* #061533 */
+  --image-primary: var(--color-neutral-300);
+  --image-secondary: var(--color-neutral-500);
+  --image-accent: var(--color-teal-500);
+}
+
+/* El SVG va inline (no `<img>`) justamente para que herede las
+   variables: un `<img src="…svg">` es un documento aparte y no ve los
+   custom properties de la página. */
+.ilustracion {
+  display: block;
+  line-height: 0;
+}
+
+.ilustracion > svg {
+  display: block;
+  width: 100%;
+  height: auto;
+}

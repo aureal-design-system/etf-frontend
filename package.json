@@ -1,0 +1,29 @@
+{
+  "name": "etf-frontend",
+  "private": true,
+  "version": "0.1.0",
+  "description": "ETF Mercado Primario — creación y destrucción de unidades de ETF (BYMA)",
+  "type": "module",
+  "engines": {
+    "node": "^20.19.0 || >=22.12.0"
+  },
+  "scripts": {
+    "dev": "vite",
+    "build": "vite build",
+    "preview": "vite preview"
+  },
+  "dependencies": {
+    "@okta/okta-auth-js": "^7.14.0",
+    "react": "^18.3.1",
+    "react-dom": "^18.3.1",
+    "react-router-dom": "^6.30.1"
+  },
+  "devDependencies": {
+    "@vitejs/plugin-react": "^4.7.0",
+    "vite": "^6.4.1"
+  },
+  "allowScripts": {
+    "esbuild@0.25.12": true,
+    "core-js@3.50.0": false
+  }
+}

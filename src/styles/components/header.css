@@ -1,0 +1,405 @@
+/* ===================================================================
+   AUREAL — Header
+   Spec: componentes/header-especificacion.md (Figma 16085:1209)
+
+   Barra superior de la plataforma, en dos niveles: la barra principal de
+   72px y la barra de navegación secundaria de 64px.
+
+   Reutiliza Logos, Circular Button, Badge, AvatarButton y Profile Chip
+   (§6.1).
+   =================================================================== */
+
+/* ===================================================================
+   TOKENS — uno por modo, tal cual la tabla de variables del componente
+
+     Variable                      darkMode          lightMode
+     header/background             color/blue/800    color/neutral/60
+     header/dropdown/background    color/blue/700    color/neutral/50
+     header/dropdown/typography    primary           primary
+     header/navbar/background      color/blue/700    color/neutral/50
+     header/navbar/typography/default  selection/default (los dos modos)
+     header/navbar/typography/hover    selection/hover
+     header/navbar/typography/active   selection/active
+     header/navbar/typography/disabled secondary
+     header/navbar/icon/default·hover  color/neutral/50  color/blue/900
+     header/navbar/icon/active     color/blue/300    color/blue/600
+     header/navbar/icon/disabled   color/neutral/400 color/neutral/500
+
+   El ícono activo de la navbar no coincide con su texto activo: el texto
+   es `selection/active` (blue/300 en los dos modos) y el ícono es
+   blue/300 en oscuro pero blue/600 en claro — el mismo desfasaje que en
+   Dual Panel.
+   =================================================================== */
+
+:root,
+[data-theme='light'] {
+  --header-background: var(--color-neutral-60);
+  --header-navbar-background: var(--color-neutral-50);
+  --header-dropdown-background: var(--color-neutral-50);
+  --header-navbar-icon-default: var(--color-blue-900);
+  --header-navbar-icon-active: var(--color-blue-600);
+  --header-navbar-icon-disabled: var(--color-neutral-500);
+}
+
+[data-theme='dark'] {
+  --header-background: var(--color-blue-800);
+  --header-navbar-background: var(--color-blue-700);
+  --header-dropdown-background: var(--color-blue-700);
+  --header-navbar-icon-default: var(--color-neutral-50);
+  --header-navbar-icon-active: var(--color-blue-300);
+  --header-navbar-icon-disabled: var(--color-neutral-400);
+}
+
+:root {
+}
+
+.header {
+  width: 100%;
+  color: var(--header-typography);
+  font-family: var(--typography-family-lato);
+}
+
+/* — Barra principal — §2 */
+.header__bar {
+  display: flex;
+  align-items: center;
+  /* §2 y §6.2: el archivo fuente usa gap: 642px, un valor fijo que solo
+     funciona al ancho exacto de 1920px del ejemplo. El propio spec pide
+     reemplazarlo por space-between para que sea responsive. */
+  justify-content: space-between;
+  gap: var(--spacing-24);
+  /* 72 en S y M (kits S y M), 128 en L (kit L) — style.css §4.1. El
+     contenido de L está al final de esta hoja. */
+  height: var(--layout-header-height);
+  padding-inline: var(--spacing-32);
+  background-color: var(--header-background);
+}
+
+.header__start {
+  display: flex;
+  align-items: center;
+  gap: var(--spacing-16);
+  flex-shrink: 0;
+}
+
+/* Verificado en vivo (_HeaderBar, nodo 7302:80868): HeaderEnd usa
+   gap: spacing/32px, no 16px como estaba. */
+.header__end {
+  display: flex;
+  align-items: center;
+  gap: var(--spacing-32);
+  flex-shrink: 0;
+}
+
+/* Logos, Platform=BYMA POINT — 207×40px (§header-especificacion.md). */
+.header__logo {
+  display: block;
+  width: 12.9375rem; /* 207px */
+  height: var(--spacing-40);
+  object-fit: contain;
+}
+
+/* — Menú principal — §3 */
+/* Verificado en vivo (_NavbarOptions dentro de _HeaderBar, nodo
+   7302:81014): gap real de 25px entre _HeaderLink — no coincide con
+   ningún paso de la escala de spacing (24 o 26), es un valor literal
+   del archivo fuente.
+
+   §9: `flex: 1 1 0%` (en vez de dejarlo con ancho de contenido) es lo
+   que le da a este contenedor un ancho ESTABLE igual al espacio
+   disponible real entre HeaderStart y HeaderEnd, sin importar cuántos
+   ítems se estén mostrando en un momento dado — necesario para que
+   `ResizeObserver` en Header.jsx pueda medirlo de forma confiable (si
+   el ancho dependiera del contenido, sacar ítems para armar el menú
+   "Más" achicaría el contenedor y el cálculo se retroalimentaría solo).
+   Antes desbordaba con scroll horizontal silencioso (`overflow-x: auto`
+   + scrollbar oculta); ahora los ítems que no entran se agrupan detrás
+   del botón "Más" (ver docs/Header.md §9) y el overflow remanente es
+   solo un resguardo defensivo contra redondeos de 1px. */
+.header__nav {
+  position: relative;
+  display: flex;
+  align-items: center;
+  flex: 1 1 0%;
+  gap: 1.5625rem; /* 25px, verificado en vivo, sin token de spacing */
+  min-width: 0;
+  overflow: hidden;
+}
+
+/* Verificado en vivo (_HeaderLink, nodo I7302:81014;5714:9628): padding
+   real px-8 py-4 (no py-8 px-4 como estaba, invertido), gap 8px entre
+   label e ícono (no 4px), radio 16px (ausente), y peso semibold en el
+   texto (heredaba regular). */
+.header__nav-item {
+  display: flex;
+  align-items: center;
+  gap: var(--spacing-8);
+  padding: var(--spacing-4) var(--spacing-8);
+  border: none;
+  border-radius: var(--radius-size-16);
+  background: none;
+  color: var(--header-typography);
+  font-family: inherit;
+  font-weight: var(--typography-weight-semibold);
+  font-size: var(--typography-size-14);
+  line-height: var(--typography-line-height-1-5);
+  letter-spacing: var(--typography-letter-spacing-3);
+  white-space: nowrap;
+  cursor: pointer;
+  transition: color var(--motion-fast), filter var(--motion-fast);
+}
+
+/* Corregido — el color de estado era `teal-300`, un valor que NO existe
+   en el diseño. `get_variable_defs` sobre los 4 symbols de `_HeaderLink`
+   devuelve `header/navbar/typography/*`: blanco en default y hover,
+   **blue-300 (#8fadf2)** en active, neutral-500 en disabled. Es el mismo
+   token que `navigation-bar.css` ya venía usando bien para los ítems de
+   la barra secundaria — el Header estaba pintando de otro color un
+   componente compartido.
+
+   `hover` no cambia de color: lo que lo distingue es un Glow/Level 2 a
+   la mitad de blur, el mismo patrón ya aplicado en `.navbar__link`. */
+.header__nav-item:hover:not(:disabled) {
+  filter: var(--glow-level-2-filter-half);
+}
+
+.header__nav-item[aria-expanded='true'] {
+  color: var(--header-navbar-typography-active);
+}
+
+.header__nav-item:disabled {
+  color: var(--header-navbar-typography-disabled);
+  cursor: not-allowed;
+}
+
+.header__nav-item:disabled svg {
+  color: var(--header-navbar-icon-disabled);
+}
+
+.header__nav-item:focus-visible {
+  outline: var(--focus-ring-width) var(--border-style-solid) var(--focus-ring-color);
+  outline-offset: var(--focus-ring-offset);
+}
+
+.header__nav-anchor {
+  position: relative;
+}
+
+/* El submenú desplegable es el _2nd Level Menu. */
+.header__submenu {
+  position: absolute;
+  top: 100%;
+  inset-inline-start: 0;
+  z-index: 30;
+  margin-block-start: var(--spacing-8);
+}
+
+/* — Overflow del menú principal ("Más") — §9, decisión de
+   implementación, no verificada contra Figma (ver docs/Header.md §9).
+
+   Medidor oculto: clones invisibles de todos los `.header__nav-item` +
+   el propio trigger "Más", siempre montados para que Header.jsx pueda
+   leer su `offsetWidth` real sin que el recorte visual (`overflow:
+   hidden` del contenedor) ni la posición afecten la medición. */
+.header__nav-measure {
+  position: absolute;
+  top: 0;
+  inset-inline-start: 0;
+  visibility: hidden;
+  height: 0;
+  overflow: hidden;
+  pointer-events: none;
+}
+
+/* Panel del botón "Más": mismos tokens que `.navbar__panel`
+   (navigation-bar.css) — reutiliza el patrón ya establecido de menú
+   flotante sobre fondo `listbox` con radio 12px y sombra glow/level-1. */
+.header__nav-panel {
+  position: absolute;
+  top: calc(100% + var(--spacing-8));
+  inset-inline-start: 0;
+  z-index: 30;
+  display: flex;
+  flex-direction: column;
+  gap: var(--spacing-8);
+  min-width: 14.25rem; /* 228px, igual que .navbar__panel */
+  padding: var(--spacing-8);
+  border-radius: var(--radius-size-12);
+  background-color: var(--listbox-background-default);
+  box-shadow: var(--glow-level-1);
+}
+
+.header__nav-panel-row {
+  display: flex;
+  flex-direction: column;
+}
+
+/* Misma altura/radio que `.navbar__option`, pero con label + chevron
+   (a diferencia de `.navbar__option` estos ítems pueden traer su propio
+   `_2nd Level Menu` anidado). */
+.header__nav-panel-item {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--spacing-8);
+  width: 100%;
+  height: var(--spacing-40);
+  padding-inline: var(--spacing-8);
+  border: none;
+  border-radius: var(--radius-size-8);
+  background: none;
+  color: var(--listbox-typography-default);
+  font-family: inherit;
+  font-size: var(--typography-size-14);
+  line-height: var(--typography-line-height-1-5);
+  letter-spacing: var(--typography-letter-spacing-3);
+  text-align: start;
+  white-space: nowrap;
+  cursor: pointer;
+  transition: background-color var(--motion-fast);
+}
+
+.header__nav-panel-item:hover,
+.header__nav-panel-item[aria-expanded='true'] {
+  background-color: var(--listbox-background-hover);
+}
+
+.header__nav-panel-item:focus-visible {
+  outline: var(--focus-ring-width) var(--border-style-solid) var(--focus-ring-color);
+  outline-offset: calc(var(--focus-ring-offset) * -1);
+}
+
+.header__nav-panel-item-label {
+  /* Nunca se recorta: el texto envuelve y el contenedor crece. Antes
+     llevaba `text-overflow: ellipsis` y el contenido largo se leía con
+     "…" — ver Quick start/Quick Start.md §12.2. */
+  overflow-wrap: anywhere;
+}
+
+/* Submenú anidado de un ítem del panel "Más": en línea, debajo de su
+   fila (no flotante) — evita que un `_2nd Level Menu` de 238px de ancho
+   se salga del panel o quede recortado por su `overflow`. */
+.header__nav-panel-submenu {
+  margin-block-start: var(--spacing-8);
+}
+
+/* Notificaciones: Circular Button con el Badge superpuesto. */
+.header__notifications {
+  position: relative;
+  display: inline-flex;
+}
+
+/* Verificado en vivo (Badge dentro de Notifications, nodo 7302:80874):
+   left: 28px / top: -8px sobre un botón de 40px, con badge de 24px —
+   equivale a right: -12px / top: -8px, no -4px/-4px como estaba. */
+.header__notifications-badge {
+  position: absolute;
+  top: -0.5rem; /* -8px */
+  right: -0.75rem; /* -12px */
+}
+
+/* — Barra secundaria —
+
+   Corregido: acá había una barra reimplementada a mano (gap 24px,
+   padding-inline 24px, ítems con subrayado y color teal). Nada de eso
+   está en Figma: el symbol del Header incluye una **instancia del
+   componente `Navigation bar`** (`9794:1650`, 1920×64), que ya tiene su
+   propio README, sus propios tokens y su panel de dropdown.
+
+   `Header.jsx` ahora renderiza `<NavigationBar>` en vez de duplicarlo,
+   así que las clases `.header__navbar*` desaparecieron junto con sus
+   estilos. El fondo de la barra (`--header-navbar-background`, blue-700)
+   se mantiene declarado arriba porque `navigation-bar.css` lo consume. */
+
+/* Hueco del AvatarButton mientras su módulo se carga bajo demanda (ver
+   Header.jsx). Mismo tamaño que `.avatar-btn` —40px, circular— para que
+   el Profile Chip no salte cuando el botón aparece. Sin fondo: dura
+   milisegundos y no debe leerse como un elemento. */
+.header__avatar-placeholder {
+  flex-shrink: 0;
+  width: var(--spacing-40);
+  height: var(--spacing-40);
+  border-radius: var(--radius-size-9999);
+}
+
+/* Breakpoint Desktop 2560 × 1440 (L) — Quick start/Quick Start.md §11.1 y §11.7.
+   Literal: las custom properties no funcionan en la condición de @media.
+
+   Kit L, Header (935:6286): barra de 128 (la pone --layout-header-height)
+   con el mismo padding 16 / 32 y el mismo gap de 32 entre controles. Lo
+   que cambia es el tamaño de lo de adentro:
+     Logos ............. 40 → 60 de alto (la imagen de BYMA POINT mide
+                         308 × 60, misma proporción que 207 × 40)
+     Circular Button ... Size=medium (40) → Size=large del kit L (54),
+                         ícono de 24
+     _AvatarButton ..... 40 → 54, ícono de 24
+     Profile Chip ...... 40 → 54 de alto, texto 16 (igual que M), chevron
+                         16 → 20
+   54 no tiene token de spacing (52 y 56 sí): literal con su origen. */
+@media (width >= 140rem) {
+  .header__logo {
+    width: 19.25rem; /* 308px */
+    height: 3.75rem; /* 60px */
+  }
+
+  .header__end .circular-btn {
+    width: 3.375rem; /* 54px — Circular Button Size=large, kit L */
+    height: 3.375rem;
+    padding: var(--spacing-12);
+    border-radius: var(--radius-size-9999);
+  }
+
+  .header__end .circular-btn__icon {
+    width: var(--icons-size-24);
+    height: var(--icons-size-24);
+  }
+
+  .header__end .avatar-btn,
+  .header__avatar-placeholder {
+    width: 3.375rem; /* 54px — _AvatarButton, kit L */
+    height: 3.375rem;
+  }
+
+  .header__end .profile-chip {
+    height: 3.375rem; /* 54px — Profile Chip, kit L */
+  }
+
+  .header__end .profile-chip__icon {
+    width: var(--icons-size-20);
+    height: var(--icons-size-20);
+  }
+}
+
+/* ⚠️ Estos alias se declaran acá, sobre el selector del componente, y no
+   en el bloque `:root` / `[data-theme]`.
+
+   Un `var()` dentro de una custom property se sustituye en el elemento
+   donde está DECLARADA, y el valor ya resuelto se hereda fijo hacia
+   abajo. Declarado en `:root`, `var(--typography-primary)` quedaba
+   congelado en el valor del tema de la página — y adentro de una isla
+   oscura (Panel, Combo Box, FAQs Panel…), que fija su propio juego de
+   tokens, el texto salía blue-900 sobre blue-800: ilegible.
+
+   Declarado sobre el componente, se resuelve con lo que el componente
+   hereda, que es lo correcto esté donde esté. */
+
+.header {
+  --header-typography: var(--typography-primary);
+  --header-navbar-typography-default: var(--selection-default);
+  --header-navbar-typography-hover: var(--selection-hover);
+}
+
+/* Alias que cambian por modo, sobre el selector del componente: un
+   `var()` en una custom property se resuelve donde está declarada. Ver
+   Quick start/Quick Start.md §10. */
+
+.header {
+  --header-navbar-typography-disabled: var(--typography-secondary);
+}
+
+/* `selection/active` cambia por modo, así que va sobre el selector
+   del componente — ver Quick start/Quick Start.md §10. */
+
+.header {
+  --header-navbar-typography-active: var(--selection-active);
+}

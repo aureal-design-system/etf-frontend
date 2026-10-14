@@ -1,0 +1,43 @@
+/* ===================================================================
+   AUREAL — Dropdown Icon
+   Spec: componentes/dropdown-icon-especificacion.md (Figma 15069:1367)
+
+   Kebab menu: ícono more_vert suelto, sin círculo ni relleno detrás.
+   El panel es el listbox compartido en variante compact (§4).
+   =================================================================== */
+
+.dropdown-icon {
+  /* Spec §2 y §7.2: el contenedor alinea a la derecha, pensado para la
+     esquina de una card o fila de tabla. */
+  position: relative;
+  display: inline-flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: var(--spacing-8);
+}
+
+.dropdown-icon__trigger {
+  display: grid;
+  place-items: center;
+  width: var(--icons-size-24);
+  height: var(--icons-size-24);
+  padding: 0;
+  border: none;
+  background: none;
+  /* Verificado en vivo (nodo 6191:23558, el glyph more_vert aislado sin
+     bloqueo de Code Connect): el token real es `button/secondary/icon/default`
+     = teal-500, no neutral-50 como se usaba antes de confirmarlo. El spec
+     lo daba como pendiente; esta consulta puntual lo resuelve. */
+  color: var(--color-teal-500);
+  cursor: pointer;
+  transition: color var(--motion-fast);
+}
+
+.dropdown-icon__trigger:hover {
+  color: var(--color-teal-300);
+}
+
+.dropdown-icon__trigger:focus-visible {
+  outline: var(--focus-ring-width) var(--border-style-solid) var(--focus-ring-color);
+  outline-offset: var(--focus-ring-offset);
+}

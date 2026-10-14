@@ -1,0 +1,205 @@
+/**
+ * MOCK: notificaciones derivadas de los datos (F09). Se elimina al integrar.
+ *
+ * No hay una lista fija: cada notificación sale de un evento de los datos
+ * (PCF rechazado, orden diferida, autorización resuelta…) y respeta la
+ * tabla «Qué recibe cada rol». Sólo aparecen los eventos que ya
+ * ocurrieron a la hora simulada.
+ *
+ * TODO-BACKEND: origen, persistencia y estado leído. Polling o push a definir.
+ */
+import { aDate, fmtDiaCorto, fmtFecha, fmtFechaCorta, isoFechaHora } from '../domain/format'
+import { nombreEntidad } from './entities'
+
+const ULTIMO_EVENTO = (orden) => orden.derivada.historial[orden.derivada.historial.length - 1]?.at
+
+/**
+ * @param ctx { session, ahora, ordenes (en alcance, con `derivada`), pcfsHoy, autorizaciones, etfsAlcance }
+ */
+export function derivarNotificaciones(ctx) {
+  const { session, ordenes, pcfsHoy, autorizaciones, etfsAlcance, ahora } = ctx
+  const rol = session.activeRole
+  const entidad = session.user.entityId
+  const lista = []
+  const ahoraIso = isoFechaHora(ahora)
+
+  // — PCF rechazado o no publicado (HU-1.2, S6) —
+  pcfsHoy.forEach(({ etfId, estado, pcf, fecha }) => {
+    if (!etfsAlcance.includes(etfId)) return
+    if (estado === 'RECHAZADO') {
+      lista.push({
+        id: `pcf-rechazado-${pcf.id}`,
+        tipo: 'PCF',
+        severidad: 'danger',
+        requiereAccion: rol !== 'AP',
+        titulo: rol === 'AP' ? `${etfId}: operatoria suspendida hoy` : `PCF de ${etfId} rechazado`,
+        texto:
+          rol === 'AP'
+            ? `${etfId} no tiene PCF válido hoy. No se pueden cargar órdenes de ese ETF.`
+            : `${pcf.motivoRechazo} La operatoria de ${etfId} queda suspendida hoy.`,
+        at: pcf.recibidoAt,
+        destino: `/pcf/${etfId}`,
+      })
+    }
+    if (estado === 'SIN_PCF' && ctx.pasoLimitePcf) {
+      lista.push({
+        id: `pcf-sin-${etfId}-${fecha}`,
+        tipo: 'PCF',
+        severidad: 'warning',
+        requiereAccion: rol === 'EMISOR',
+        titulo: `${etfId} sin PCF publicado`,
+        texto: `No se recibió el PCF de ${etfId} antes de las 10:00. Mientras no haya un PCF válido no se pueden cargar órdenes.`,
+        at: `${fecha}T10:00`,
+        destino: `/pcf/${etfId}`,
+      })
+    }
+    if (estado === 'VALIDO' && pcf.distribucion === 'ERROR' && rol !== 'AP') {
+      lista.push({
+        id: `pcf-distribucion-${pcf.id}`,
+        tipo: 'PCF',
+        severidad: 'warning',
+        requiereAccion: rol === 'EMISOR',
+        titulo: `Error de distribución del PCF de ${etfId}`,
+        texto: `${pcf.detalleDistribucion} El PCF es válido y se puede operar.`,
+        at: pcf.recibidoAt,
+        destino: `/pcf/${etfId}`,
+      })
+    }
+  })
+
+  // — Órdenes (HU-5.3, HU-5.4, HU-5.6) —
+  ordenes.forEach((o) => {
+    const d = o.derivada
+    const ref = `#${o.id} de ${o.etfId}`
+    const propia = o.apId === entidad
+    const at = ULTIMO_EVENTO(o)
+    switch (d.estado) {
+      case 'PENDIENTE_FONDEO':
+        if (rol === 'EMISOR') return
+        lista.push({
+          id: `orden-fondeo-${o.id}`,
+          tipo: 'ORDEN',
+          severidad: 'warning',
+          requiereAccion: rol === 'AP' && propia,
+          titulo: `Orden ${ref} pendiente de fondeo`,
+          texto: rol === 'AP' ? `Fondeá el cash component (${d.cash.texto}) antes de las 20:30 para liquidar.` : `${nombreEntidad(o.apId)} todavía no fondeó el cash component.`,
+          at,
+          destino: `/ordenes/${o.id}`,
+        })
+        break
+      case 'DIFERIDA':
+        lista.push({
+          id: `orden-diferida-${o.id}-${d.diferimiento.dia}`,
+          tipo: 'ORDEN',
+          severidad: 'warning',
+          requiereAccion: rol === 'AP' && propia,
+          titulo: `Orden ${ref} diferida, día ${d.diferimiento.dia} de ${d.diferimiento.de}`,
+          texto: `Si no se regulariza antes del ${fmtFecha(d.diferimiento.limite)}, la creación cae.`,
+          at,
+          destino: `/ordenes/${o.id}`,
+        })
+        break
+      case 'CAIDA':
+        lista.push({
+          id: `orden-caida-${o.id}`,
+          tipo: 'ORDEN',
+          severidad: 'danger',
+          requiereAccion: false,
+          titulo: `Orden ${ref} caída`,
+          texto: `Superó los 5 días hábiles de diferimiento el ${fmtFechaCorta(d.diferimiento.limite)}.`,
+          at,
+          destino: `/ordenes/${o.id}`,
+        })
+        break
+      case 'FALLA_TOTAL':
+        lista.push({
+          id: `orden-falla-${o.id}`,
+          tipo: 'ORDEN',
+          severidad: 'danger',
+          requiereAccion: rol === 'CAJA',
+          titulo: rol === 'CAJA' ? `Alerta operativa: falla total en ${ref}` : `Falla total en la orden ${ref}`,
+          texto: 'No se emitieron unidades. Las instrucciones pendientes se cancelaron.',
+          at,
+          destino: `/ordenes/${o.id}`,
+        })
+        break
+      case 'REPROGRAMADA':
+        lista.push({
+          id: `orden-reprogramada-${o.id}`,
+          tipo: 'ORDEN',
+          severidad: 'warning',
+          requiereAccion: (rol === 'EMISOR' && d.reprogramacion.parteFallida === 'Emisor') || (rol === 'AP' && propia && d.reprogramacion.parteFallida === 'AP'),
+          titulo: `Destrucción ${ref} reprogramada para el ${fmtDiaCorto(d.reprogramacion.para)}`,
+          texto: `Parte fallida: ${d.reprogramacion.parteFallida}.`,
+          at,
+          destino: `/ordenes/${o.id}`,
+        })
+        break
+      case 'REGISTRADA': {
+        // F09: orden a 15 min de volverse vinculante (sólo el AP dueño).
+        const falta = aDate(d.vinculanteAt) - ahora
+        if (rol === 'AP' && propia && falta > 0 && falta <= 15 * 60000) {
+          lista.push({
+            id: `orden-vence-${o.id}`,
+            tipo: 'ORDEN',
+            severidad: 'info',
+            requiereAccion: true,
+            titulo: `Tu orden ${ref} se vuelve vinculante en ${Math.ceil(falta / 60000)} min`,
+            texto: 'Después de las 18:00 ya no se puede modificar ni cancelar.',
+            at: ahoraIso,
+            destino: `/ordenes/${o.id}`,
+          })
+        }
+        break
+      }
+      default:
+    }
+  })
+
+  // — Autorizaciones (HU-0.1, S7) —
+  autorizaciones.forEach((a) => {
+    const ap = nombreEntidad(a.entidadId)
+    if (a.estado === 'PENDIENTE_CAJA' && rol === 'CAJA') {
+      lista.push({
+        id: `aut-solicitada-${a.id}`,
+        tipo: 'AUTORIZACION',
+        severidad: 'info',
+        requiereAccion: true,
+        titulo: `Autorización solicitada: ${ap} en ${a.etfId}`,
+        texto: `${a.solicitadaPor} pidió autorizar a ${ap} como AP de ${a.etfId}.`,
+        at: a.solicitadaAt,
+        destino: '/autorizaciones',
+      })
+    }
+    if ((a.estado === 'ACTIVA' || a.estado === 'RECHAZADA') && a.resueltaAt && a.resueltaAt >= '2026-10-01') {
+      if (rol === 'EMISOR' && etfsAlcance.includes(a.etfId)) {
+        lista.push({
+          id: `aut-resuelta-${a.id}`,
+          tipo: 'AUTORIZACION',
+          severidad: a.estado === 'ACTIVA' ? 'success' : 'warning',
+          requiereAccion: a.estado === 'RECHAZADA',
+          titulo: a.estado === 'ACTIVA' ? `Caja aprobó a ${ap} en ${a.etfId}` : `Caja rechazó la autorización de ${ap} en ${a.etfId}`,
+          texto: a.estado === 'ACTIVA' ? `${ap} ya puede operar ${a.etfId}.` : `Motivo: ${a.motivo}`,
+          at: a.resueltaAt,
+          destino: '/gestion-aps',
+        })
+      }
+      if (rol === 'AP' && a.entidadId === entidad) {
+        lista.push({
+          id: `aut-resuelta-ap-${a.id}`,
+          tipo: 'AUTORIZACION',
+          severidad: a.estado === 'ACTIVA' ? 'success' : 'warning',
+          requiereAccion: false,
+          titulo: a.estado === 'ACTIVA' ? `Ya podés operar ${a.etfId}` : `Caja rechazó tu autorización en ${a.etfId}`,
+          texto: a.estado === 'ACTIVA' ? `Caja aprobó tu autorización como AP de ${a.etfId}.` : `Motivo: ${a.motivo}`,
+          at: a.resueltaAt,
+          destino: a.estado === 'ACTIVA' ? `/pcf/${a.etfId}` : '/panel',
+        })
+      }
+    }
+  })
+
+  return lista
+    .filter((n) => n.at && n.at <= ahoraIso)
+    .sort((a, b) => (a.at < b.at ? 1 : -1))
+}

@@ -1,0 +1,225 @@
+/* ===================================================================
+   AUREAL — Navigation bar (barra secundaria)
+   Spec: componentes/navigation-bar-especificacion.md
+   Nodes: 2808:15875 · _NavbarOptions 2967:24620 · _HeaderLink 2970:29911
+
+   Completa la referencia que header-especificacion.md §3 dejó pendiente.
+   Franja de ancho completo con links que despliegan un submenú.
+
+   ⚠️ No confundir con _2nd Level Menu (§7.4): ese es de sidebar o mobile;
+   _HeaderLink es específico de esta barra horizontal.
+   =================================================================== */
+
+/* Tipografía por modo. Antes era el valor del modo oscuro fijo en `:root`: en claro el fondo cambiaba y el texto no
+   (texto blanco sobre la franja blanca: 1:1). En claro sigue la misma
+   lógica que los íconos de header.css: blue-900 y blue-600 activo.
+   `--header-navbar-icon-disabled` se sacó de acá: header.css ya lo
+   declara por modo, y este `:root` lo pisaba con el valor oscuro. */
+:root,
+[data-theme='light'] {
+  --header-navbar-typography-default: var(--color-blue-900);
+  --header-navbar-typography-active: var(--color-blue-600);
+  --header-navbar-typography-disabled: var(--color-neutral-500);
+}
+
+[data-theme='dark'] {
+  --header-navbar-typography-default: var(--color-neutral-50);
+  --header-navbar-typography-active: var(--color-blue-300);
+  --header-navbar-typography-disabled: var(--color-neutral-500);
+}
+
+/* Verificado en vivo (símbolo "Total navbar options=6", nodo
+   2808:16684): _NavbarOptions queda centrado en la franja completa de
+   1920px (526px de margen a cada lado, exacto) — no pegado a la
+   izquierda con un padding fijo de 24px como estaba. */
+.navbar {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 100%;
+  height: var(--spacing-64);
+  padding-inline: var(--spacing-24);
+  background-color: var(--header-navbar-background);
+
+  /* Corregido — acá NO puede ir `overflow-x: auto`.
+
+     Por la especificación de CSS, cuando un eje tiene `overflow`
+     distinto de `visible` el otro eje se computa a `auto`: no existe la
+     combinación "recorto en X, desbordo en Y". Con `overflow-x: auto` la
+     barra recortaba también en vertical, y el panel del dropdown
+     —`position: absolute`, que cuelga hacia abajo— quedaba cortado al
+     ras de los 64px de la franja.
+
+     Verificado en vivo: el render del nodo 19648:3372 mide 1920×108px
+     aunque el nodo declare 1920×64 — esos 44px de más son el panel
+     saliendo de la barra y apoyándose sobre el fondo de la página.
+     El panel va POR ENCIMA, no adentro.
+
+     Tampoco sirve mover el `overflow` a `.navbar__options`: el ancla del
+     panel es hijo suyo, así que recortaría igual. Ningún ancestro del
+     panel puede recortar — ver la nota de `.navbar__options`. */
+}
+
+/* §3: gap de 32px entre links.
+
+   Tampoco acá va `overflow`: `.navbar__anchor` (el ancla del panel) es
+   hijo de este contenedor, así que recortar acá corta el panel igual que
+   recortar en `.navbar` — solo mueve el bug de lugar.
+
+   Ningún ancestro del panel puede recortar. Si los ítems no entran en la
+   pantalla, la fila se desborda visualmente en vez de scrollear: es el
+   comportamiento correcto para una barra que Figma define centrada y sin
+   scroll (868px de contenido dentro de 1920px, con 526px de aire a cada
+   lado). El patrón de "los ítems que no entran se agrupan detrás de un
+   botón Más" ya existe en `Header` para exactamente este caso — ver
+   docs/Header.md §9 — y es la salida natural si esta barra llegara a
+   necesitarlo, no un scroll horizontal que le corte el panel al
+   dropdown. */
+.navbar__options {
+  display: flex;
+  align-items: center;
+  gap: var(--spacing-32);
+  min-width: 0;
+}
+
+.navbar__anchor {
+  position: relative;
+  flex-shrink: 0;
+}
+
+/* Verificado en vivo (_HeaderLink, component set 2970:29911, State=
+   default): padding real px-8 py-4 (no 0 con min-height fijo), gap 8px
+   entre label e ícono (no 4px), radio 16px (ausente), y peso semibold
+   (heredaba regular). El alto de 32px sale solo de este padding + line
+   height, sin necesidad de min-height fijo. */
+.navbar__link {
+  display: flex;
+  align-items: center;
+  gap: var(--spacing-8);
+  padding: var(--spacing-4) var(--spacing-8);
+  border: none;
+  border-radius: var(--radius-size-16);
+  background: none;
+  color: var(--header-navbar-typography-default);
+  font-family: var(--typography-family-lato);
+  font-weight: var(--typography-weight-semibold);
+  font-size: var(--typography-size-14);
+  line-height: var(--typography-line-height-1-5);
+  letter-spacing: var(--typography-letter-spacing-3);
+  white-space: nowrap;
+  cursor: pointer;
+  transition: color var(--motion-fast), filter var(--motion-fast);
+}
+
+/* §4.2: default y hover comparten el mismo color de texto — confirmado
+   en vivo (State=hover, nodo 2970:29909: header/navbar/typography/hover
+   también resuelve a #fdfdfd). Lo que sí cambia, y no estaba
+   implementado, es un filter de Glow/Level 2 a la mitad de blur (mismo
+   patrón ya confirmado en Access Panel y Dual Panel: 2/4/12px → 1/2/6px). */
+.navbar__link:hover {
+  filter: var(--glow-level-2-filter-half);
+}
+
+.navbar__link[aria-expanded='true'] {
+  color: var(--header-navbar-typography-active);
+}
+
+.navbar__link:disabled {
+  color: var(--header-navbar-typography-disabled);
+  cursor: not-allowed;
+}
+
+.navbar__link:disabled .navbar__icon {
+  color: var(--header-navbar-icon-disabled);
+}
+
+.navbar__link:focus-visible {
+  outline: var(--focus-ring-width) var(--border-style-solid) var(--focus-ring-color);
+  outline-offset: var(--focus-ring-offset);
+}
+
+/* `header/navbar/icon` — tokens propios, distintos del texto: el activo
+   es blue/300 en oscuro y blue/600 en claro, mientras el texto activo es
+   `selection/active` en los dos. Estaban declarados sin consumidor. */
+.navbar__icon {
+  color: var(--header-navbar-icon-default);
+  flex-shrink: 0;
+  display: grid;
+  place-items: center;
+  width: var(--icons-size-16);
+  height: var(--icons-size-16);
+}
+
+/* §5: el panel usa _Options/default/default —solo texto— con filas de
+   40px, el mismo tercer tamaño que Profile Menu.
+
+   Medido sobre el render del nodo 19648:3372 (1920×108px: la barra son
+   64px y el panel aporta los 44 restantes, apoyado sobre el fondo de la
+   página):
+
+     Panel sólido   x = 864..1085  → 222px de ancho
+     Ítem activo    x = 976..1094  → 118px
+     Borde superior y = 48         → el borde inferior del ítem (16+32)
+
+   Dos correcciones respecto de lo que estaba:
+
+   1. **Alineación.** El panel terminaba 9px antes del borde derecho del
+      ítem, no arrancaba en su borde izquierdo. Como el ítem tiene 8px de
+      padding lateral, esos 9px ubican el borde del panel contra el borde
+      del TEXTO (dentro de 1px de precisión de medición). Se alinea con
+      `inset-inline-end` en vez de `inset-inline-start`: el panel crece
+      hacia la izquierda desde el final del link, que es lo que evita que
+      se salga de la pantalla en los últimos ítems de la barra.
+
+   2. **Separación.** No hay 8px de aire entre el link y el panel: el
+      panel arranca exactamente en el borde inferior del ítem (y=48).
+      El `top: calc(100% + 8px)` sumaba una separación que Figma no
+      dibuja.
+
+   3. **Padding.** El panel del render mide 48px de alto con UNA sola
+      opción. Con la fila de 40px que documenta el spec (§5), eso deja
+      4px arriba y 4px abajo, no los 8px que estaban. */
+.navbar__panel {
+  position: absolute;
+  top: 100%;
+  inset-inline-end: var(--spacing-8);
+  z-index: 30;
+  width: 13.875rem; /* 222px — medido sobre el render */
+  padding: var(--spacing-4);
+  border-radius: var(--radius-size-12);
+  background-color: var(--listbox-background-default);
+  box-shadow: var(--glow-level-1);
+}
+
+.navbar__option {
+  display: flex;
+  align-items: center;
+  width: 100%;
+  height: var(--spacing-40);
+  padding-inline: var(--spacing-8);
+  border: none;
+  border-radius: var(--radius-size-8);
+  background: none;
+  color: var(--listbox-typography-default);
+  font-family: var(--typography-family-lato);
+  font-size: var(--typography-size-14);
+  line-height: var(--typography-line-height-1-5);
+  letter-spacing: var(--typography-letter-spacing-3);
+  text-align: start;
+  white-space: nowrap;
+  cursor: pointer;
+  transition: background-color var(--motion-fast);
+}
+
+.navbar__option:hover {
+  background-color: var(--listbox-background-hover);
+}
+
+.navbar__link[aria-current='page'] .navbar__icon,
+.navbar__link:active .navbar__icon {
+  color: var(--header-navbar-icon-active);
+}
+
+.navbar__link[aria-disabled='true'] .navbar__icon {
+  color: var(--header-navbar-icon-disabled);
+}

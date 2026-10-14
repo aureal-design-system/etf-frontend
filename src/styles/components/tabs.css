@@ -1,0 +1,149 @@
+/* ===================================================================
+   AUREAL — Tabs
+   Spec: componentes/tabs-especificacion.md · docs/Tabs.md
+   Figma: `Tabs`, nodo 1660:3973 — 4 symbols de 148×54px.
+
+   El component set define UN tab en sus 4 estados, no el grupo. En
+   código, `hover` es el `:hover` de CSS y `active` es la pestaña
+   seleccionada (`aria-selected`), no el `:active` de mousedown.
+
+   Dos particularidades del diseño, confirmadas en vivo y sin token:
+
+   1. El radio de 12px va SOLO en las esquinas superiores — el tab está
+      pensado para asentarse sobre un panel, no como píldora suelta.
+   2. Lleva una sombra interna en el borde inferior
+      (`inset 0 -2.26px 3px rgba(0,0,0,0.25)`) en los 4 estados. El
+      valor de 2,26px es literal del archivo fuente, no un redondeo.
+
+   El `Glow/Level 1` del hover va con los tres blur A LA MITAD (2/4/5 en
+   vez de 4/8/10) — así lo genera Figma para este nodo, igual que en
+   Access Panel y Tooltip. No confundir con Widget o Toast, donde el
+   mismo tipo de glow va con el blur completo vía `box-shadow`.
+   =================================================================== */
+
+/* ===================================================================
+   TOKENS — uno por modo, tal cual la tabla de variables del componente
+
+     Variable                 darkMode          lightMode
+     tabs/background          color/blue/800    color/neutral/60
+     tabs/typography/default  selection/default igual
+     tabs/typography/hover    selection/hover   igual
+     tabs/typography/active   selection/active  igual
+     tabs/typography/disabled secondary         igual
+   =================================================================== */
+
+:root,
+[data-theme='light'] {
+  --tabs-background: var(--color-neutral-60);
+}
+
+[data-theme='dark'] {
+  --tabs-background: var(--color-blue-800);
+}
+
+:root {
+}
+
+/* El contenedor del grupo no existe en Figma (el set documenta el tab
+   suelto): es una fila simple, sin gap — los tabs van pegados, como en
+   la captura del set. */
+.tabs {
+  display: flex;
+  align-items: flex-end;
+}
+
+/* Alto fijo de 54px en los 4 estados. Ancho hug entre 112 y 400px,
+   confirmado en vivo — el ancho real lo da el texto. */
+.tabs__tab {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  min-width: 7rem; /* 112px */
+  max-width: 25rem; /* 400px */
+  height: 3.375rem; /* 54px */
+  padding: var(--spacing-8);
+  border: none;
+  /* Radio solo en las esquinas de arriba — valor literal, sin token. */
+  border-start-start-radius: var(--radius-size-12);
+  border-start-end-radius: var(--radius-size-12);
+  background-color: var(--tabs-background);
+  color: var(--tabs-typography-default);
+  font-family: var(--typography-family-lato);
+  font-weight: var(--typography-weight-regular);
+  font-size: var(--typography-size-18);
+  line-height: var(--typography-line-height-1-5);
+  letter-spacing: var(--typography-letter-spacing-4);
+  cursor: pointer;
+  /* Sombra interna del borde inferior, en los 4 estados. */
+  box-shadow: inset 0 -0.14125rem 0.1875rem rgba(0, 0, 0, 0.25);
+  transition: color var(--motion-fast), filter var(--motion-fast);
+}
+
+/* `ContentTab`: recorta el texto que excede el ancho máximo. Figma usa
+   `overflow-clip` sin ellipsis explícito — se replica igual. */
+.tabs__label {
+  overflow: hidden;
+  white-space: nowrap;
+}
+
+/* — Hover — el color del texto NO cambia (`tabs/typography/hover`
+   resuelve al mismo valor que `default`). Lo único que lo distingue es
+   el Glow/Level 1 a la mitad de blur. */
+.tabs__tab:hover:not(:disabled) {
+  filter: drop-shadow(0 0 0.125rem rgba(253, 253, 253, 0.25))
+    drop-shadow(0 0 0.25rem rgba(253, 253, 253, 0.25))
+    drop-shadow(0 0 0.3125rem rgba(253, 253, 253, 0.25));
+}
+
+/* — Seleccionado — el symbol `State=active`: solo cambia el color del
+   texto a blue-300. Sin glow ni sombra extra. */
+.tabs__tab[aria-selected='true'] {
+  color: var(--tabs-typography-active);
+}
+
+.tabs__tab:disabled {
+  color: var(--tabs-typography-disabled);
+  cursor: not-allowed;
+}
+
+.tabs__tab:focus-visible {
+  outline: var(--focus-ring-width) var(--border-style-solid) var(--focus-ring-color);
+  outline-offset: calc(var(--focus-ring-offset) * -1);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .tabs__tab {
+    transition: none;
+  }
+}
+
+/* Alias declarados sobre el selector del componente, no en `:root`: un
+   `var()` dentro de una custom property se resuelve donde está declarada
+   y el valor se hereda fijo. Ver Quick start/Quick Start.md §10. */
+
+.tabs {
+  --tabs-typography-default: var(--selection-default);
+  --tabs-typography-hover: var(--selection-hover);
+}
+
+
+/* `tabs/typography/hover` estaba declarado sin consumidor. */
+.tabs__tab:hover:not(:disabled):not([aria-selected='true']) {
+  color: var(--tabs-typography-hover);
+}
+
+/* Alias que cambian por modo, sobre el selector del componente: un
+   `var()` en una custom property se resuelve donde está declarada. Ver
+   Quick start/Quick Start.md §10. */
+
+.tabs {
+  --tabs-typography-disabled: var(--typography-secondary);
+}
+
+/* `selection/active` cambia por modo, así que va sobre el selector
+   del componente — ver Quick start/Quick Start.md §10. */
+
+.tabs {
+  --tabs-typography-active: var(--selection-active);
+}

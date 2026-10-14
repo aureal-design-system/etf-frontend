@@ -1,0 +1,141 @@
+/* ===================================================================
+   AUREAL — Dropdown (input de selección)
+   Spec: componentes/dropdown-especificacion.md (Figma 12804:2879)
+
+   Campo de selección genérico con panel de opciones tipo checkbox.
+
+   ⚠️ Es estructuralmente muy parecido a Combo Box: la diferencia es que
+   Combo Box muestra la selección como un Chip y Dropdown no, y que
+   Dropdown sí tiene estados de validación (success / error). §5.2 pide
+   definir con diseño si ambos deben coexistir o unificarse.
+
+   Reutiliza Checkbox y el sistema Listbox (§5.1).
+   =================================================================== */
+
+/* Los tokens `input/*`, incluidos los de success y error, se declaran en
+   input.css. */
+
+.dropdown {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  gap: var(--spacing-8);
+  /* §5.4: los estados success/error se ven más anchos en Figma solo
+     porque su texto de ejemplo es más largo — no es una regla. El ancho
+     se mantiene consistente entre todos los estados. */
+  width: 21rem;
+  max-width: 100%;
+  font-family: var(--typography-family-lato);
+}
+
+.dropdown__label {
+  font-weight: var(--typography-weight-regular);
+  font-size: var(--typography-size-14);
+  line-height: var(--typography-line-height-1-5);
+  letter-spacing: var(--typography-letter-spacing-3);
+  color: var(--input-typography-primary);
+}
+
+.dropdown__field {
+  display: flex;
+  align-items: center;
+  gap: var(--spacing-16);
+  width: 100%;
+  height: var(--spacing-40);
+  padding: var(--spacing-4) var(--spacing-8);
+  border: var(--border-weight-1) var(--border-style-solid) var(--input-border-default);
+  border-radius: var(--radius-size-12);
+  background: none;
+  color: var(--input-typography-primary);
+  font-family: inherit;
+  font-size: var(--typography-size-14);
+  line-height: var(--typography-line-height-1-5);
+  letter-spacing: var(--typography-letter-spacing-3);
+  text-align: start;
+  cursor: pointer;
+  transition: border-color var(--motion-fast);
+}
+
+.dropdown__field:focus-visible {
+  outline: var(--focus-ring-width) var(--border-style-solid) var(--focus-ring-color);
+  outline-offset: var(--focus-ring-offset);
+}
+
+.dropdown__value {
+  flex: 1;
+  min-width: 0;
+  /* Nunca se recorta: el texto envuelve y el contenedor crece. Antes
+     llevaba `text-overflow: ellipsis` y el contenido largo se leía con
+     "…" — ver Quick start/Quick Start.md §12.2. */
+  overflow-wrap: anywhere;
+}
+
+.dropdown__value--placeholder {
+  color: var(--input-typography-secondary);
+}
+
+.dropdown__icon {
+  flex-shrink: 0;
+  display: grid;
+  place-items: center;
+  width: var(--icons-size-20);
+  height: var(--icons-size-20);
+}
+
+/* — Estados — §2 */
+.dropdown--success .dropdown__field { border-color: var(--input-border-success); }
+.dropdown--error .dropdown__field { border-color: var(--input-border-error); }
+
+.dropdown--disabled .dropdown__field {
+  border-color: var(--input-border-disabled);
+  color: var(--input-typography-disabled);
+  cursor: not-allowed;
+}
+
+.dropdown--disabled .dropdown__label {
+  color: var(--input-typography-secondary);
+}
+
+/* — Panel — §3: 294px de contenedor, filas de 48px con checkbox. */
+.dropdown__panel {
+  position: absolute;
+  top: calc(100% + var(--spacing-4));
+  inset-inline-start: 0;
+  z-index: 20;
+  width: 18.375rem; /* 294px */
+  max-width: 100%;
+  padding: var(--spacing-10) var(--spacing-8);
+  border-radius: var(--radius-size-12);
+  background-color: var(--listbox-background-default);
+  box-shadow: var(--glow-level-2);
+}
+
+.dropdown__options {
+
+  display: flex;
+  flex-direction: column;
+  gap: var(--spacing-4);
+  max-height: 16.25rem; /* 260px, 5 opciones visibles */
+  /* ⚠️ Faltaba el `overflow`. Había `max-height` y la clase `.scrollbar`
+     en el JSX, pero esa clase sólo PINTA la barra: no crea el scroll. Con
+     más de 5 opciones la lista desbordaba el panel y las filas sobrantes
+     se dibujaban encima de la página. `scrollbar-gutter: stable` reserva
+     el riel para que el contenido no se corra cuando aparece. */
+  overflow-y: auto;
+  scrollbar-gutter: stable;
+}
+
+.dropdown__option {
+  display: flex;
+  align-items: center;
+  height: var(--spacing-48);
+  padding-inline: var(--spacing-8);
+  border-radius: var(--radius-size-8);
+  color: var(--listbox-typography-default);
+  font-size: var(--typography-size-14);
+  transition: background-color var(--motion-fast);
+}
+
+.dropdown__option:hover {
+  background-color: var(--listbox-background-hover);
+}

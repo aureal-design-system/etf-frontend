@@ -1,0 +1,261 @@
+/**
+ * ETF Mercado Primario — Monitor de liquidación (ciclo T1) · arquetipo listado con filtros
+ *
+ * FUENTE
+ *   F07-monitor-de-liquidacion.md. HU-3.1 a HU-3.4, HU-4.1 a HU-4.3, HU-5.1 a HU-5.6, HU-6.2. Visión §6.5.
+ *
+ * REQUERIMIENTO
+ *   «Dar visibilidad del ciclo de liquidación de T1 instrucción por
+ *   instrucción: qué liquidó, qué está pendiente, qué quedó diferido y qué
+ *   falló, dentro del alcance de cada rol.»
+ *
+ * FICHA
+ *   Actor: Emisor (sus ETFs) · AP (sus órdenes) · Caja (todo) — sólo lectura ·
+ *   Cardinalidad: muchos · Vistas: por orden (default) / todas las
+ *   instrucciones · Filtros: tipo, cargada por, ETF, AP (Emisor/Caja), estado.
+ *
+ * CONTENIDO
+ *   Fecha de liquidación → DatePickerInput
+ *   Fase del ciclo → Alert informative
+ *   Contadores por estado de instrucción → Chip (filtran la tabla plana)
+ *   Vista → TextSwitch
+ *   Por orden → Table con filas colapsables: el detalle trae sus instrucciones
+ *   Todas las instrucciones → Table con las columnas de HU-6.1 + Orden
+ *
+ * TRAZABILIDAD
+ *   HU-6.2 «Contadores por estado… tocar uno filtra la tabla. Reflejan solo lo visible» → Chip + filtro estado
+ *   «Resumen por orden: estado, progreso "5 de 7" y la situación en una línea» → columnas
+ *   «Los estados de atención ordenan primero» → orden del mock (ESTADOS_ATENCION)
+ *   «Refresco periódico (mock 15 s); los cambios se resaltan brevemente» → useCarga + highlightedRowIds
+ *   «T0, todavía no hay ciclo: banner…» → Alert
+ *   «Abre una orden → detalle (F06)» → acción de fila
+ *
+ * SUPUESTOS
+ *   - Los filtros se combinan (y) ← F07 «combinables por defecto; TODO-NEGOCIO».
+ *   - «Cargada por» filtra la vista de instrucciones; en la vista por orden
+ *     queda la columna de estado de la orden.
+ *
+ * PENDIENTES FUNCIONALES ⚠️
+ *   - Filtros finales del monitor (HU-6.2), mecanismo de cash negativo (HU-5.2),
+ *     penalidades (HU-5.3), horario de corte DFOP (HU-5.1).
+ */
+import { useEffect, useMemo, useRef, useState } from 'react'
+import { useNavigate, useSearchParams } from 'react-router-dom'
+import { Alert, Chip, DatePickerInput, Table, TextSwitch } from '../../components/ui'
+import Icon from '../../components/Icon'
+import PageHeader from '../../components/PageHeader'
+import useCarga from '../../components/useCarga'
+import { useAuth } from '../../auth/AuthContext'
+import { etfApi } from '../../services/etfApi'
+import { useAhora } from '../../services/clock'
+import { REGLAS } from '../../config/businessRules'
+import { ESTADOS_INSTRUCCION, ESTADOS_ORDEN, INTERVINIENTES, TIPOS_ORDEN } from '../../domain/statusCatalog'
+import { fmtDiaCorto, fmtFecha, isoFecha } from '../../domain/format'
+import { cicloDe } from '../../domain/orderRules'
+import { columnasInstrucciones } from '../ordenes/OrdenDetallePage'
+import { EstadoOrden, TipoBadge } from '../ordenes/ordenes.shared'
+
+const VISTAS = ['Por orden', 'Todas las instrucciones']
+const aIso = (t) => {
+  const m = String(t ?? '').match(/^(\d{2})\/(\d{2})\/(\d{4})$/)
+  return m ? `${m[3]}-${m[2]}-${m[1]}` : null
+}
+
+export default function LiquidacionPage() {
+  const { rol, can } = useAuth()
+  const navigate = useNavigate()
+  const [params, setParams] = useSearchParams()
+  const ahora = useAhora(15000)
+  const [fecha, setFecha] = useState(() => params.get('fecha') ?? etfApi.fechaLiquidacionDefault())
+  const [textoFecha, setTextoFecha] = useState(fmtFecha(fecha))
+  const [vista, setVista] = useState(VISTAS[0])
+  const [filtroEstado, setFiltroEstado] = useState([])
+  const [filtrosInstr, setFiltrosInstr] = useState({})
+  const carga = useCarga(() => etfApi.getMonitorLiquidacion(fecha), [fecha, rol], { vivo: true, cadaMs: 15000 })
+  const conAp = can('liquidacion.filtroAp')
+  const ordenParam = params.get('orden')
+
+  // Cambios entre una carga y la siguiente: se resaltan 3 s (la Table los desvanece).
+  const previos = useRef(new Map())
+  const [cambiadas, setCambiadas] = useState(ordenParam ? [ordenParam] : [])
+  useEffect(() => {
+    if (!carga.datos) return
+    const nuevas = []
+    carga.datos.forEach((o) => {
+      const antes = previos.current.get(o.id)
+      if (antes && antes !== `${o.derivada.estado}-${o.derivada.progreso.liquidadas}`) nuevas.push(o.id)
+      previos.current.set(o.id, `${o.derivada.estado}-${o.derivada.progreso.liquidadas}`)
+    })
+    if (nuevas.length) setCambiadas(nuevas)
+  }, [carga.datos])
+
+  const ordenes = carga.datos ?? []
+  const instrucciones = useMemo(
+    () =>
+      ordenes.flatMap((o) =>
+        o.derivada.instrucciones.map((i) => ({ ...i, tipo: o.tipo, etfId: o.etfId, ap: o.apNombre })),
+      ),
+    [ordenes],
+  )
+  const contadores = Object.keys(ESTADOS_INSTRUCCION).map((estado) => ({ estado, n: instrucciones.filter((i) => i.estado === estado).length }))
+
+  const c = cicloDe(ahora)
+  const hoy = isoFecha(ahora)
+  const banner =
+    fecha > hoy
+      ? { feedback: 'informative', titulo: `El ciclo de liquidación de estas órdenes es el ${fmtDiaCorto(fecha)} de ${REGLAS.CICLO_INICIO} a ${REGLAS.CICLO_FIN}.`, texto: 'Mientras tanto las instrucciones figuran como «No cargada».' }
+      : fecha === hoy && c.fase === 'ANTES'
+        ? { feedback: 'informative', titulo: `El ciclo de hoy empieza a las ${REGLAS.CICLO_INICIO}.`, texto: 'Las instrucciones se van cargando durante el día.' }
+        : fecha === hoy && c.fase === 'EN_CURSO'
+          ? { feedback: 'informative', titulo: `Ciclo de liquidación en curso (${REGLAS.CICLO_INICIO} a ${REGLAS.CICLO_FIN}).`, texto: 'Se actualiza cada 15 segundos.' }
+          : fecha === hoy && c.fase === 'POST_CICLO'
+            ? { feedback: 'informative', titulo: 'Post-ciclo: distribución al Emisor y burn de unidades.', texto: `Hasta las ${REGLAS.POST_CICLO_FIN}.` }
+            : null
+
+  const cambiarFecha = (texto) => {
+    setTextoFecha(texto)
+    const iso = aIso(texto)
+    if (iso) {
+      setFecha(iso)
+      setParams((p) => {
+        const n = new URLSearchParams(p)
+        n.set('fecha', iso)
+        return n
+      })
+    }
+  }
+
+  const filtrosOrden = [
+    { id: 'tipo', columnId: 'tipo', label: 'Tipo', type: 'select', options: Object.values(TIPOS_ORDEN).map((t) => t.label) },
+    { id: 'etf', columnId: 'etfId', label: 'ETF', type: 'select', options: [...new Set(ordenes.map((o) => o.etfId))] },
+    ...(conAp ? [{ id: 'ap', columnId: 'ap', label: 'AP', type: 'select', options: [...new Set(ordenes.map((o) => o.apNombre))] }] : []),
+  ]
+
+  return (
+    <>
+      <PageHeader
+        migas={[{ label: 'Panel', ruta: '/panel' }, { label: 'Liquidación' }]}
+        titulo="Liquidación"
+        subtitulo={`Liquidación del ${fmtFecha(fecha)} (T1). ${rol === 'AP' ? 'Tus órdenes.' : rol === 'EMISOR' ? 'Las órdenes de tus ETFs.' : 'Todas las órdenes.'} Incluye las diferidas y reprogramadas que siguen abiertas.`}
+        acciones={<DatePickerInput label="Fecha de liquidación" value={textoFecha} onChange={cambiarFecha} error={textoFecha && !aIso(textoFecha) && textoFecha.length >= 10 ? 'La fecha no existe.' : undefined} />}
+      />
+
+      {banner && (
+        <div className="layout-span-12">
+          <Alert feedback={banner.feedback} size="large" title={banner.titulo} description={banner.texto} closeIcon={false} />
+        </div>
+      )}
+
+      <div className="layout-span-12 etf-contadores-chips" role="group" aria-label="Instrucciones por estado (tocá uno para filtrar)">
+        {contadores.map(({ estado, n }) => {
+          const activo = filtroEstado.includes(estado)
+          return (
+            <Chip
+              key={estado}
+              type="text"
+              label={`${ESTADOS_INSTRUCCION[estado].label} ${n}`}
+              selected={activo}
+              aria-pressed={activo}
+              leadingIcon={<Icon name={ESTADOS_INSTRUCCION[estado].icono} />}
+              onClick={() => {
+                setFiltroEstado(activo ? [] : [estado])
+                setVista(VISTAS[1])
+              }}
+            />
+          )
+        })}
+      </div>
+
+      <div className="layout-span-12 etf-vista">
+        <TextSwitch label="Vista" options={VISTAS} value={vista} onChange={setVista} />
+      </div>
+
+      {vista === VISTAS[0] ? (
+        <Table
+          key={`orden-${fecha}`}
+          title="Órdenes del ciclo"
+          subtitle="Las que requieren atención primero. Abrí una fila para ver sus instrucciones."
+          loading={carga.cargando ? 'skeleton' : false}
+          error={carga.error ? { title: 'No pudimos cargar el monitor.', description: carga.error.message, onRetry: carga.recargar } : null}
+          filters={[
+            ...filtrosOrden,
+            { id: 'estadoOrden', columnId: 'estado', label: 'Estado', type: 'multiselect', options: Object.entries(ESTADOS_ORDEN).map(([value, d]) => ({ value, label: d.label })) },
+          ]}
+          columns={[
+            { id: 'id', header: 'Orden', cell: (r) => <strong>{r.id}</strong> },
+            { id: 'tipo', header: 'Tipo', type: 'status', accessor: (r) => TIPOS_ORDEN[r.tipo].label, cell: (r) => <TipoBadge tipo={r.tipo} /> },
+            { id: 'etfId', header: 'ETF' },
+            ...(conAp ? [{ id: 'ap', header: 'AP', accessor: (r) => r.apNombre }] : []),
+            { id: 'umc', header: 'UMC', type: 'number' },
+            { id: 'estado', header: 'Estado', type: 'status', accessor: (r) => r.derivada.estado, cell: (r) => <EstadoOrden derivada={r.derivada} /> },
+            { id: 'progreso', header: 'Progreso', type: 'number', sortValue: (r) => r.derivada.progreso.liquidadas / r.derivada.progreso.total, cell: (r) => `${r.derivada.progreso.liquidadas}/${r.derivada.progreso.total}` },
+            { id: 'situacion', header: 'Situación', sortable: false, accessor: (r) => r.derivada.situacion, maxWidth: '28rem' },
+          ]}
+          data={ordenes}
+          pagination={ordenes.length > 10}
+          getRowId={(r) => r.id}
+          getRowLabel={(r) => `orden ${r.id}`}
+          collapsible={(r) => r.derivada.instrucciones.length > 0}
+          renderExpanded={(r) => (
+            <div className="etf-expandido">
+              <Table
+                label={`Instrucciones de la orden ${r.id}`}
+                interactive={false}
+                pagination={false}
+                columns={columnasInstrucciones(rol)}
+                data={r.derivada.instrucciones}
+                getRowId={(i) => i.id}
+              />
+            </div>
+          )}
+          defaultState={ordenParam ? { expandedRowIds: [ordenParam] } : undefined}
+          highlightedRowIds={cambiadas}
+          rowActions={(r) => [{ label: 'Ver detalle de la orden', icon: <Icon name="open_in_new" />, onClick: () => navigate(`/ordenes/${r.id}`) }]}
+          emptyState={{
+            title: 'No hay órdenes para liquidar en esta fecha.',
+            description: 'Cambiá la fecha de liquidación o revisá las órdenes.',
+            actionLabel: 'Ver órdenes',
+            onAction: () => navigate('/ordenes'),
+            filteredTitle: 'Ninguna orden coincide con los filtros.',
+          }}
+        />
+      ) : (
+        <Table
+          key={`instr-${fecha}`}
+          title="Todas las instrucciones"
+          subtitle="Una fila por instrucción, con las columnas de HU-6.1."
+          loading={carga.cargando ? 'skeleton' : false}
+          error={carga.error ? { title: 'No pudimos cargar el monitor.', description: carga.error.message, onRetry: carga.recargar } : null}
+          filters={[
+            ...filtrosOrden.map((f) => (f.id === 'ap' ? { ...f, columnId: 'apInstr' } : f)),
+            { id: 'cargadaPor', columnId: 'cargadaPor', label: 'Cargada por', type: 'select', options: INTERVINIENTES },
+            { id: 'estado', columnId: 'estado', label: 'Estado', type: 'multiselect', options: Object.entries(ESTADOS_INSTRUCCION).map(([value, d]) => ({ value, label: d.label })) },
+          ]}
+          state={{ filters: { ...filtrosInstr, estado: filtroEstado } }}
+          onFiltersChange={(f) => {
+            setFiltrosInstr(f)
+            setFiltroEstado(f.estado ?? [])
+          }}
+          onReset={() => {
+            setFiltrosInstr({})
+            setFiltroEstado([])
+          }}
+          columns={[
+            ...columnasInstrucciones(rol, true),
+            { id: 'tipo', header: 'Tipo', accessor: (r) => TIPOS_ORDEN[r.tipo].label },
+            { id: 'etfId', header: 'ETF' },
+            ...(conAp ? [{ id: 'apInstr', header: 'AP', accessor: (r) => r.ap }] : []),
+          ]}
+          data={instrucciones}
+          pagination={instrucciones.length > 20}
+          getRowId={(r) => r.id}
+          getRowLabel={(r) => `paso ${r.paso} de la orden ${r.ordenId}`}
+          onRowClick={(r) => navigate(`/ordenes/${r.ordenId}`)}
+          pageSize={20}
+          emptyState={{ title: 'No hay instrucciones en esta fecha.', filteredTitle: 'Ninguna instrucción coincide.' }}
+        />
+      )}
+    </>
+  )
+}
+

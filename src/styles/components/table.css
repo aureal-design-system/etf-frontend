@@ -1,0 +1,1062 @@
+/* ===================================================================
+   AUREAL — Tables
+   Guía:  componentes/tables-aureal-guia.md
+   Spec:  componentes/table-system-especificacion.md
+   Doc:   docs/Table.md   ·   Auditoría de Figma: docs/Table System.md
+   Figma: UI KIT - Desktop M (1920×1080) — fileKey ERctFM7NerRqafhMAGTNiu
+          · TableTH / los seis estados de orden ... 20000:59570
+          · Composición de referencia ............. 20177:50740
+
+   Toda tabla vive en un Panel (guía §5.1): el contenedor, su fondo, su
+   radio y su padding de 32px son los del Panel — esta hoja no los
+   repite. Lo que sigue es lo de adentro: el orden de las piezas, la
+   grilla, los estados de fila y la excepción del scroll horizontal.
+
+   La paginación está en `pagination.css` y el panel flotante de los
+   desplegables en `popover.css`.
+   =================================================================== */
+
+/* ===================================================================
+   TOKENS
+
+     Variable                   darkMode            lightMode
+     table/typography/primary   selection/default   igual
+     table/typography/secondary secondary           igual
+     table/typography/active    selection/active    igual
+     table/stroke/TH            color/neutral/50    color/neutral/400
+     table/stroke/TR            color/neutral/500   color/neutral/200
+     table/background/default   color/blue/800      color/neutral/60
+     table/background/active    color/blue/700      color/neutral/100
+
+   `table/background/default` es el mismo valor que `panel/background`
+   en los dos modos: la tabla ES el Panel, no una caja encima de él.
+
+   Sin token en Figma — [definir con Diseño] —, marcados acá:
+     · el resaltado de un registro nuevo (`--table-row-highlight`)
+     · la sombra de la columna fija cuando el contenido pasa por debajo
+   =================================================================== */
+
+:root,
+[data-theme='light'] {
+  --table-stroke-th: var(--color-neutral-400);
+  --table-stroke-tr: var(--color-neutral-200);
+  --table-background: var(--color-neutral-60);
+  --table-background-active: var(--color-neutral-100);
+  /* teal-500 al 18%: se lee como «nuevo» sobre neutral-60 sin competir
+     con la fila seleccionada. */
+  --table-row-highlight: rgba(0, 182, 184, 0.18);
+  --table-sombra-fija: rgba(6, 21, 51, 0.16);
+}
+
+[data-theme='dark'] {
+  --table-stroke-th: var(--color-neutral-50);
+  --table-stroke-tr: var(--color-neutral-500);
+  --table-background: var(--color-blue-800);
+  --table-background-active: var(--color-blue-700);
+  --table-row-highlight: rgba(0, 182, 184, 0.28);
+  --table-sombra-fija: rgba(0, 0, 0, 0.45);
+}
+
+:root {
+  --table-sort-icon: var(--action-icon-accent-default);
+  --table-sort-icon-hint: var(--action-icon-accent-hover);
+  /* Los espacios entre piezas (guía §16). Salen de la composición de
+     referencia; los nombres son los que la guía sugiere. */
+  --table-gap-title-filters: var(--spacing-24);
+  --table-gap-filters-summary: var(--spacing-16);
+  --table-gap-summary-table: var(--spacing-8);
+  --table-gap-table-pagination: var(--spacing-24);
+  --table-row-height: var(--spacing-52);
+  --table-header-height: var(--spacing-52);
+}
+
+/* El color de fondo de una fila es una variable REGISTRADA: así se puede
+   animar (el resaltado de un registro nuevo se desvanece) y la celda
+   fija de la derecha lo toma de la misma fuente que la fila. */
+@property --table-fondo-fila {
+  syntax: '<color>';
+  inherits: true;
+  initial-value: transparent;
+}
+
+/* Alias que cambian por modo: van sobre el selector del componente, no
+   en `:root` — ver Quick start/Quick Start.md §10. */
+.table {
+  --table-typography-primary: var(--selection-default);
+  --table-typography-secondary: var(--typography-secondary);
+  --table-typography-active: var(--selection-active);
+}
+
+/* ===================================================================
+   1. EL CONTENEDOR — un Panel
+
+   `--table-padding-panel` es el padding del Panel que la envuelve. Lo
+   necesita la grilla para la excepción del scroll horizontal (§6). En
+   la forma compacta el Panel baja a 16px para no comerse el ancho útil.
+   =================================================================== */
+
+.table-panel {
+  --table-padding-panel: var(--spacing-32);
+}
+
+.table-panel:has(> .panel__slot > .table--compacta) {
+  --table-padding-panel: var(--spacing-16);
+  padding: var(--table-padding-panel);
+}
+
+.table {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  color: var(--table-typography-primary);
+  font-family: var(--typography-family-lato);
+}
+
+/* ===================================================================
+   2. TÍTULO Y ACCIONES — Figma 5830:26062
+
+   Título `montserrat/20px/semibold`, subtítulo `lato/16px/regular`. A la
+   derecha, en este orden: botones secundarios y, ÚLTIMO, el CTA.
+   =================================================================== */
+
+.table__header {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: var(--spacing-16);
+}
+
+.table__titles {
+  display: flex;
+  flex: 1 1 auto;
+  flex-direction: column;
+  gap: var(--spacing-8);
+  min-width: 0;
+}
+
+.table__title {
+  margin: 0;
+  font-family: var(--typography-family-montserrat);
+  font-weight: var(--typography-weight-semibold);
+  font-size: var(--typography-size-20);
+  line-height: var(--typography-line-height-1-5);
+  letter-spacing: var(--typography-letter-spacing-5);
+  color: var(--table-typography-primary);
+}
+
+.table__subtitle {
+  margin: 0;
+  font-weight: var(--typography-weight-regular);
+  font-size: var(--typography-size-16);
+  line-height: var(--typography-line-height-1-5);
+  letter-spacing: var(--typography-letter-spacing-3);
+  color: var(--table-typography-primary);
+}
+
+.table__header-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: flex-end;
+  gap: var(--spacing-16);
+  flex-shrink: 0;
+}
+
+/* Compacta: título arriba, acciones abajo (guía §18). */
+.table--compacta .table__header {
+  flex-direction: column;
+  align-items: stretch;
+}
+
+.table--compacta .table__header-actions {
+  justify-content: flex-start;
+}
+
+/* ===================================================================
+   3. FILTROS — Figma 5830:26171 / 5830:26075
+
+   Debajo del título, siempre. Los campos a la izquierda y los botones
+   circulares (búsqueda, Drawer, acciones del kit) a la derecha.
+   `align-items: flex-end` para que los campos con label y los botones
+   apoyen sobre la misma línea.
+   =================================================================== */
+
+.table__filters {
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: var(--spacing-16);
+  flex-wrap: wrap;
+  margin-block-start: var(--table-gap-title-filters);
+}
+
+.table > .table__filters:first-child {
+  margin-block-start: 0;
+}
+
+.table__filters-fields {
+  display: flex;
+  flex: 1 1 auto;
+  align-items: flex-end;
+  flex-wrap: wrap;
+  gap: var(--spacing-16);
+  min-width: 0;
+}
+
+/* 180px es el ancho del Input dentro de la fila de filtros (spec §5), no
+   los 337px del símbolo suelto: más angosto, para que entren varios. */
+.table__filters-fields > :not(.table__chips):not(.table__busqueda),
+.table__filtro > * {
+  flex: 0 0 auto;
+  width: 11.25rem; /* 180px */
+  min-width: 0;
+}
+
+.table__filtro {
+  display: contents;
+}
+
+/* Un rango son dos campos de una misma pregunta: van juntos. */
+.table__rango {
+  display: flex;
+  gap: var(--spacing-16);
+  margin: 0;
+  padding: 0;
+  border: none;
+  min-width: 0;
+}
+
+.table__filters-fields > .table__filtro > .table__rango {
+  width: auto;
+}
+
+.table__rango > * {
+  width: 11.25rem;
+}
+
+.table__filters-actions {
+  display: flex;
+  align-items: center;
+  gap: var(--spacing-8);
+  flex-shrink: 0;
+}
+
+/* — Chips — uno por criterio, con wrap y el mismo gap. */
+.table__chips {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--spacing-8);
+}
+
+.table__chip {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--spacing-4);
+}
+
+.table__chip-ancla {
+  display: inline-flex;
+}
+
+/* Un chip con un criterio aplicado se ve como el Chip seleccionado del
+   kit. No usa `aria-pressed`: el chip abre un panel, no se activa y
+   desactiva, y anunciarlo como botón de alternar sería mentirle al
+   lector de pantalla. */
+.chip.chip--activo {
+  background-color: var(--chip-background-active);
+  color: var(--chip-typography-active);
+}
+
+.chip--activo strong {
+  font-weight: var(--typography-weight-semibold);
+}
+
+.table__chip-form {
+  display: flex;
+  flex-direction: column;
+  gap: var(--spacing-12);
+  padding: var(--spacing-8);
+}
+
+.table__chip-form .input,
+.table__chip-form .date-picker-input {
+  width: 100%;
+}
+
+/* — Búsqueda transversal — el campo crece a la izquierda del botón. */
+.table__busqueda {
+  width: 15rem; /* 240px */
+  max-width: 100%;
+}
+
+.table__busqueda-boton {
+  display: inline-flex;
+}
+
+/* — Drawer de filtros — los campos a todo el ancho, uno debajo del otro. */
+.table__drawer-campos {
+  display: flex;
+  flex-direction: column;
+  gap: var(--spacing-16);
+}
+
+.table__drawer-campos .input,
+.table__drawer-campos .date-picker-input,
+.table__drawer-campos .table__rango > * {
+  width: 100%;
+}
+
+.table__drawer-campos .table__rango {
+  flex-direction: column;
+}
+
+/* ===================================================================
+   4. RESULT SUMMARY
+
+   Espacio RESERVADO debajo de los filtros: `min-height` de una línea,
+   así la tabla no salta cuando aparece «Limpiar filtros».
+   =================================================================== */
+
+.table__summary {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--spacing-8) var(--spacing-24);
+  min-height: var(--spacing-32);
+  margin-block-start: var(--table-gap-filters-summary);
+}
+
+.table > .table__summary:first-child {
+  margin-block-start: 0;
+}
+
+.table__header + .table__summary {
+  margin-block-start: var(--table-gap-title-filters);
+}
+
+.table__summary-resultados,
+.table__seleccion {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--spacing-8) var(--spacing-16);
+}
+
+.table__summary-texto,
+.table__seleccion-texto {
+  margin: 0;
+  font-size: var(--typography-size-14);
+  line-height: var(--typography-line-height-1-5);
+  letter-spacing: var(--typography-letter-spacing-3);
+  color: var(--table-typography-secondary);
+}
+
+.table__seleccion-texto {
+  color: var(--table-typography-primary);
+  font-weight: var(--typography-weight-semibold);
+}
+
+/* ===================================================================
+   5. LA GRILLA — Table Rows + TableTH + TableTC
+      Figma 16805:5117 / 5830:26156 / 5830:26145
+   =================================================================== */
+
+.table__grilla {
+  position: relative;
+  min-width: 0;
+  margin-block-start: var(--table-gap-summary-table);
+}
+
+.table > .table__grilla:first-child {
+  margin-block-start: 0;
+}
+
+.table__header + .table__grilla {
+  margin-block-start: var(--table-gap-title-filters);
+}
+
+.table__filters + .table__grilla {
+  margin-block-start: var(--table-gap-filters-summary);
+}
+
+/* ===================================================================
+   6. SCROLL HORIZONTAL — la excepción del padding derecho
+
+   Guía §17: cuando las columnas no entran, SÓLO la grilla se desplaza,
+   y su área ignora el padding derecho del Panel — llega hasta el borde.
+   La última columna visible queda cortada contra el borde, y ese corte
+   es la pista de que hay más a la derecha, junto con el scrollbar.
+
+   El margen negativo lleva el área hasta el borde del Panel; el padding
+   del mismo valor la devuelve a su lugar cuando NO hay desborde. Así la
+   excepción se nota sólo cuando hace falta: sin columnas de más, la
+   grilla apoya en la misma línea que el título y la paginación.
+
+   Título, filtros, Result Summary y paginación conservan los paddings
+   del Panel: la excepción es de esta área y de nada más.
+   =================================================================== */
+
+.table__scroll {
+  position: relative;
+  overflow-x: auto;
+  margin-inline-end: calc(var(--table-padding-panel, var(--spacing-32)) * -1);
+  padding-inline-end: var(--table-padding-panel, var(--spacing-32));
+}
+
+/* `max-content` y no `100%`: las columnas NO se comprimen (guía §17 y
+   §27, «comprimir columnas para que entren»). Con `width: 100%` el
+   navegador las apretaba hasta su palabra más larga —«TR-1041» partido
+   en dos renglones, «Trámite» en cuatro— y AUN ASÍ la tabla desbordaba:
+   lo peor de los dos mundos. Ahora cada columna toma lo que necesita, lo
+   que no entra scrollea, y `min-width: 100%` reparte el sobrante cuando
+   la tabla es más angosta que el Panel. El texto largo no se estira sin
+   fin: envuelve dentro de un tope de ancho (ver `.table__cell-contenido`). */
+.table__grid {
+  width: max-content;
+  min-width: 100%;
+  border-collapse: collapse;
+  table-layout: auto;
+}
+
+/* — Celda de encabezado — 52px, padding 10, Lato 16 bold, borde
+     inferior `table/stroke/TH`: más marcado que el de las filas, a
+     propósito (spec §8.1). `nowrap` hace que el nombre de la columna sea
+     su ancho mínimo: una columna nunca se aprieta por debajo de su
+     título, y lo que no entra desborda y scrollea (guía §18). */
+.table__th {
+  height: var(--table-header-height);
+  padding: var(--spacing-10);
+  text-align: start;
+  vertical-align: middle;
+  white-space: nowrap;
+  border-block-end: var(--border-weight-1) var(--border-style-solid) var(--table-stroke-th);
+  user-select: none;
+}
+
+.table__th--end { text-align: end; }
+.table__th--center { text-align: center; }
+
+/* El botón ocupa toda la celda: el área de click es la celda entera. Sin
+   chrome propio, como el TH de Figma — sólo texto e ícono. */
+.table__sort {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--spacing-8);
+  width: 100%;
+  padding: 0;
+  border: none;
+  background: none;
+  color: var(--table-typography-primary);
+  font-family: var(--typography-family-lato);
+  font-weight: var(--typography-weight-bold);
+  font-size: var(--typography-size-16);
+  line-height: var(--typography-line-height-1-5);
+  letter-spacing: var(--typography-letter-spacing-3);
+  text-align: inherit;
+  cursor: pointer;
+}
+
+.table__sort--static { cursor: default; }
+
+.table__th--end .table__sort { justify-content: flex-end; }
+.table__th--center .table__sort { justify-content: center; }
+
+.table__sort:focus-visible {
+  outline: var(--focus-ring-width) var(--border-style-solid) var(--focus-ring-color);
+  outline-offset: var(--focus-ring-offset);
+}
+
+/* — Ordenamiento — los cuatro estados del nodo 20000:59570. El ícono
+     ocupa su lugar siempre (20px) aunque esté invisible: si entrara y
+     saliera del flujo, el título saltaría de lado en cada hover. */
+.table__sort-icon {
+  display: inline-grid;
+  place-items: center;
+  flex-shrink: 0;
+  width: var(--icons-size-20);
+  height: var(--icons-size-20);
+  color: var(--table-sort-icon);
+  opacity: 0;
+  transition: opacity var(--motion-fast), color var(--motion-fast);
+}
+
+.table__th--sortable:hover .table__sort-icon,
+.table__sort:focus-visible .table__sort-icon {
+  opacity: 1;
+  color: var(--table-sort-icon-hint);
+  filter: var(--glow-level-2-filter);
+}
+
+.table__th--sorted .table__sort-icon,
+.table__th--sorted:hover .table__sort-icon {
+  opacity: 1;
+  color: var(--table-sort-icon);
+}
+
+/* — Celda de datos — 52px, padding 10, Lato 14 regular, borde inferior
+     `table/stroke/TR`, más suave que el del encabezado. */
+.table__cell {
+  height: var(--table-row-height);
+  padding: var(--spacing-10);
+  text-align: start;
+  vertical-align: middle;
+  border-block-end: var(--border-weight-1) var(--border-style-solid) var(--table-stroke-tr);
+  font-weight: var(--typography-weight-regular);
+  font-size: var(--typography-size-14);
+  line-height: var(--typography-line-height-1-5);
+  letter-spacing: var(--typography-letter-spacing-3);
+  color: inherit;
+  /* `break-word` y NO `anywhere`: los dos parten palabras largas, pero
+     `anywhere` además le baja el ancho mínimo a la columna a una sola
+     letra, y la tabla se apretaba hasta volverse ilegible en vez de
+     scrollear. Con `break-word` una columna no baja de su palabra más
+     larga. */
+  overflow-wrap: break-word;
+}
+
+.table__cell--end { text-align: end; }
+.table__cell--center { text-align: center; }
+
+/* El tope de ancho de las columnas de texto va en un envoltorio y no en
+   la celda: un `max-width` sobre un `<td>` no limita la columna (CSS lo
+   deja indefinido para celdas de tabla y Chrome lo ignora). Sobre un
+   bloque adentro sí: la columna nunca pasa de ese ancho y el texto
+   envuelve —o se corta con «…», si la columna pide `truncate`. */
+.table__cell-contenido {
+  min-width: 0;
+}
+
+.table__cell--end > .table__cell-contenido {
+  margin-inline-start: auto;
+}
+
+.table__cell--center > .table__cell-contenido {
+  margin-inline: auto;
+}
+
+/* Importes y tasas se comparan de a columnas: cifras de ancho fijo. */
+.table__cell--num { font-variant-numeric: tabular-nums; }
+
+/* Fechas y números en una línea: «18/08/26» partido no se lee. */
+.table__cell--nowrap { white-space: nowrap; }
+
+.table__cell--secondary {
+  color: var(--table-typography-secondary);
+}
+
+/* `truncate`: una línea con «…»; el valor completo, en el tooltip de
+   TextoRecortado — que sólo aparece si el texto está cortado. */
+.table__cell--truncate .texto-recortado,
+.table__cell--truncate .texto-recortado__ancla {
+  display: block;
+  max-width: 100%;
+}
+
+/* — Columnas de control: selección y expandir — 52px, como el
+     `TableTR type=slot` de la fila colapsable. */
+.table__th--control,
+.table__cell--control {
+  width: var(--spacing-52);
+  padding-inline: var(--spacing-16);
+  text-align: center;
+}
+
+.table__cell--control .checkbox,
+.table__th--control .checkbox {
+  vertical-align: middle;
+}
+
+/* — La última columna — configuración arriba, acciones de fila abajo.
+     Hug: se lleva sólo lo que ocupan los íconos. */
+.table__th--add,
+.table__cell--actions {
+  width: 1%;
+  white-space: nowrap;
+  text-align: center;
+}
+
+.table__add-ancla,
+.table__mas-ancla {
+  display: inline-flex;
+  vertical-align: middle;
+}
+
+.table__row-actions {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--spacing-16);
+}
+
+/* — Columna fija a la derecha — guía §5.8: con scroll horizontal la
+     configuración queda siempre a mano, y con ella las acciones de cada
+     fila. Necesita fondo propio para tapar lo que pasa por debajo: el de
+     la tabla con el de la fila encima (selección o resaltado). */
+/* El offset es NEGATIVO e igual al padding de la excepción: `sticky` se
+   mide contra la caja de contenido del área de scroll, que termina 32px
+   antes del borde (el padding que devuelve la grilla a su lugar). Con 0
+   la columna se pegaba ahí y dejaba ver las columnas que pasaban por
+   detrás en esa franja de la derecha. */
+.table__cell--sticky {
+  position: sticky;
+  inset-inline-end: calc(var(--table-padding-panel, var(--spacing-32)) * -1);
+  z-index: 1;
+  background-color: var(--table-background);
+  background-image: linear-gradient(var(--table-fondo-fila), var(--table-fondo-fila));
+}
+
+/* La sombra aparece sólo cuando hay columnas pasando por debajo. */
+.table__scroll[data-desborde-fin] .table__cell--sticky {
+  box-shadow: calc(var(--spacing-8) * -1) 0 var(--spacing-8) calc(var(--spacing-8) * -1) var(--table-sombra-fija);
+}
+
+/* ===================================================================
+   7. ESTADOS DE FILA — guía §13
+
+   Son de la fila, nunca del Panel. Prioridad cuando se combinan:
+   highlight > selected > hover > default. El glow del hover SE SUMA al
+   color de la selección, no lo reemplaza.
+   =================================================================== */
+
+.table__row {
+  background-color: var(--table-fondo-fila);
+  color: var(--table-typography-primary);
+}
+
+/* Hover: glow moderado, sólo en tablas interactivas. Es el
+   `Glow/Level 1` de la escala por modo — blanco sobre oscuro, sombra
+   blue-900 sobre claro —, el mismo lenguaje de hover de las filas de
+   Dual Panel y Access Panel. La fila sube un nivel para que el halo no
+   quede tapado por la de abajo. */
+.table__row--interactiva {
+  position: relative;
+  transition: box-shadow var(--motion-fast), background-color var(--motion-fast);
+}
+
+.table__row--interactiva:hover {
+  z-index: 2;
+  box-shadow: var(--glow-level-1);
+}
+
+/* Selected: cambian el fondo y el texto (`table/background/active` y
+   `table/typography/active`). */
+.table__row[aria-selected='true'] {
+  --table-fondo-fila: var(--table-background-active);
+  color: var(--table-typography-active);
+}
+
+/* Clickeable: la fila entera es el blanco, con foco visible por teclado. */
+.table__row--clickeable {
+  cursor: pointer;
+}
+
+.table__row--clickeable:focus-visible {
+  outline: var(--focus-ring-width) var(--border-style-solid) var(--focus-ring-color);
+  outline-offset: calc(var(--focus-ring-width) * -1);
+}
+
+/* Highlight: un registro recién agregado se destaca y se desvanece en
+   tres segundos. Se anima la variable del fondo, no `background-color`:
+   así la celda fija de la derecha se desvanece al mismo tiempo. */
+.table__row--resaltada {
+  animation: table-resaltar 3s ease-out;
+}
+
+@keyframes table-resaltar {
+  0%,
+  35% {
+    --table-fondo-fila: var(--table-row-highlight);
+  }
+}
+
+/* Con movimiento reducido el resaltado no se desvanece: aparece y se va
+   de golpe a los tres segundos (`steps`). Sigue cumpliendo su función
+   —marcar qué es nuevo— sin animación. Le gana a la regla global que
+   lleva toda animación a 0,01ms. */
+@media (prefers-reduced-motion: reduce) {
+  .table__row--resaltada {
+    animation: table-resaltar-fijo 3s steps(1, end) !important;
+    animation-duration: 3s !important;
+  }
+}
+
+@keyframes table-resaltar-fijo {
+  0% {
+    --table-fondo-fila: var(--table-row-highlight);
+  }
+}
+
+/* ===================================================================
+   8. FILA COLAPSABLE — `_Table Collapsible Row` 16808:6673
+
+   El chevron es `keyboard_arrow_down` cerrada y `keyboard_arrow_up`
+   abierta, como en Figma: se gira el mismo ícono.
+
+   El detalle va en una fila de una sola celda a todo el ancho. Se anima
+   SÓLO en vertical, con `grid-template-rows` de 0fr a 1fr (el mismo
+   recurso del Accordion). `contain: inline-size` saca su contenido del
+   cálculo de anchos de la tabla: expandir no mueve las columnas.
+   =================================================================== */
+
+.table__expandir svg {
+  transition: transform var(--motion-base);
+}
+
+.table__expandir--abierto svg {
+  transform: rotate(180deg);
+}
+
+/* La fila abierta y su detalle se leen como una sola pieza: la línea
+   que los separaría se pasa al pie del detalle. */
+.table__row--expandida > .table__cell {
+  border-block-end-color: transparent;
+}
+
+.table__detail-cell {
+  padding: 0;
+  border: none;
+}
+
+.table__detail--abierto > .table__detail-cell {
+  border-block-end: var(--border-weight-1) var(--border-style-solid) var(--table-stroke-tr);
+}
+
+.table__detail-wrap {
+  display: grid;
+  grid-template-rows: 0fr;
+  transition: grid-template-rows var(--motion-base);
+  contain: inline-size;
+}
+
+.table__detail--abierto .table__detail-wrap {
+  grid-template-rows: 1fr;
+}
+
+.table__detail-inner {
+  min-height: 0;
+  overflow: hidden;
+  /* Arranca después de las columnas de control, alineado con la primera
+     columna de datos. */
+  padding-inline: var(--spacing-52) var(--spacing-10);
+  font-size: var(--typography-size-14);
+  line-height: var(--typography-line-height-1-5);
+  letter-spacing: var(--typography-letter-spacing-3);
+}
+
+.table__detail--abierto .table__detail-inner {
+  padding-block: var(--spacing-8) var(--spacing-16);
+}
+
+/* ===================================================================
+   9. EMPTY Y ERROR — dentro de la grilla (guía §15)
+
+   Ocupan todas las columnas; título, filtros, Result Summary y
+   encabezado siguen a la vista para poder cambiar los filtros. Fondo
+   transparente: el Empty y el Error State ya lo son, y la celda no le
+   agrega ninguno.
+   =================================================================== */
+
+.table__cell--estado {
+  height: auto;
+  padding: var(--spacing-32) 0;
+  border-block-end: none;
+}
+
+/* Del ancho VISIBLE de la grilla y pegado a la izquierda: en una tabla
+   más ancha que la pantalla, el estado queda centrado en lo que se ve. */
+.table__estado {
+  position: sticky;
+  inset-inline-start: 0;
+  display: flex;
+  justify-content: center;
+  width: var(--table-ancho-visible, 100%);
+  max-width: 100%;
+  min-width: min(100%, 20rem);
+}
+
+/* El Empty y el Error traen un alto mínimo pensado para ocupar una
+   sección de pantalla (444px en S). Adentro de la grilla sobraba: casi
+   300px de aire alrededor de una ilustración. Acá el alto lo da el
+   contenido. */
+.table__estado .state-screen {
+  min-height: 0;
+}
+
+.table__state {
+  display: flex;
+  justify-content: center;
+  padding-block: var(--spacing-24) 0;
+}
+
+/* ===================================================================
+   10. CARGA — guía §14
+
+   Primera carga: el skeleton con la forma de la tabla (lo arma el JSX).
+   Recarga: las filas actuales atenuadas, la grilla y la paginación sin
+   responder (`inert`) y una barra de progreso bajo el encabezado.
+   =================================================================== */
+
+.table--recargando .table__grid tbody {
+  opacity: 0.45;
+  transition: opacity var(--motion-base);
+}
+
+.table__progreso {
+  position: absolute;
+  top: var(--table-header-height);
+  inset-inline: 0 calc(var(--table-padding-panel, var(--spacing-32)) * -1);
+  height: var(--spacing-2);
+  overflow: hidden;
+  background-color: var(--table-stroke-tr);
+}
+
+.table__progreso::after {
+  content: '';
+  position: absolute;
+  inset-block: 0;
+  width: 30%;
+  background-color: var(--color-teal-500);
+  animation: table-progreso 1.2s ease-in-out infinite;
+}
+
+@keyframes table-progreso {
+  from { inset-inline-start: -30%; }
+  to { inset-inline-start: 100%; }
+}
+
+/* Sin movimiento: la barra queda quieta y completa. Sigue diciendo
+   «está cargando» sin deslizarse. */
+@media (prefers-reduced-motion: reduce) {
+  .table__progreso::after {
+    width: 100%;
+    animation: none;
+    inset-inline-start: 0;
+    opacity: 0.6;
+  }
+}
+
+.table--esqueleto .table__th .skeleton,
+.table--esqueleto .table__cell .skeleton {
+  vertical-align: middle;
+}
+
+.table--esqueleto .table__cell--end .skeleton {
+  margin-inline-start: auto;
+}
+
+/* El pie del skeleton: los mismos botones y el renglón «X - Y de Z». */
+.table__pagination-esqueleto {
+  display: flex;
+  gap: var(--spacing-8);
+}
+
+/* ===================================================================
+   11. ARRASTRE DE COLUMNAS — guía §10, flujo 3
+   =================================================================== */
+
+.table__th--movible {
+  cursor: grab;
+}
+
+.table__th--movible .table__sort {
+  cursor: inherit;
+}
+
+.table__th--movible.table__th--sortable .table__sort {
+  cursor: pointer;
+}
+
+/* La columna que se está llevando queda marcada en su lugar de origen. */
+.table__th--arrastrada {
+  opacity: 0.4;
+}
+
+/* La línea que dice dónde va a caer, antes de soltar. */
+.table__indicador {
+  position: absolute;
+  top: 0;
+  z-index: 3;
+  width: var(--border-weight-2);
+  margin-inline-start: calc(var(--border-weight-2) / -2);
+  border-radius: var(--radius-size-2, 2px);
+  background-color: var(--color-teal-500);
+  box-shadow: 0 0 var(--spacing-8) var(--color-teal-500);
+  pointer-events: none;
+}
+
+/* La copia flotante del encabezado, que sigue al puntero. */
+.table__fantasma {
+  position: fixed;
+  z-index: 70;
+  padding: var(--spacing-10);
+  border-radius: var(--radius-size-8);
+  background-color: var(--table-background-active);
+  color: var(--table-typography-primary);
+  font-family: var(--typography-family-lato);
+  font-weight: var(--typography-weight-bold);
+  font-size: var(--typography-size-16);
+  line-height: var(--typography-line-height-1-5);
+  white-space: nowrap;
+  box-shadow: var(--glow-level-2);
+  transform: translate(-50%, -50%);
+  pointer-events: none;
+  opacity: 0.92;
+}
+
+.table__fantasma {
+  --table-typography-primary: var(--selection-default);
+}
+
+body.table-arrastrando,
+body.table-arrastrando * {
+  cursor: grabbing !important;
+  user-select: none !important;
+}
+
+/* ===================================================================
+   12. PANEL DE COLUMNAS — TableTH type=add (guía §5.8)
+   =================================================================== */
+
+.table__columnas {
+  width: 20rem; /* 320px */
+}
+
+.table__columnas-lista {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  max-height: 18rem;
+}
+
+.table__columna {
+  gap: var(--spacing-8);
+  padding-inline-start: var(--spacing-4);
+}
+
+.table__asa {
+  display: grid;
+  place-items: center;
+  flex-shrink: 0;
+  width: var(--spacing-24);
+  height: var(--spacing-32);
+  padding: 0;
+  border: none;
+  border-radius: var(--radius-size-4);
+  background: none;
+  color: var(--listbox-icon-default);
+  cursor: grab;
+  touch-action: none;
+}
+
+.table__asa svg {
+  width: var(--icons-size-20);
+  height: var(--icons-size-20);
+}
+
+.table__asa:focus-visible {
+  outline: var(--focus-ring-width) var(--border-style-solid) var(--focus-ring-color);
+  outline-offset: 0;
+}
+
+.table__asa--inactiva {
+  cursor: default;
+}
+
+.table__columna--tomada,
+.table__columna--arrastrada {
+  border-radius: var(--radius-size-8);
+  background-color: var(--listbox-background-hover);
+  box-shadow: inset 0 0 0 var(--border-weight-1) var(--color-teal-500);
+}
+
+.table__columna--arrastrada .table__asa {
+  cursor: grabbing;
+}
+
+/* Dónde cae la columna: una línea sobre la fila de destino. */
+.table__columna--cae-antes {
+  box-shadow: inset 0 var(--border-weight-2) 0 var(--color-teal-500);
+}
+
+.table__columnas-fin {
+  height: var(--border-weight-2);
+  background-color: var(--color-teal-500);
+}
+
+/* Bloqueada por un filtro activo: se lee, se enfoca, no se destilda. */
+.table__columna--bloqueada .checkbox {
+  cursor: not-allowed;
+}
+
+.table__columna--bloqueada .checkbox__box {
+  opacity: 0.55;
+}
+
+.table__columnas-vacio,
+.table__columnas-nota {
+  margin: 0;
+  padding: var(--spacing-8);
+  font-size: var(--typography-size-12);
+  line-height: var(--typography-line-height-1-5);
+  color: var(--listbox-typography-default);
+}
+
+.table__columnas-nota {
+  color: var(--color-neutral-300);
+}
+
+/* ===================================================================
+   13. PAGINACIÓN — Figma 3633:23012 (la navegación está en pagination.css)
+   =================================================================== */
+
+.table__pagination {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: var(--spacing-16);
+  padding-block-start: var(--table-gap-table-pagination);
+}
+
+/* — Filas por página — no está en Figma: es opt-in (`pageSizeOptions`). */
+.table__page-size {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--spacing-8);
+  color: var(--pagination-typography-default);
+  font-size: var(--typography-size-14);
+  line-height: var(--typography-line-height-1-5);
+  letter-spacing: var(--typography-letter-spacing-3);
+}
+
+.table__page-size-select {
+  height: var(--spacing-32);
+  padding-inline: var(--spacing-8);
+  border: var(--border-weight-1) var(--border-style-solid) var(--table-stroke-tr);
+  border-radius: var(--radius-size-8);
+  background-color: var(--table-background);
+  color: var(--pagination-typography-default);
+  font-family: var(--typography-family-lato);
+  font-size: var(--typography-size-14);
+  cursor: pointer;
+  transition: border-color var(--motion-fast);
+}
+
+.table__page-size-select:hover {
+  border-color: var(--table-stroke-th);
+}
+
+.table__page-size-select:focus-visible {
+  outline: var(--focus-ring-width) var(--border-style-solid) var(--focus-ring-color);
+  outline-offset: var(--focus-ring-offset);
+}
+
+/* Nota al pie, antes de la paginación. */
+.table__note {
+  margin: var(--spacing-16) 0 0;
+  font-size: var(--typography-size-12);
+  line-height: var(--typography-line-height-1-5);
+  letter-spacing: var(--typography-letter-spacing-2);
+  color: var(--table-typography-secondary);
+}

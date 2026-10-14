@@ -1,0 +1,179 @@
+/* ===================================================================
+   AUREAL — Scrollbar
+   Spec: docs/Scrollbar.md
+   Node: 1443:1050 — component set con 2 symbols verificados en vivo
+   (Position=vertical 1443:1049, 8×221px · Position=horizontal
+   1443:1048, 216×8px).
+
+   Barra de scroll del kit, aplicada como clase utilitaria sobre
+   cualquier contenedor con overflow. Se estiliza vía las pseudo-clases
+   del navegador: no hay forma de renderizar un scrollbar nativo desde
+   React sin reimplementar el drag, y el spec pide comportamiento
+   funcional real (rueda del mouse, drag), que el nativo ya da.
+
+   Anatomía (get_metadata sobre cada symbol): el symbol ES el track, y
+   contiene un único hijo `ScrollbarSlider` — 8×118 sobre 221 en el
+   vertical, 186×8 sobre 216 en el horizontal. O sea: el track ocupa
+   todo el largo y el slider una fracción, como cualquier scrollbar.
+
+   Verificado por píxel sobre el render del frame 1443:1050 (modo
+   oscuro; el claro invierte los dos tokens — ver abajo):
+     - Track:  #061533 a lo largo de los 8px de grosor, de punta a punta.
+     - Slider: NO es una pastilla rellena. Es un rectángulo con borde
+               #fdfdfd de 1px y relleno transparente — en la zona del
+               slider se ve #fcfcfc solo en los dos bordes y #061533 en
+               el medio; fuera del slider la columna es #061533 pleno.
+   =================================================================== */
+
+/* ===================================================================
+   TOKENS — uno por modo, tal cual la tabla de variables del componente
+
+     Variable            darkMode              lightMode
+     scrollbar/background color/blue/900       color/neutral/100
+     scrollbar/border     color/neutral/50     color/blue/900
+
+   `background` es el track Y el relleno del slider; `border` es el
+   contorno del slider. El slider no es una pastilla rellena: es un
+   rectángulo con borde de 1px sobre el mismo fondo del track (ver la
+   anatomía de arriba).
+
+   ── Por qué los selectores son `[data-theme]` y no `:root[data-theme]`
+
+   El tema se puede acotar a un contenedor: cualquier elemento con
+   `data-theme` reapunta los tokens para su subárbol, porque las custom
+   properties se heredan. Eso es lo que permite tener un panel oscuro
+   dentro de una página clara, o una sección de la documentación con su
+   propio switch, sin tocar el `<html>`.
+
+   Con `:root[data-theme='dark'] .scrollbar` —que es lo que había— el
+   tema sólo se podía cambiar globalmente.
+
+   ⚠️ Corregido: la variante clara usaba valores inventados
+   (`--surface-sunken` para el track y `neutral-400` para el slider)
+   porque Figma no tenía entonces una variante clara de este componente.
+   Ahora sí la tiene, y son estos tokens.
+   =================================================================== */
+
+:root,
+[data-theme='light'],
+.scrollbar--light {
+  --scrollbar-background: var(--color-neutral-100); /* #e3e3e3 */
+  --scrollbar-border: var(--color-blue-900); /* #061533 */
+}
+
+[data-theme='dark'],
+.scrollbar--dark,
+/* Alias heredado: antes el único modo de pedir la variante oscura.
+   Se mantiene para no romper a quien ya lo usa. */
+.scrollbar--inverse {
+  --scrollbar-background: var(--color-blue-900); /* #061533 */
+  --scrollbar-border: var(--color-neutral-50); /* #fdfdfd */
+}
+
+:root {
+  /* Grosor del track: 8px en AMBAS orientaciones — el component set no
+     tiene una variante "fina". Ver §2.2 de docs/Scrollbar.md. */
+  --scrollbar-size: var(--spacing-8);
+
+  /* El radio no está expuesto como variable: `ScrollbarSlider` es un
+     `rounded-rectangle` sin token de radio bindeado. Medido sobre el
+     render, las esquinas del slider se cierran en ~4px y las del track
+     en ~6px. */
+  --scrollbar-radius-track: 0.375rem; /* 6px */
+  --scrollbar-radius-thumb: var(--radius-size-4);
+}
+
+/* El mismo estilo en todos los componentes: track y slider salen
+   siempre de los dos tokens de arriba, sea cual sea la superficie. No
+   hay un par de valores para claro y otro para oscuro por componente —
+   lo resuelve el tema. */
+/* ⚠️ Las propiedades ESTÁNDAR van sólo donde no hay pseudo-elementos.
+
+   Chrome implementa `scrollbar-width` y `scrollbar-color` desde la 121, y
+   con CUALQUIERA de las dos declarada **ignora por completo** el estilado
+   de `::-webkit-scrollbar`. Como el estándar sólo admite dos colores
+   planos y un grosor aproximado, el slider salía RELLENO y con el aspecto
+   del sistema — y el de Figma es un contorno: borde de 1px con el
+   interior del color del track, radio 4 sobre un track de radio 6.
+
+   Con este `@supports`, Firefox (que no conoce `::-webkit-scrollbar`)
+   recibe lo único que puede pintar, y Chrome y Safari usan los
+   pseudo-elementos de abajo, que sí reproducen el contorno, los radios y
+   los 8px exactos. */
+@supports not selector(::-webkit-scrollbar) {
+  .scrollbar {
+    /* `thin` es lo más cercano a los 8px del kit: la propiedad estándar
+       no permite fijar el grosor en px. */
+    scrollbar-width: thin;
+    scrollbar-color: var(--scrollbar-border) var(--scrollbar-background);
+  }
+}
+
+@property --scrollbar-alfa {
+  syntax: '<number>';
+  inherits: true;
+  initial-value: 1;
+}
+
+.scrollbar::-webkit-scrollbar {
+  /* `width` gobierna el grosor del scrollbar vertical y `height` el del
+     horizontal — hacen falta los dos para cubrir las 2 variantes del
+     component set. */
+  width: var(--scrollbar-size);
+  height: var(--scrollbar-size);
+}
+
+/* `--scrollbar-alfa` (0–1, default 1) atenúa la barra entera. Sirve
+   para que un componente la haga aparecer con un fundido — Access Panel
+   la muestra a los 480ms de su entrada —; con el default de 1 el color
+   es exactamente el de siempre. Variable registrada para poder
+   animarla. */
+.scrollbar::-webkit-scrollbar-track {
+  background-color: color-mix(in srgb, var(--scrollbar-background) calc(var(--scrollbar-alfa) * 100%), transparent);
+  border-radius: var(--scrollbar-radius-track);
+}
+
+/* El slider de Figma es un contorno: borde de 1px y relleno
+   transparente, no una pastilla sólida. Se replica tal cual. */
+.scrollbar::-webkit-scrollbar-thumb {
+  border: var(--border-weight-1) var(--border-style-solid)
+    color-mix(in srgb, var(--scrollbar-border) calc(var(--scrollbar-alfa) * 100%), transparent);
+  border-radius: var(--scrollbar-radius-thumb);
+  background-color: transparent;
+}
+
+/* La esquina donde se cruzan los dos scrollbars queda con el fondo por
+   default del navegador (blanco) si no se la pinta — se ve como un
+   cuadradito fuera de lugar en cualquier contenedor con scroll en ambos
+   ejes (tablas anchas y largas). */
+.scrollbar::-webkit-scrollbar-corner {
+  background-color: var(--scrollbar-background);
+}
+
+/* — Adaptación a la pantalla —
+
+   Figma define un único grosor de 8px, pensado para un puntero fino de
+   escritorio. Dos casos donde ese valor literal deja de funcionar:
+
+   1. Touch. Con el dedo, un blanco de 8px es prácticamente inagarrable
+      (las guías de tamaño táctil piden ~24px), y además los navegadores
+      móviles usan scrollbars flotantes que se desvanecen solos. En
+      pointer grueso se deja el scrollbar nativo del sistema, que ya
+      resuelve el overlay y el tamaño — forzar el del kit ahí empeora la
+      usabilidad sin ganar fidelidad, porque el diseño no cubre el caso.
+
+   2. Alto contraste / reducción de transparencia. El slider es un
+      contorno hueco: si el usuario pide más contraste, se rellena para
+      que sea sólido en vez de un rectángulo vacío. */
+@media (pointer: coarse) {
+  .scrollbar::-webkit-scrollbar {
+    width: auto;
+    height: auto;
+  }
+}
+
+@media (prefers-contrast: more) {
+  .scrollbar::-webkit-scrollbar-thumb {
+    background-color: var(--scrollbar-border);
+  }
+}

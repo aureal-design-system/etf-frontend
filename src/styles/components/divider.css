@@ -1,0 +1,67 @@
+/* ===================================================================
+   AUREAL — Divider
+   Spec: componentes/divider-especificacion.md (Figma 1134:7329)
+
+   Separador puramente estructural: no interfiere con la interacción.
+   Este spec es la fuente de verdad definitiva de sus 3 variantes de
+   color — antes se usaba como componente hijo sin detalle de color en
+   Accordion, Calendar, Profile Chip y Access Panel.
+
+   6 combinaciones (3 tipos × 2 posiciones) en un solo componente, como
+   pide §5.2. El grosor es siempre 1px: lo único que cambia es el color.
+   =================================================================== */
+
+/* ===================================================================
+   TOKENS — uno por modo, tal cual la tabla de variables del componente
+
+     Variable           darkMode           lightMode
+     divider/primary    color/neutral/50   color/blue/900
+     divider/secondary  color/neutral/400  color/neutral/500
+     divider/tertiary   color/blue/600     color/neutral/200
+
+   El grosor es siempre 1px: lo único que cambia es el color.
+
+   ⚠️ Corregido: los tres estaban fijos en sus valores oscuros, así que
+   en modo claro `primary` era blanco sobre blanco — invisible. Es el
+   mismo defecto que ya se había parcheado a mano dentro del Accordion
+   (ahí el Divider heredaba el color del texto); ahora se arregla en el
+   componente y el parche del Accordion queda como refuerzo.
+   =================================================================== */
+
+:root,
+[data-theme='light'] {
+  --divider-primary: var(--color-blue-900); /* #061533 */
+  --divider-secondary: var(--color-neutral-500);
+  --divider-tertiary: var(--color-neutral-200);
+}
+
+[data-theme='dark'] {
+  --divider-primary: var(--color-neutral-50); /* #fdfdfd */
+  --divider-secondary: var(--color-neutral-400);
+  --divider-tertiary: var(--color-blue-600);
+}
+
+.divider {
+  border: none;
+  margin: 0;
+  flex-shrink: 0;
+}
+
+/* §4 */
+.divider--horizontal {
+  width: 100%;
+  height: 0;
+  border-block-start: var(--border-weight-1) var(--border-style-solid) currentColor;
+}
+
+.divider--vertical {
+  align-self: stretch;
+  width: 0;
+  height: 100%;
+  border-inline-start: var(--border-weight-1) var(--border-style-solid) currentColor;
+}
+
+/* §3 */
+.divider--primary { color: var(--divider-primary); }
+.divider--secondary { color: var(--divider-secondary); }
+.divider--tertiary { color: var(--divider-tertiary); }

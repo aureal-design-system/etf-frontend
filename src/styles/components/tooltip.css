@@ -1,0 +1,376 @@
+/* ===================================================================
+   AUREAL — Tooltip
+   Spec: componentes/tooltip-especificacion.md · docs/Tooltip.md
+   Figma: `Tooltip`, component set 898:1108 — 8 symbols de 102×26px,
+   una sola dimensión de variación (`Direction`).
+
+   Etiqueta flotante de una línea. Alto fijo de 26px, ancho hug.
+
+   ⚠️ `Direction` describe DÓNDE SE ANCLA LA FLECHA, no dónde va la
+   burbuja respecto del disparador: `TopStart` = flecha en el borde
+   superior alineada al inicio, o sea que la burbuja aparece DEBAJO del
+   elemento. No se puede inferir del nombre — ver docs/Tooltip.md §3.
+
+   ── GEOMETRÍA, LEÍDA SYMBOL POR SYMBOL ──────────────────────────────
+
+   Cada variante se verificó con `get_design_context` sobre su nodo, con
+   Code Connect deshabilitado para ver el markup real y no el snippet
+   mapeado. La caja de la flecha y su offset salen de ahí:
+
+     Direction      nodo          caja      posición
+     TopStart       898:1106      12×8      left 16   · top −8
+     TopCenter      9204:16799    12×8      left 50%  · top −8
+     TopEnd         898:1099      12×8      right 16  · top −8
+     End            898:1097       8×12     right −7  · top 50%
+     BottomEnd      898:1101      12×8      right 16  · bottom −8
+     BottomCenter   9204:16796    12×8      left 50%  · bottom −8
+     BottomStart    898:1098      12×8      left 16   · bottom −8
+     Start          898:1102       8×12     left −7   · top 50%
+
+   El offset lateral es 16px en las variantes Start/End y centrado en
+   las Center. Los 16px son literales del archivo, no derivados del
+   ancho del symbol: la burbuja es de ancho hug y el ancla no se mueve
+   con el texto.
+
+   ── LA FLECHA ES UN VECTOR, NO UN TRIÁNGULO DE BORDES ───────────────
+
+   La implementación anterior la dibujaba con `border-width` sobre un
+   elemento de 0×0. Eso da un triángulo de vértice AGUDO, y el vector
+   del archivo tiene la **punta redondeada** (la curva
+   `C5.6 7.46 6.4 7.46 6.8 6.93` de su `path`). Con bordes CSS esa curva
+   no se puede reproducir, y era la diferencia visible contra el diseño.
+
+   Ahora es el SVG exportado (`src/assets/tooltip/tooltip-arrow.svg`),
+   inlineado en `Tooltip.jsx` con `fill="currentColor"` para que tome el
+   token del fondo en vez del `#152D5C` horneado en el asset.
+
+   Proporciones del archivo: la caja mide 12×8 pero el trazo ocupa
+   7,333px — el `inset: 0 0 8.33% 0` del symbol. Por eso la base queda a
+   ras del borde de la burbuja y la punta sobresale 7,333px, no 8.
+
+   ── EL GLOW ─────────────────────────────────────────────────────────
+
+   `Glow/Level 2` con los tres blur A LA MITAD (1/2/6 en vez de 2/4/12):
+   así lo genera Figma para este nodo, con `calc(blur / 2)`. Va como
+   `filter` y no `box-shadow` para que el halo siga el contorno de la
+   flecha, que sobresale de la caja de la burbuja — con `box-shadow`
+   dibujaría el rectángulo y la flecha quedaría sin halo.
+   =================================================================== */
+
+/* ===================================================================
+   TOKENS
+
+     Variable            darkMode         lightMode (tabla)
+     tooltip/background  color/blue/700   color/neutral/60
+     tooltip/typography  primary          primary
+
+   El Tooltip sigue el modo del COMPONENTE que lo dispara, no el de la
+   página: un Access Panel en claro muestra una burbuja clara aunque la
+   pantalla esté en oscuro.
+
+   Eso necesita ayuda del JSX. La burbuja se monta con `createPortal`
+   sobre `document.body` —para que ningún contenedor con `overflow` la
+   recorte— y ahí deja de heredar el `data-theme` del subárbol donde vive
+   el disparador. `TooltipTrigger` lee el `[data-theme]` más cercano al
+   ancla cada vez que abre y se lo copia a la burbuja. Cualquier otro
+   flotante que se mude a un portal necesita lo mismo.
+
+   Hubo un rato en que el Tooltip era oscuro fijo en los dos modos. Se
+   revirtió: con la burbuja siguiendo al componente, el caso que motivaba
+   la excepción —una etiqueta clara perdida sobre contenido claro— no se
+   da, porque el componente claro ya trae su propio borde y su glow.
+
+   Ojo con una trampa vieja: `avatar.css` redeclaraba estos dos tokens en
+   `:root` y, al importarse después, pisaba los de acá. Ya no, pero si el
+   tooltip vuelve a salir del color equivocado, ahí conviene mirar.
+   =================================================================== */
+
+/* ===================================================================
+   TOKENS — uno por modo, tal cual la tabla de variables del componente
+
+     Variable            darkMode         lightMode
+     tooltip/background  color/blue/700   color/neutral/60
+     tooltip/typography  primary          primary
+
+   El tooltip sigue el tema del COMPONENTE que lo dispara, no el de la
+   página: si un Access Panel está en claro adentro de una página oscura,
+   su tooltip también sale claro.
+
+   Eso no es gratis. La burbuja se monta en un portal sobre
+   `document.body` —para que ningún `overflow` la recorte— y ahí queda
+   fuera del subárbol del componente, así que no hereda su `data-theme`.
+   `TooltipTrigger` lo resuelve copiando al portal el tema del ancestro
+   más cercano del disparador. Ver TooltipTrigger.jsx.
+   =================================================================== */
+
+:root,
+[data-theme='light'] {
+  --tooltip-background: var(--color-neutral-60); /* #f8f8f8 */
+}
+
+[data-theme='dark'] {
+  --tooltip-background: var(--color-blue-700); /* #152d5c */
+}
+
+:root {
+  --tooltip-arrow-base: 0.75rem; /* 12px */
+  --tooltip-arrow-length: 0.4583333rem; /* 7,333px — el trazo dentro de la caja de 8 */
+  --tooltip-arrow-offset: var(--spacing-16); /* 16px desde el borde en Start/End */
+}
+
+/* El alias cambia por modo, así que va sobre el selector — §0. */
+.tooltip {
+  --tooltip-typography: var(--typography-primary);
+}
+
+:root {
+  --tooltip-arrow-base: 0.75rem; /* 12px */
+  --tooltip-arrow-length: 0.4583333rem; /* 7,333px — el trazo dentro de la caja de 8 */
+  --tooltip-arrow-offset: var(--spacing-16); /* 16px desde el borde en Start/End */
+}
+
+/* — Burbuja — 26px de alto = 4 (padding) + 18 (línea) + 4. El padding
+     de 8px horizontal y 4px vertical está confirmado en vivo; el radio
+     de 8px es valor literal, sin token en este nodo. */
+.tooltip {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  /* 26px de Figma como MÍNIMO, no como alto fijo: con una línea el
+     resultado es idéntico (4 + 18 + 4), y si el texto no entra en el
+     viewport puede crecer a dos líneas en vez de cortarse. */
+  min-height: 1.625rem; /* 26px */
+  /* Ancho hug: una sola línea mientras entre. Si el texto es más largo
+     que el viewport, envuelve — nunca se recorta ni lleva "…". */
+  width: max-content;
+  max-width: calc(100vw - 2 * var(--spacing-16));
+  padding-inline: var(--spacing-8);
+  padding-block: var(--spacing-4);
+  border-radius: var(--radius-size-8);
+  background-color: var(--tooltip-background);
+  color: var(--tooltip-typography);
+  font-family: var(--typography-family-lato);
+  font-weight: var(--typography-weight-regular);
+  font-size: var(--typography-size-12);
+  line-height: var(--typography-line-height-1-5); /* 18px sobre 12 */
+  letter-spacing: var(--typography-letter-spacing-2); /* 0,2px */
+  overflow-wrap: break-word;
+
+  /* `Glow/Level 2` a la mitad de blur, de la escala por modo: el halo va
+     del color opuesto al fondo, y en claro estaba saliendo blanco sobre
+     una burbuja casi blanca. */
+  filter: var(--glow-level-2-filter-half);
+}
+
+/* Sin `overflow: hidden` ni `text-overflow: ellipsis`: el texto de un
+   tooltip es el nombre de una acción, y cortarlo con "…" lo vuelve
+   ilegible justo donde es el único nombre visible. */
+.tooltip__label {
+  min-width: 0;
+}
+
+/* ===================================================================
+   FLECHA
+
+   Dos piezas, igual que el symbol: una caja que posiciona y un SVG que
+   se rota adentro. El SVG mide siempre 12×7,333; la caja intercambia
+   sus lados en los costados y `place-items: center` lo deja centrado
+   antes de rotarlo, así el trazo rotado llena la caja exactamente.
+   =================================================================== */
+
+.tooltip__arrow {
+  position: absolute;
+  display: grid;
+  place-items: center;
+  color: var(--tooltip-background);
+  pointer-events: none;
+}
+
+/* Corrimiento de la flecha cuando la burbuja flotante se desplaza para
+   entrar en el viewport (lo calcula TooltipTrigger). Va en `translate`,
+   no en `transform`, porque las variantes Center y laterales ya usan
+   `transform` para centrarse y las dos propiedades se componen. */
+.tooltip--TopStart .tooltip__arrow,
+.tooltip--TopCenter .tooltip__arrow,
+.tooltip--TopEnd .tooltip__arrow,
+.tooltip--BottomStart .tooltip__arrow,
+.tooltip--BottomCenter .tooltip__arrow,
+.tooltip--BottomEnd .tooltip__arrow {
+  translate: var(--tooltip-arrow-shift, 0px) 0;
+}
+
+.tooltip--Start .tooltip__arrow,
+.tooltip--End .tooltip__arrow {
+  translate: 0 var(--tooltip-arrow-shift, 0px);
+}
+
+.tooltip__arrow-svg {
+  display: block;
+  width: var(--tooltip-arrow-base);
+  height: var(--tooltip-arrow-length);
+}
+
+/* — Flecha en el borde SUPERIOR de la burbuja (la burbuja va DEBAJO del
+     disparador). El SVG nace apuntando hacia abajo, así que acá se
+     espeja en vertical: es el `-scale-y-100` del archivo fuente. */
+.tooltip--TopStart .tooltip__arrow,
+.tooltip--TopCenter .tooltip__arrow,
+.tooltip--TopEnd .tooltip__arrow {
+  bottom: 100%;
+  width: var(--tooltip-arrow-base);
+  height: var(--tooltip-arrow-length);
+}
+
+.tooltip--TopStart .tooltip__arrow-svg,
+.tooltip--TopCenter .tooltip__arrow-svg,
+.tooltip--TopEnd .tooltip__arrow-svg {
+  transform: scaleY(-1);
+}
+
+/* — Flecha en el borde INFERIOR (la burbuja va ENCIMA del disparador).
+     Es la orientación natural del vector: no se transforma. */
+.tooltip--BottomStart .tooltip__arrow,
+.tooltip--BottomCenter .tooltip__arrow,
+.tooltip--BottomEnd .tooltip__arrow {
+  top: 100%;
+  width: var(--tooltip-arrow-base);
+  height: var(--tooltip-arrow-length);
+}
+
+/* — Offsets horizontales de las seis variantes de arriba y abajo — */
+.tooltip--TopStart .tooltip__arrow,
+.tooltip--BottomStart .tooltip__arrow {
+  inset-inline-start: var(--tooltip-arrow-offset);
+}
+
+.tooltip--TopCenter .tooltip__arrow,
+.tooltip--BottomCenter .tooltip__arrow {
+  inset-inline-start: 50%;
+  transform: translateX(-50%);
+}
+
+.tooltip--TopEnd .tooltip__arrow,
+.tooltip--BottomEnd .tooltip__arrow {
+  inset-inline-end: var(--tooltip-arrow-offset);
+}
+
+/* — Flechas laterales — la caja intercambia sus lados (7,333 × 12) y el
+     SVG se rota un cuarto de vuelta. `Start` ancla la flecha en el
+     borde IZQUIERDO de la burbuja, o sea que la burbuja queda a la
+     DERECHA del disparador; `End` es el espejo. Mismo criterio
+     contraintuitivo que arriba: el nombre es de la flecha. */
+.tooltip--Start .tooltip__arrow,
+.tooltip--End .tooltip__arrow {
+  top: 50%;
+  width: var(--tooltip-arrow-length);
+  height: var(--tooltip-arrow-base);
+  transform: translateY(-50%);
+}
+
+.tooltip--Start .tooltip__arrow {
+  inset-inline-end: 100%;
+}
+
+.tooltip--End .tooltip__arrow {
+  inset-inline-start: 100%;
+}
+
+/* Girado en sentido horario, la punta que miraba abajo mira a la
+   izquierda y la base queda contra la burbuja. Antihorario, al revés. */
+.tooltip--Start .tooltip__arrow-svg {
+  transform: rotate(90deg);
+}
+
+.tooltip--End .tooltip__arrow-svg {
+  transform: rotate(-90deg);
+}
+
+/* ===================================================================
+   TOOLTIP ANCHOR + BURBUJA FLOTANTE — TooltipTrigger.jsx
+
+   El ancla es sólo un envoltorio en línea del disparador: no posiciona
+   nada. La burbuja NO vive adentro — se monta en `document.body` con
+   `position: fixed` y coordenadas calculadas en JS.
+
+   Por qué: la versión anterior colgaba la burbuja `position: absolute`
+   del disparador, y dentro de una tabla quedaba RECORTADA. `.table`
+   lleva `overflow: hidden` (recorta su radio de 12px) y `.table__scroll`
+   lleva `overflow-x: auto`; cualquier ancestro con `overflow` distinto
+   de `visible` recorta a sus descendientes absolutos, y no hay z-index
+   que lo evite. Fuera del árbol del panel, ningún overflow la alcanza.
+
+   La visibilidad tampoco es CSS: la burbuja existe sólo mientras está
+   abierta. Antes se mostraba con `:hover` y `:focus-within`, y como un
+   botón conserva el foco después del click, el tooltip quedaba pegado
+   en pantalla aunque el puntero ya se hubiera ido.
+   =================================================================== */
+
+.tooltip-anchor {
+  display: inline-flex;
+}
+
+/* Por encima de todo, incluidos Modal y Drawer (41): un botón de ícono
+   dentro de un modal también necesita su tooltip visible. */
+.tooltip--floating {
+  position: fixed;
+  z-index: 60;
+  pointer-events: none;
+  /* Invisible hasta que TooltipTrigger mide y ubica la burbuja: evita que
+     se pinte un cuadro en (0, 0) antes de saltar a su lugar. */
+  visibility: hidden;
+}
+
+.tooltip--floating.tooltip--placed {
+  visibility: visible;
+  animation: tooltip-aparece var(--motion-fast) ease-out;
+}
+
+/* Sólo la entrada es animada. La salida es inmediata a propósito: al
+   sacar el puntero el tooltip tiene que irse, no desvanecerse encima de
+   lo que el usuario va a mirar después. */
+@keyframes tooltip-aparece {
+  from { opacity: 0; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .tooltip--floating.tooltip--placed {
+    animation: none;
+  }
+}
+
+
+/* ===================================================================
+   Texto recortado a una línea (TextoRecortado)
+
+   El ancla del tooltip tiene que ser transparente al layout: sin esto
+   el wrapper del tooltip se comporta como un inline suelto y el texto
+   deja de respetar el `flex: 1; min-width: 0` de su fila.
+   =================================================================== */
+
+.texto-recortado {
+  display: block;
+  min-width: 0;
+  max-width: 100%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.texto-recortado__ancla {
+  display: block;
+  flex: 1 1 auto;
+  min-width: 0;
+  max-width: 100%;
+}
+
+/* Varias líneas (`lineas={N}`): envuelve y corta en el renglón N con
+   «…». La cantidad llega por `--texto-recortado-lineas` desde el
+   componente. Lo usan las Cards S / M / L: título 2, texto del slot 4. */
+.texto-recortado--lineas {
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: var(--texto-recortado-lineas);
+  line-clamp: var(--texto-recortado-lineas);
+  white-space: normal;
+  overflow-wrap: anywhere;
+}

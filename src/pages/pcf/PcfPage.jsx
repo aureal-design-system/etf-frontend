@@ -1,0 +1,444 @@
+/**
+ * ETF Mercado Primario — PCF del día · arquetipo detalle + listado
+ *
+ * FUENTE
+ *   F02-pcf-del-dia.md (requerimiento en texto). Fidelidad visual: baja (ASCII).
+ *
+ * REQUERIMIENTO
+ *   «Que cada rol consulte la composición de la canasta vigente de los ETFs
+ *   de su alcance desde una única fuente de verdad, sepa con certeza si el
+ *   PCF de hoy es válido, lo descargue y (Emisor y Caja) revise su historial.»
+ *
+ * FICHA
+ *   Actor: Emisor / AP / Caja · Objetivo: consultar · Entidad: PCF ·
+ *   Atributos: versión, recepción, validación, distribución, valuación,
+ *   composición por especie · Acciones: Descargar, Historial (Emisor/Caja),
+ *   Cargar orden con este PCF (AP), Cargar PCF (Emisor, flag S5).
+ *   Rutas: /pcf · /pcf/:etfId · /pcf/:etfId/version/:pcfId (modo lectura).
+ *
+ * CONTENIDO
+ *   Encabezado → PageHeader con StatusBadge de validación y de distribución
+ *   ETF → ButtonDropdown con el estado de cada ETF (EtfSelector, doc 02 §6)
+ *   Versión histórica → Alert informative «No es el vigente» + «Volver al PCF de hoy»
+ *   Rechazado / error de distribución / nueva versión → Alert
+ *   Valuación por UMC → Panel S + KeyValue
+ *   Régimen de cash in lieu → Panel M
+ *   Composición → Table (orden, búsqueda por ticker, ícono + texto en «En cash»)
+ *
+ * ESTADOS
+ *   Carga: Table loading + Skeleton · Error: ErrorState con Reintentar (el
+ *   selector de ETF sigue usable) · Sin PCF: EmptyState explícito, sin
+ *   mostrar el del día anterior · Día no hábil: último PCF rotulado «No vigente».
+ *
+ * TRAZABILIDAD
+ *   HU-1.4 composición completa → columnas de la Table
+ *   HU-1.4 resumen (NAV, cash component, régimen) → Panel Valuación + Panel Régimen
+ *   HU-1.3 «sin PCF hoy, decirlo sin mostrar el del día anterior» → Vacio
+ *   HU-1.3 «estado de distribución, sin mostrar éxito si falló» → badge + Alert
+ *   «AP: mismo mensaje que "sin PCF", sin detalle técnico» → el mock oculta el rechazo al AP
+ *   «El PCF cambia mientras se está viendo: aviso no intrusivo [Actualizar]» → Alert + mostrado/último
+ *   «Las filas no sustituibles se distinguen con ícono y texto, no solo con gris» → celda «En cash»
+ *
+ * SUPUESTOS
+ *   - PDF aparece deshabilitado en «Descargar» ← F02 «formatos — TODO-NEGOCIO».
+ *   - El selector de ETF es un ButtonDropdown (tertiary) ← doc 02 §6 EtfSelector.
+ *
+ * PENDIENTES FUNCIONALES ⚠️
+ *   - Formatos de descarga, retención del historial, PCF con vigencia futura.
+ *   - Si un error de distribución a BYMA debe bloquear la operatoria.
+ */
+import { useEffect, useState } from 'react'
+import { Navigate, useNavigate, useParams } from 'react-router-dom'
+import { Alert, Button, ButtonDropdown, Panel, Table } from '../../components/ui'
+import Icon from '../../components/Icon'
+import PageHeader from '../../components/PageHeader'
+import StatusBadge from '../../components/StatusBadge'
+import KeyValue from '../../components/KeyValue'
+import DisabledReason from '../../components/DisabledReason'
+import useCarga from '../../components/useCarga'
+import { Cargando, ErrorSeccion, Vacio } from '../../components/EstadoSeccion'
+import { useToast } from '../../components/Toaster'
+import { useAuth } from '../../auth/AuthContext'
+import { etfApi } from '../../services/etfApi'
+import { useAhora } from '../../services/clock'
+import { REGLAS } from '../../config/businessRules'
+import { ESTADOS_DISTRIBUCION, ESTADOS_PCF } from '../../domain/statusCatalog'
+import { fmtEntero, fmtFecha, fmtFechaCorta, fmtHora, fmtMonto, fmtNumero, fmtPct } from '../../domain/format'
+import { ventanaDe } from '../../domain/orderRules'
+
+export default function PcfPage() {
+  const { etfId, pcfId } = useParams()
+  const { rol } = useAuth()
+  const etfs = useCarga(() => etfApi.getEtfsEnAlcance('pcf.ver'), [rol], { vivo: true })
+
+  // /pcf sin ETF: con uno solo, va directo; con varios, abre el primero con PCF válido.
+  if (!etfId) {
+    if (etfs.cargando) return <PcfEsqueleto />
+    if (etfs.error) {
+      return (
+        <>
+          <PageHeader migas={[{ label: 'Panel', ruta: '/panel' }, { label: 'PCF del día' }]} titulo="PCF del día" />
+          <Panel size="L" showHeader={false}>
+            <ErrorSeccion error={etfs.error} titulo="No pudimos cargar tus ETFs." onReintentar={etfs.recargar} />
+          </Panel>
+        </>
+      )
+    }
+    if (!etfs.datos.length) {
+      return (
+        <>
+          <PageHeader migas={[{ label: 'Panel', ruta: '/panel' }, { label: 'PCF del día' }]} titulo="PCF del día" />
+          <Panel size="L" showHeader={false}>
+            <div className="etf-estado-centrado">
+              <Vacio ilustracion="no data" titulo="No tenés ETFs activos" descripcion="Cuando Caja apruebe tu autorización como AP vas a ver acá el PCF del día." />
+            </div>
+          </Panel>
+        </>
+      )
+    }
+    const primero = etfs.datos.find((e) => e.pcfHoy.estado === 'VALIDO') ?? etfs.datos[0]
+    return <Navigate to={`/pcf/${primero.id}`} replace />
+  }
+
+  return <PcfDetalle key={`${etfId}-${pcfId ?? 'hoy'}`} etfId={etfId} pcfId={pcfId} etfs={etfs.datos ?? []} />
+}
+
+function PcfEsqueleto() {
+  return (
+    <>
+      <PageHeader migas={[{ label: 'Panel', ruta: '/panel' }, { label: 'PCF del día' }]} titulo="PCF del día" />
+      <Panel size="L" showHeader={false}>
+        <Cargando lineas={6} label="Cargando el PCF" />
+      </Panel>
+    </>
+  )
+}
+
+function PcfDetalle({ etfId, pcfId, etfs }) {
+  const { rol, can } = useAuth()
+  const navigate = useNavigate()
+  const toast = useToast()
+  const ahora = useAhora(30000)
+  const historico = Boolean(pcfId)
+  const carga = useCarga(() => (historico ? etfApi.getPcfVersion(pcfId) : etfApi.getPcfDelDia(etfId)), [etfId, pcfId, rol], { vivo: !historico, cadaMs: historico ? 0 : 30000 })
+  const [mostrado, setMostrado] = useState(null)
+
+  // F02: el PCF que cambia mientras se mira NUNCA se reemplaza sin avisar.
+  useEffect(() => {
+    if (carga.datos && (!mostrado || historico)) setMostrado(carga.datos)
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [carga.datos])
+
+  const d = mostrado ?? carga.datos
+  const hayNuevaVersion = !historico && d && carga.datos && carga.datos.pcf?.id !== d.pcf?.id
+
+  const migas = [
+    { label: 'Panel', ruta: '/panel' },
+    { label: 'PCF del día', ruta: '/pcf' },
+    ...(historico ? [{ label: etfId, ruta: `/pcf/${etfId}` }, { label: 'Historial', ruta: `/pcf/${etfId}/historial` }, { label: 'Versión' }] : [{ label: etfId }]),
+  ]
+
+  const selector = etfs.length > 1 && !historico && (
+    <ButtonDropdown
+      size="small"
+      label={`ETF: ${etfId} · ${ESTADOS_PCF[etfs.find((e) => e.id === etfId)?.pcfHoy.estado]?.label ?? ''}`}
+      options={etfs.map((e) => ({ label: `${e.id} · ${ESTADOS_PCF[e.pcfHoy.estado].label}`, selected: e.id === etfId }))}
+      onSelect={(o) => navigate(`/pcf/${o.split(' · ')[0]}`)}
+    />
+  )
+
+  if (carga.cargando && !d) {
+    return (
+      <>
+        <PageHeader migas={migas} titulo={`PCF del día — ${etfId}`} acciones={selector} />
+        <Table title="Composición" loading="skeleton" columns={COLUMNAS_ESQUELETO} data={[]} pageSize={8} />
+      </>
+    )
+  }
+  if (carga.error && !d) {
+    return (
+      <>
+        <PageHeader migas={migas} titulo={`PCF del día — ${etfId}`} acciones={selector} />
+        <Panel size="L" showHeader={false}>
+          <ErrorSeccion
+            error={carga.error}
+            titulo={carga.error.code === 'ETF_NOT_FOUND' ? 'No encontramos esa versión del PCF.' : `No pudimos cargar el PCF de ${etfId}.`}
+            onReintentar={carga.recargar}
+            secundaria="Ir al panel"
+            onSecundaria={() => navigate('/panel')}
+          />
+        </Panel>
+      </>
+    )
+  }
+
+  const pcf = d.pcf
+  const etf = d.etf
+  const estado = historico ? pcf.estado : d.estado
+  const verDetalleTecnico = rol !== 'AP'
+  const v = ventanaDe(ahora)
+  const fecha = historico ? pcf.fecha : d.fecha
+
+  const descargar = async (formato) => {
+    if (formato !== 'CSV') return
+    try {
+      await etfApi.descargarPcf(etfId, pcf, d.valuacion)
+      toast.mostrar({ estado: 'positive', titulo: `Descargando PCF de ${etfId} del ${fmtFecha(pcf.fecha)}.` })
+    } catch {
+      toast.mostrar({ estado: 'negative', titulo: 'No pudimos descargar el PCF.', texto: 'Probá de nuevo en unos segundos.' })
+    }
+  }
+
+  const acciones = (
+    <>
+      {selector}
+      {can('pcf.historial', etfId) && (
+        <Button type="tertiary" size="small" leadingIcon={<Icon name="history" />} onClick={() => navigate(`/pcf/${etfId}/historial`)}>
+          Historial
+        </Button>
+      )}
+      {pcf && d.valuacion && (
+        <ButtonDropdown size="small" label="Descargar" options={['CSV', { label: 'PDF (a definir)', disabled: true }]} onSelect={descargar} />
+      )}
+      {can('pcf.cargar', etfId) && !historico && (
+        <Button type="secondary" size="small" leadingIcon={<Icon name="upload_file" />} onClick={() => navigate(`/pcf/cargar?etf=${etfId}`)}>
+          Cargar PCF
+        </Button>
+      )}
+      {rol === 'AP' && !historico && estado === 'VALIDO' &&
+        (v.abierta ? (
+          <ButtonDropdown
+            size="small"
+            label="Cargar orden con este PCF"
+            options={['Orden de creación', 'Orden de destrucción']}
+            onSelect={(o) => navigate(`/ordenes/nueva/${o === 'Orden de creación' ? 'creacion' : 'destruccion'}?etf=${etfId}`)}
+          />
+        ) : (
+          <DisabledReason type="secondary" size="small" motivo={`Fuera de horario: las órdenes se cargan de ${REGLAS.VENTANA_APERTURA} a ${REGLAS.VENTANA_CIERRE}.`}>
+            Cargar orden con este PCF
+          </DisabledReason>
+        ))}
+    </>
+  )
+
+  const subtitulo = pcf
+    ? `${fmtFecha(pcf.fecha)} · versión ${pcf.version} · recibido ${fmtHora(pcf.recibidoAt)}${verDetalleTecnico ? ` · ${pcf.origen}` : ''}`
+    : `${fmtFecha(fecha)} · ${etf.emisor}`
+
+  const estados = pcf && (
+    <>
+      <StatusBadge catalogo={ESTADOS_PCF} estado={estado} />
+      {verDetalleTecnico && pcf.distribucion && <StatusBadge catalogo={ESTADOS_DISTRIBUCION} estado={pcf.distribucion} />}
+    </>
+  )
+
+  return (
+    <>
+      <PageHeader migas={migas} titulo={`PCF del día — ${etf.id} ${etf.nombre}`} tituloDocumento={`PCF ${etf.id}`} subtitulo={subtitulo} estados={estados} acciones={acciones} />
+
+      {historico && (
+        <div className="layout-span-12">
+          <Alert
+            feedback="informative"
+            size="large"
+            title={`Estás viendo el PCF del ${fmtFecha(pcf.fecha)} (versión ${pcf.version}).${d.esHoy && pcf.estado === 'VALIDO' ? '' : ' No es el vigente.'}`}
+            description="Esta versión es de sólo lectura y no se puede usar para cargar órdenes."
+            closeIcon={false}
+            actionLabel="Volver al PCF de hoy"
+            onAction={() => navigate(`/pcf/${etfId}`)}
+          />
+        </div>
+      )}
+
+      {hayNuevaVersion && (
+        <div className="layout-span-12">
+          <Alert
+            feedback="informative"
+            size="large"
+            title="Hay una nueva versión del PCF."
+            description={`Recibimos la versión ${carga.datos.pcf?.version ?? ''} de ${etfId}. Actualizá para ver la composición vigente.`}
+            closeIcon={false}
+            actionLabel="Actualizar"
+            onAction={() => setMostrado(carga.datos)}
+          />
+        </div>
+      )}
+
+      {!d.habil && !historico ? (
+        <NoHabil d={d} etfId={etfId} navigate={navigate} />
+      ) : !pcf ? (
+        <Panel size="L" showHeader={false}>
+          <div className="etf-estado-centrado">
+            <Vacio
+              ilustracion="no data"
+              titulo={estado === 'SIN_PCF' && rol === 'AP' && d.versionesDelDia?.length === 0 && ahora.getHours() >= 10 ? `${etfId} no tiene PCF válido hoy` : `Todavía no hay PCF de ${etfId} para hoy (${fmtFechaCorta(fecha)})`}
+              descripcion={`Mientras no haya un PCF válido no se pueden cargar órdenes de ${etfId}: la operatoria queda suspendida. El Emisor lo publica antes de las ${REGLAS.PCF_LIMITE_PUBLICACION}.`}
+              accion="Ir al panel"
+              onAccion={() => navigate('/panel')}
+              secundaria={can('pcf.historial', etfId) ? 'Ver historial' : undefined}
+              onSecundaria={() => navigate(`/pcf/${etfId}/historial`)}
+            />
+          </div>
+        </Panel>
+      ) : (
+        <ContenidoPcf d={d} pcf={pcf} estado={estado} etfId={etfId} verDetalleTecnico={verDetalleTecnico} historico={historico} />
+      )}
+    </>
+  )
+}
+
+function NoHabil({ d, etfId, navigate }) {
+  return (
+    <>
+      <div className="layout-span-12">
+        <Alert
+          feedback="warning"
+          size="large"
+          title="Hoy no es día hábil."
+          description={d.ultimoValido ? `Te mostramos el último PCF publicado, del ${fmtFecha(d.ultimoValido.fecha)}. No vigente: no se usa para cargar órdenes.` : 'No hay órdenes ni PCF en días no hábiles.'}
+          closeIcon={false}
+          actionLabel={d.ultimoValido ? 'Ver ese PCF' : undefined}
+          onAction={() => navigate(`/pcf/${etfId}/version/${d.ultimoValido.id}`)}
+        />
+      </div>
+    </>
+  )
+}
+
+function ContenidoPcf({ d, pcf, estado, etfId, verDetalleTecnico, historico }) {
+  const val = d.valuacion
+  const cash = val.cashComponentPorUmc
+  return (
+    <>
+      {estado === 'RECHAZADO' && verDetalleTecnico && (
+        <div className="layout-span-12">
+          <Alert
+            feedback="error"
+            size="large"
+            title={historico ? 'Versión rechazada' : 'Operatoria suspendida hoy'}
+            description={`${pcf.motivoRechazo}${pcf.especiesAfectadas.length ? ` Especies afectadas: ${pcf.especiesAfectadas.join(', ')}.` : ''}${historico ? '' : ` Mientras no haya un PCF válido no se pueden cargar órdenes de ${etfId}.`}`}
+            closeIcon={false}
+          />
+        </div>
+      )}
+      {estado === 'REEMPLAZADO' && (
+        <div className="layout-span-12">
+          <Alert feedback="informative" size="large" title="Versión reemplazada" description={pcf.motivoRechazo ?? 'Hubo una versión posterior válida.'} closeIcon={false} />
+        </div>
+      )}
+      {pcf.distribucion === 'ERROR' && verDetalleTecnico && (
+        <div className="layout-span-12">
+          <Alert
+            feedback="warning"
+            size="large"
+            title="El PCF es válido, pero no se distribuyó a BYMA"
+            description={`${pcf.detalleDistribucion ?? ''} La distribución no bloquea la operatoria en la plataforma (a confirmar con negocio).`}
+            closeIcon={false}
+          />
+        </div>
+      )}
+
+      {/* Un PCF rechazado no tiene valuación vigente: mostrar su NAV
+          confundiría (HU-1.2, «no se usa»). Queda la composición recibida
+          con los campos faltantes señalados. */}
+      {estado !== 'RECHAZADO' && (
+      <>
+      <Panel size="S" title="Valuación por UMC" subtitle={`Precios de cierre de T0 · ${fmtFecha(pcf.fecha)}`}>
+        <KeyValue
+          items={[
+            { label: 'Unidades por UMC', valor: fmtEntero(val.unidadesPorUmc), numerico: true },
+            { label: 'Valor de canasta', valor: fmtMonto(val.valorCanasta), numerico: true },
+            {
+              label: 'Cash component',
+              valor: fmtMonto(cash),
+              numerico: true,
+              nota: cash >= 0 ? 'En creación, a cargo del AP. En destrucción, a favor del AP.' : 'En creación, a favor del AP. En destrucción, a cargo del AP.',
+            },
+            { label: 'NAV por UMC', valor: fmtMonto(val.navUmc), numerico: true },
+            { label: 'NAV por unidad', valor: fmtMonto(val.navUnidad), numerico: true },
+          ]}
+        />
+      </Panel>
+
+      <Panel size="M" title="Régimen de cash in lieu" subtitle="Qué se puede sustituir por cash si falta en la canasta.">
+        <div className="etf-texto">
+          <p>
+            <Icon name="check_circle" size={20} />
+            <span>
+              <strong>{val.sustituibles} de {val.especies} especies</strong> se pueden integrar en cash, al precio de cierre de T0 más el margen de cada una.
+            </span>
+          </p>
+          <p>
+            <Icon name="block" size={20} />
+            <span>
+              <strong>{val.noSustituibles} {val.noSustituibles === 1 ? 'especie no es sustituible' : 'especies no son sustituibles'}</strong>: si faltan, la creación se difiere.
+            </span>
+          </p>
+          <p>
+            <Icon name="info" size={20} />
+            <span>En destrucción no aplica cash in lieu: la canasta se entrega completa en especie.</span>
+          </p>
+        </div>
+      </Panel>
+      </>
+      )}
+
+      <Table
+        title={estado === 'RECHAZADO' ? `Composición recibida (${val.especies} especies)` : `Composición (${val.especies} especies)`}
+        subtitle={
+          estado === 'RECHAZADO'
+            ? 'Lo que llegó en esta versión, con los campos faltantes señalados. No se usa para operar.'
+            : `Vigencia ${fmtFecha(pcf.fecha)}. Ordená por cualquier columna o buscá por ticker.`
+        }
+        searchable
+        columns={columnasComposicion(verDetalleTecnico)}
+        data={val.filas}
+        getRowId={(r) => r.ticker}
+        getRowLabel={(r) => r.ticker}
+        pageSize={20}
+        pagination={val.filas.length > 20}
+        emptyState={{ filteredTitle: 'Ningún ticker coincide con la búsqueda.' }}
+      />
+    </>
+  )
+}
+
+const falta = (r, campo) => r.faltantes?.includes(campo)
+const Falta = () => (
+  <span className="etf-celda-falta">
+    <Icon name="error" size={16} /> Falta
+  </span>
+)
+
+function columnasComposicion(detalle) {
+  return [
+    { id: 'ticker', header: 'Ticker', cell: (r) => <strong>{r.ticker}</strong>, nowrap: true },
+    { id: 'descripcion', header: 'Descripción' },
+    { id: 'codigoCV', header: 'Cód. CV', nowrap: true },
+    { id: 'nominalPorUmc', header: 'Nominal por UMC', type: 'number', cell: (r) => (falta(r, 'nominalPorUmc') ? <Falta /> : fmtEntero(r.nominalPorUmc)) },
+    { id: 'precioCierre', header: 'Precio cierre T0', type: 'number', cell: (r) => fmtNumero(r.precioCierre) },
+    { id: 'valor', header: 'Valor', type: 'number', cell: (r) => fmtNumero(r.valor) },
+    { id: 'pct', header: '% del portfolio', type: 'number', cell: (r) => (falta(r, 'pct') ? <Falta /> : fmtPct(r.pct)) },
+    {
+      id: 'integrableCash',
+      header: 'En cash',
+      type: 'status',
+      sortValue: (r) => (r.integrableCash ? 0 : 1),
+      cell: (r) =>
+        r.integrableCash ? (
+          <span className="etf-celda-icono">
+            <Icon name="check_circle" size={16} /> Sí
+          </span>
+        ) : (
+          <span className="etf-celda-icono etf-celda-icono--alerta">
+            <Icon name="block" size={16} /> No sustituible
+          </span>
+        ),
+    },
+    { id: 'margen', header: 'Margen', type: 'number', cell: (r) => (r.margen == null ? '—' : fmtPct(r.margen)) },
+    { id: 'valorCash', header: 'Valor integración cash', type: 'number', cell: (r) => (r.valorCash == null ? '—' : fmtNumero(r.valorCash)), visible: detalle },
+    { id: 'fechaVigencia', header: 'Vigencia', type: 'date', cell: (r) => fmtFecha(r.fechaVigencia), visible: false },
+  ]
+}
+
+const COLUMNAS_ESQUELETO = columnasComposicion(true)

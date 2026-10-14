@@ -1,0 +1,147 @@
+/* ===================================================================
+   AUREAL — Widget
+   Spec: componentes/widget-especificacion.md · docs/Widget.md
+   Figma: `Widget`, nodo 2817:14795 — 6 symbols (`Size` × `Orientation`).
+
+   Contenedor de dashboard: header con título y controles, más un slot
+   de contenido libre.
+
+   Las dos dimensiones son INDEPENDIENTES: `Size` define el ancho
+   (S 544 / M 1120 / L 1696) y `Orientation` el alto (horizontal 444 /
+   vertical 920).
+
+   Anatomía verificada con `get_metadata` sobre `2817:11950`
+   (`Size=S, Orientation=horizontal`):
+
+     Widget            544×444
+     ├── Header          544×88
+     │   ├── Title      x=32 y=29  118×30
+     │   │   ├── ActionIcon 24px (y=3)
+     │   │   └── Title Text x=56 → gap de 32px
+     │   └── Header Controls x=360 y=24  152×40
+     │       ├── buttons 96×40 → 40 + 16 + 40
+     │       └── ActionIcon x=128 → gap de 32px
+     └── Container      y=98  544×346 → gap de 10px con el header
+
+   La aritmética cierra: padding 32 horizontal / 24 vertical, gaps de 32
+   entre bloques y 16 entre los dos Circular Button, y el título queda
+   centrado en los 88px del header (29 + 15 = 44 = 88/2).
+
+   El glow va con `box-shadow` y el blur COMPLETO (8/16/26), no a la
+   mitad — el widget tiene fondo sólido propio. La doc lo contrasta
+   explícitamente con Tabs y Tooltip, que sí van a la mitad.
+   =================================================================== */
+
+/* ===================================================================
+   TOKENS — uno por modo, tal cual la tabla de variables del componente
+
+     Variable            darkMode          lightMode
+     widgets/background  color/blue/800    color/neutral/60
+     widgets/typography  primary           primary
+     widgets/border      color/neutral/50  color/blue/900
+
+   ⚠️ El Widget deja de ser una isla oscura: tiene variante clara real.
+   =================================================================== */
+
+:root,
+[data-theme='light'] {
+  --widget-background: var(--color-neutral-60);
+  --widget-border: var(--color-blue-900);
+}
+
+[data-theme='dark'] {
+  --widget-background: var(--color-blue-800);
+  --widget-border: var(--color-neutral-50);
+}
+
+/* El ancho y el alto de los symbols son las medidas del ejemplo, no
+   restricciones: se implementan como `max-width` / `min-height` para
+   que el widget se adapte al grid donde viva. Mismo criterio ya
+   aplicado en NotificationPanel y FAQs Panel. */
+.widget {
+  display: flex;
+  flex-direction: column;
+  gap: var(--spacing-10); /* Header ↔ Container: 98 − 88 */
+  width: 100%;
+  border-radius: var(--radius-size-12);
+  background-color: var(--widget-background);
+  color: var(--widget-typography);
+  font-family: var(--typography-family-lato);
+  box-shadow: var(--glow-level-3);
+}
+
+/* Header de 88px con borde inferior de 1px. El padding vertical de 24px
+   es el que centra los controles de 40px (24 + 40 + 24 = 88). */
+.widget__header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--spacing-32);
+  flex-shrink: 0;
+  min-height: 5.5rem; /* 88px */
+  padding-inline: var(--spacing-32);
+  padding-block: var(--spacing-24);
+  border-block-end: var(--border-weight-1) var(--border-style-solid) var(--widget-border);
+}
+
+.widget__title {
+  display: flex;
+  align-items: center;
+  gap: var(--spacing-32);
+  min-width: 0;
+}
+
+.widget__title-text {
+  font-family: var(--typography-family-montserrat);
+  font-weight: var(--typography-weight-semibold);
+  font-size: var(--typography-size-20);
+  line-height: var(--typography-line-height-1-5);
+  letter-spacing: var(--typography-letter-spacing-5);
+  /* Nunca se recorta: el texto envuelve y el contenedor crece. Antes
+     llevaba `text-overflow: ellipsis` y el contenido largo se leía con
+     "…" — ver Quick start/Quick Start.md §12.2. */
+  overflow-wrap: anywhere;
+}
+
+/* Los controles: el grupo de botones y el ícono de cerrar, separados
+   por 32px (x=128 − 96 del symbol). */
+.widget__controls {
+  display: flex;
+  align-items: center;
+  gap: var(--spacing-32);
+  flex-shrink: 0;
+}
+
+/* Los dos Circular Button van a 16px entre sí (56 − 40 en el symbol). */
+.widget__buttons {
+  display: flex;
+  align-items: center;
+  gap: var(--spacing-16);
+}
+
+/* Slot libre: toma el alto restante. En Figma viene vacío por defecto. */
+.widget__container {
+  flex: 1;
+  min-height: 0;
+  padding-inline: var(--spacing-32);
+  padding-block-end: var(--spacing-24);
+}
+
+/* — Size: define el ANCHO — */
+.widget--S { max-width: 34rem; } /* 544px */
+.widget--M { max-width: 70rem; } /* 1120px */
+.widget--L { max-width: 106rem; } /* 1696px */
+
+/* — Orientation: define el ALTO —
+   Va como `min-height` y no alto fijo para que el contenido pueda
+   crecer; el valor es el del symbol. */
+.widget--horizontal { min-height: 27.75rem; } /* 444px */
+.widget--vertical { min-height: 57.5rem; } /* 920px */
+
+/* Alias declarados sobre el selector del componente, no en `:root`: un
+   `var()` dentro de una custom property se resuelve donde está declarada
+   y el valor se hereda fijo. Ver Quick start/Quick Start.md §10. */
+
+.widget {
+  --widget-typography: var(--typography-primary);
+}

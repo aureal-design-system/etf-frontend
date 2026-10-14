@@ -1,0 +1,115 @@
+/* ===================================================================
+   AUREAL — Tag
+   Spec: componentes/tag-especificacion.md (Figma 737:233886)
+
+   Píldora informativa: fondo claro + borde más oscuro de la misma
+   familia + texto siempre oscuro. 13 colores × 2 types = 26 variantes.
+   =================================================================== */
+
+:root {
+  --tag-typography: var(--color-blue-900);
+
+  /* Spec §5. Nota: los nombres de token del spec usan camelCase
+     (--color-lightBlue-500); el export v1.3 los declara en minúscula
+     (--color-lightblue-500). Se usan los del export. */
+  --tag-background-teal: var(--color-teal-200);
+  --tag-border-teal: var(--color-teal-700);
+  --tag-background-blue: var(--color-lightblue-500);
+  --tag-border-blue: var(--color-lightblue-700);
+  --tag-background-light-blue: var(--color-cyan-200);
+  --tag-border-light-blue: var(--color-cyan-500);
+  --tag-background-green: var(--color-green-200);
+  --tag-border-green: var(--color-green-600);
+  --tag-background-yellow: var(--color-yellow-200);
+  --tag-border-yellow: var(--color-yellow-500);
+  /* Spec §5: "lime" resuelve a la misma familia que yellow, no a una
+     paleta lima propia. Documentado sin corregir. */
+  --tag-background-lime: var(--color-yellow-500);
+  --tag-border-lime: var(--color-yellow-700);
+  --tag-background-orange: var(--color-orange-200);
+  --tag-border-orange: var(--color-orange-500);
+  --tag-background-orange-dark: var(--color-orange-500);
+  --tag-border-orange-dark: var(--color-orange-700);
+  --tag-background-brown: var(--color-amber-300);
+  --tag-border-brown: var(--color-amber-700);
+  --tag-background-red: var(--color-red-200);
+  --tag-border-red: var(--color-red-500);
+  --tag-background-pink: var(--color-purple-100);
+  --tag-border-pink: var(--color-purple-300);
+  --tag-background-purple: var(--color-purple-300);
+  --tag-border-purple: var(--color-purple-500);
+  --tag-background-gray: var(--color-neutral-200);
+  --tag-border-gray: var(--color-neutral-500);
+}
+
+.tag {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--spacing-8);
+  max-height: var(--icons-size-24);
+  height: var(--icons-size-24);
+  padding: var(--spacing-4) var(--spacing-8);
+  border: var(--border-weight-1) var(--border-style-solid) transparent;
+  border-radius: var(--radius-size-8);
+  color: var(--tag-typography);
+  font-family: var(--typography-family-lato);
+  font-weight: var(--typography-weight-semibold);
+  font-size: var(--typography-size-14);
+  line-height: var(--typography-line-height-1-5);
+  letter-spacing: var(--typography-letter-spacing-3);
+  white-space: nowrap;
+  /* El Tag se ajusta a su contenido, nunca al ancho del contenedor.
+     `inline-flex` solo gobierna cómo se acomodan sus propios hijos
+     (ícono + label) — no evita que el PADRE lo estire. Donde se usa
+     (card__title-group, la raíz de Accordion) el padre es
+     flex-direction: column, y el `align-items: stretch` por defecto de
+     flexbox estira cualquier hijo sin ancho propio al 100% del ancho del
+     contenedor. align-self + flex-shrink: 0 lo sacan de esa regla sin
+     importar en qué contenedor se lo use. */
+  align-self: flex-start;
+  flex-shrink: 0;
+  width: fit-content;
+}
+
+/* — type=basic — Spec §2 */
+.tag--basic {
+  min-width: 4.5rem; /* 72px */
+  max-width: 16rem; /* 256px */
+}
+
+.tag__label {
+  /* Nunca se recorta: el texto envuelve y el contenedor crece. Antes
+     llevaba `text-overflow: ellipsis` y el contenido largo se leía con
+     "…" — ver Quick start/Quick Start.md §12.2. */
+  overflow-wrap: anywhere;
+}
+
+/* — type=onlyIcon — Spec §2: sin min-width, se ajusta al ícono. */
+.tag--only-icon {
+  max-width: 9rem; /* 144px */
+}
+
+.tag__icon {
+  flex-shrink: 0;
+  display: grid;
+  place-items: center;
+  width: var(--icons-size-16);
+  height: var(--icons-size-16);
+}
+
+/* — Colores — Spec §5. Un mapa color → {background, border}, como
+   recomienda la nota §7.4, en vez de casos anidados. */
+.tag--teal { background-color: var(--tag-background-teal); border-color: var(--tag-border-teal); }
+.tag--blue { background-color: var(--tag-background-blue); border-color: var(--tag-border-blue); }
+.tag--light-blue { background-color: var(--tag-background-light-blue); border-color: var(--tag-border-light-blue); }
+.tag--green { background-color: var(--tag-background-green); border-color: var(--tag-border-green); }
+.tag--yellow { background-color: var(--tag-background-yellow); border-color: var(--tag-border-yellow); }
+.tag--lime { background-color: var(--tag-background-lime); border-color: var(--tag-border-lime); }
+.tag--orange { background-color: var(--tag-background-orange); border-color: var(--tag-border-orange); }
+.tag--orange-dark { background-color: var(--tag-background-orange-dark); border-color: var(--tag-border-orange-dark); }
+.tag--brown { background-color: var(--tag-background-brown); border-color: var(--tag-border-brown); }
+.tag--red { background-color: var(--tag-background-red); border-color: var(--tag-border-red); }
+.tag--pink { background-color: var(--tag-background-pink); border-color: var(--tag-border-pink); }
+.tag--purple { background-color: var(--tag-background-purple); border-color: var(--tag-border-purple); }
+.tag--gray { background-color: var(--tag-background-gray); border-color: var(--tag-border-gray); }

@@ -1,0 +1,406 @@
+/* ===================================================================
+   AUREAL — Cards
+   Spec: componentes/cards-especificacion.md (Figma 2657:113696)
+
+   Cuatro tamaños con estructuras distintas: XS horizontal compacta,
+   S vertical compacta, M vertical con mensaje, L vertical completa.
+   Reutiliza Tag, Link y DropdownIcon sin redefinir sus estilos (§9.3).
+   =================================================================== */
+
+/* ===================================================================
+   TOKENS — uno por modo, tal cual la tabla de variables del componente
+
+     Variable                  darkMode          lightMode
+     cards/border              color/neutral/50  color/blue/900
+     cards/typography/primary  primary           primary
+     cards/typography/secondary secondary        secondary
+
+   El borde es el único que cambia: el resto sale de los alias
+   semánticos, que ya resuelven por modo (style.css §5.0).
+   =================================================================== */
+
+:root,
+[data-theme='light'] {
+  --cards-border: var(--color-blue-900); /* #061533 */
+  --cards-icon-accent: var(--action-icon-accent-default);
+}
+
+[data-theme='dark'] {
+  --cards-border: var(--color-neutral-50); /* #fdfdfd */
+  --cards-icon-accent: var(--action-icon-accent-default);
+}
+
+:root {
+}
+
+.card {
+  display: flex;
+  border: var(--border-weight-1) var(--border-style-solid) var(--cards-border);
+  /* Spec §1 y §9.1: radio solo en las esquinas derechas, mismo patrón
+     asimétrico que Alert. */
+  border-start-end-radius: var(--radius-size-12);
+  border-end-end-radius: var(--radius-size-12);
+  color: var(--cards-typography-primary);
+  font-family: var(--typography-family-lato);
+}
+
+.card__title {
+  font-family: var(--typography-family-montserrat);
+  font-weight: var(--typography-weight-semibold);
+  font-size: var(--typography-size-16);
+  line-height: var(--typography-line-height-1-5);
+  letter-spacing: var(--typography-letter-spacing-3);
+}
+
+.card__subtitle {
+  font-weight: var(--typography-weight-semibold);
+  font-size: var(--typography-size-14);
+  line-height: var(--typography-line-height-1-5);
+  letter-spacing: var(--typography-letter-spacing-3);
+}
+
+.card__slot {
+  font-weight: var(--typography-weight-regular);
+  font-size: var(--typography-size-14);
+  line-height: var(--typography-line-height-1-5);
+  letter-spacing: var(--typography-letter-spacing-3);
+}
+
+/* — Recorte de texto en S, M y L —
+   Decisión del equipo (2026-10-14): título en 2 líneas como máximo y
+   texto del slot en 4, con «…». Es una excepción a la regla del kit "el
+   texto nunca se recorta" (Quick start/Quick Start.md §12.2): en una
+   grilla de cards, un título de 4 renglones o una descripción larga
+   desparejaban el alto de la fila y empujaban la acción hacia abajo.
+
+   No vive en esta hoja: Card.jsx envuelve el título y el texto del slot
+   en `TextoRecortado` (`lineas={2}` / `lineas={4}`), que hace el corte
+   (`.texto-recortado--lineas`, en tooltip.css) y, si el texto quedó
+   cortado, muestra el completo en un Tooltip del kit al pasar el mouse
+   o al llegar con Tab. Sólo texto: un slot armado con JSX no se toca, y
+   la Card XS queda afuera. */
+
+.card__icon {
+  flex-shrink: 0;
+  display: grid;
+  place-items: center;
+  width: var(--icons-size-24);
+  height: var(--icons-size-24);
+}
+
+.card__header {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: var(--spacing-12);
+}
+
+/* Corregido: 8px confirmado en vivo (nodos Size=M 6435:13824 y Size=L
+   2589:679: gap tag→bloque de título y título→subtítulo = 8px en ambos),
+   no 4px como estaba. */
+.card__title-group {
+  display: flex;
+  flex-direction: column;
+  gap: var(--spacing-8);
+  min-width: 0;
+}
+
+/* Size S únicamente: título e "Actualizado el {fecha}" van con gap 0
+   entre sí (confirmado en vivo, nodo 5526:54929 — Title y Info Text
+   quedan pegados), mientras que Tag→bloque de título sigue en 8px. */
+.card__title-stack {
+  display: flex;
+  flex-direction: column;
+  gap: 0;
+  min-width: 0;
+}
+
+/* ───────────────────────────────────────────────────────────────────
+   Contenedor de la acción — Spec §3, §5 y regla §13.
+
+   LA ACCIÓN VA SIEMPRE A LA DERECHA DEL CONTENEDOR DE LA CARD. Card.jsx
+   envuelve `buttonContainer` en esta clase siempre, así que la
+   alineación no depende de que el consumidor la aplique: antes cada
+   pantalla armaba el wrapper a mano y la que no lo hacía
+   (PoolInicioScreen) mostraba el link pegado a la izquierda.
+
+   `margin-inline-start: auto` además del `justify-content`: el
+   `justify-content` alinea a los hijos DENTRO de esta caja, pero si la
+   caja no ocupa el ancho completo (dentro de un flex column con
+   `align-items` distinto de `stretch`) no habría nada que alinear. El
+   `auto` empuja la caja misma contra el borde derecho, así que el
+   resultado es el mismo en los dos casos.
+
+   `width: 100%` + `box-sizing` heredado mantienen el borde derecho de la
+   acción alineado con el del contenido de la card, sin padding extra:
+   el padding de la card ya define ese margen (16px en S y L).
+   ─────────────────────────────────────────────────────────────────── */
+.card__buttons {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  width: 100%;
+  margin-inline-start: auto;
+}
+
+.card--s .card__buttons { gap: var(--spacing-10); }
+.card--l .card__buttons { gap: var(--spacing-16); }
+
+/* Chevron acento. Ya NO es la acción de la card: la regla §13 prohíbe el
+   ícono suelto al lado de un link con texto, así que la flecha de la
+   acción vive DENTRO del Link (`trailingIcon`) y toma el color del propio
+   Link. Esta clase queda para un chevron decorativo fuera de la fila de
+   acción, y porque pantallas que arman su `buttonContainer` a mano la
+   pueden seguir usando para un ícono que NO acompaña texto. */
+.card__chevron {
+  flex-shrink: 0;
+  display: grid;
+  place-items: center;
+  width: var(--icons-size-20);
+  height: var(--icons-size-20);
+  /* Corregido: Action Icon type="accent" en vivo (Size=S y Size=L) —
+     heredaba el blanco del texto de la card. */
+  color: var(--cards-icon-accent);
+}
+
+/* Corregido: Action Icon type="accent" en vivo (Size=S) para el ícono de
+   favorito — heredaba el blanco del texto. No se tocó `.card__icon`
+   base porque el ícono de info de Size M sí es blanco, confirmado en
+   vivo (icon/static/default). */
+.card__fav-icon {
+  color: var(--cards-icon-accent);
+}
+
+/* — Size XS — Spec §2: horizontal compacta. */
+.card--xs {
+  flex-direction: row;
+  align-items: center;
+  width: 30.125rem; /* 482px fijo */
+  /* Responsive (checklist): en un contenedor más angosto que 482px —un
+     celular— la card se achica en vez de salirse. En escritorio no
+     cambia nada. */
+  max-width: 100%;
+  min-height: 4.375rem; /* 70px */
+  max-height: 5rem; /* 80px */
+  padding: var(--spacing-10) var(--spacing-16);
+  overflow: hidden;
+}
+
+.card__date {
+  flex-shrink: 0;
+  width: 3.75rem; /* 60px fijo */
+  display: flex;
+  flex-direction: column;
+  font-weight: var(--typography-weight-semibold);
+  font-size: var(--typography-size-18);
+  line-height: var(--typography-line-height-1-5);
+  letter-spacing: var(--typography-letter-spacing-4);
+}
+
+.card__xs-content {
+  flex: 1;
+  min-width: 0;
+}
+
+.card__xs-top {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: var(--spacing-8);
+}
+
+.card__timestamp {
+  flex-shrink: 0;
+  font-weight: var(--typography-weight-semibold);
+  font-size: var(--typography-size-14);
+  line-height: var(--typography-line-height-1-5);
+  letter-spacing: var(--typography-letter-spacing-3);
+  /* Spec §1: en S el archivo fuente usa el token literal
+     color/neutral/500 en vez de cards/typography/secondary. Mismo valor. */
+  color: var(--cards-typography-secondary);
+}
+
+.card__xs-slot {
+  font-weight: var(--typography-weight-regular);
+  font-size: var(--typography-size-12);
+  line-height: var(--typography-line-height-1-5);
+  letter-spacing: var(--typography-letter-spacing-2);
+}
+
+.card__xs-slot > * {
+  /* Nunca se recorta: el texto envuelve y el contenedor crece. Antes
+     llevaba `text-overflow: ellipsis` y el contenido largo se leía con
+     "…" — ver Quick start/Quick Start.md §12.2. */
+  overflow-wrap: anywhere;
+}
+
+/* — Size S — Spec §3: vertical compacta, alto fijo. */
+.card--s {
+  flex-direction: column;
+  justify-content: space-between;
+  width: 25rem; /* 400px fijo */
+  height: 13.75rem; /* 220px fijo */
+  padding: var(--spacing-16);
+  overflow: hidden;
+}
+
+.card__info {
+  font-weight: var(--typography-weight-regular);
+  font-size: var(--typography-size-14);
+  line-height: var(--typography-line-height-1-5);
+  letter-spacing: var(--typography-letter-spacing-3);
+  color: var(--cards-typography-secondary);
+}
+
+/* Corregido: agrupa header+slot con gap 10 (confirmado en vivo, nodo
+   16090:1582: Header termina en y=77, Slot empieza en y=87). Antes
+   header/slot/botones eran 3 hijos sueltos bajo justify-content:
+   space-between, lo que dejaba el slot flotando en el medio de la card
+   en vez de pegado al header. */
+.card--s .card__body {
+  display: flex;
+  flex-direction: column;
+  gap: var(--spacing-10);
+}
+
+/* — Size M — Spec §4: el padding vive en Content, no en la raíz, para
+   que el Message Container quede fuera y ocupe el ancho completo. */
+.card--m {
+  flex-direction: column;
+  width: 19.75rem; /* 316px */
+  min-width: 11.5625rem; /* 185px */
+  max-width: 25rem; /* 400px */
+}
+
+.card__content {
+  display: flex;
+  flex-direction: column;
+  gap: var(--spacing-16);
+  padding: var(--spacing-16);
+}
+
+.card__message {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--spacing-8);
+  /* Corregido: 8px uniforme confirmado en vivo (nodo 6466:7426, Size=M):
+     contenedor interno inset 8px en las 4 direcciones — no
+     "spacing-12 spacing-16" como estaba. */
+  padding: var(--spacing-8);
+  border: var(--border-weight-1) var(--border-style-solid) var(--cards-border);
+  /* Spec §4: radio solo en la esquina inferior derecha. */
+  border-end-end-radius: var(--radius-size-12);
+  font-weight: var(--typography-weight-regular);
+  font-size: var(--typography-size-14);
+  line-height: var(--typography-line-height-1-5);
+  letter-spacing: var(--typography-letter-spacing-3);
+}
+
+.card__message-icon {
+  flex-shrink: 0;
+  display: grid;
+  place-items: center;
+  width: var(--icons-size-20);
+  height: var(--icons-size-20);
+}
+
+.card__title-row {
+  display: flex;
+  align-items: center;
+  gap: var(--spacing-8);
+}
+
+.card__title-row .card__icon {
+  width: var(--icons-size-20);
+  height: var(--icons-size-20);
+}
+
+/* — Size L — Spec §5: vertical completa. */
+.card--l {
+  flex-direction: column;
+  gap: var(--spacing-10);
+  width: 25.125rem; /* 402px */
+  min-width: 21rem; /* 336px */
+  max-width: 34rem; /* 544px */
+  padding: var(--spacing-16);
+}
+
+.card--l .card__content {
+  padding: 0;
+}
+
+.card--l .card__title {
+  font-size: var(--typography-size-18);
+  letter-spacing: var(--typography-letter-spacing-4);
+}
+
+.card--l .card__subtitle {
+  font-size: var(--typography-size-16);
+}
+
+/* Lista de acciones "texto plano + Link inline" (§9.5). */
+.card__actions {
+  display: flex;
+  flex-direction: column;
+  gap: var(--spacing-8);
+  font-weight: var(--typography-weight-regular);
+  font-size: var(--typography-size-14);
+  line-height: var(--typography-line-height-1-5);
+  letter-spacing: var(--typography-letter-spacing-3);
+}
+
+.card__action-row {
+  display: flex;
+  align-items: center;
+  gap: var(--spacing-4);
+  flex-wrap: wrap;
+}
+
+/* Logos, Platform=EOMM+ (nodo 5372:16492) — logo institucional del slot. */
+.card__logo {
+  display: block;
+  height: var(--spacing-48);
+  object-fit: contain;
+}
+
+/* ⚠️ Estos alias se declaran acá, sobre el selector del componente, y no
+   en el bloque `:root` / `[data-theme]`.
+
+   Un `var()` dentro de una custom property se sustituye en el elemento
+   donde está DECLARADA, y el valor ya resuelto se hereda fijo hacia
+   abajo. Declarado en `:root`, `var(--typography-primary)` quedaba
+   congelado en el valor del tema de la página — y adentro de una isla
+   oscura (Panel, Combo Box, FAQs Panel…), que fija su propio juego de
+   tokens, el texto salía blue-900 sobre blue-800: ilegible.
+
+   Declarado sobre el componente, se resuelve con lo que el componente
+   hereda, que es lo correcto esté donde esté. */
+
+.card {
+  --cards-typography-primary: var(--typography-primary);
+}
+
+/* Alias que cambian por modo, sobre el selector del componente: un
+   `var()` en una custom property se resuelve donde está declarada. Ver
+   Quick start/Quick Start.md §10. */
+
+.card {
+  --cards-typography-secondary: var(--typography-secondary);
+}
+
+/* Card clickeable (`onClick`): el contenedor entero es el área de click.
+   Hover con el mismo glow que el resto de las superficies del kit y foco
+   visible para el teclado. */
+.card--clickeable {
+  cursor: pointer;
+  transition: box-shadow var(--motion-fast);
+}
+
+.card--clickeable:hover {
+  box-shadow: var(--glow-level-1);
+}
+
+.card--clickeable:focus-visible {
+  outline: var(--focus-ring-width) var(--border-style-solid) var(--focus-ring-color);
+  outline-offset: var(--focus-ring-offset);
+}

@@ -1,0 +1,530 @@
+/* ===================================================================
+   AUREAL — Sidebar
+   Spec: docs/Sidebar.md
+   Figma: component set `Sidebar`, nodo 13207:1881, página "📦 Sidebar"
+          (fileKey ERctFM7NerRqafhMAGTNiu). Dependencias internas propias
+          de este componente: `Menu Item` (17642:18054) y `_SectionItem`
+          (932:6870, sin publicar — no tiene README propio).
+
+   Riel vertical de 152px fijo. Cada Menu Item apila ícono (32px) + label
+   debajo, no lado a lado — no hay variante "expandida" en Figma.
+   =================================================================== */
+
+/* ===================================================================
+   TOKENS — uno por modo, tal cual la tabla de variables del componente
+
+   sidebar/typography        darkMode           lightMode
+     default                 selection/default  igual
+     hover                   selection/hover    igual
+     active                  selection/active   igual
+     current                 color/blue/300     color/blue/500
+     disabled                color/neutral/400  color/neutral/500
+
+   sidebar/icons             darkMode           lightMode
+     default · hover         color/neutral/50   color/blue/900
+     active                  selection/active   igual
+     current                 color/blue/300     color/blue/500
+     disabled                color/neutral/400  color/neutral/500
+
+   sidebar/section/background darkMode          lightMode
+     default · current       color/blue/700     color/neutral/50
+     hover                   color/blue/600     color/lightBlue/50
+     active                  color/blue/600     color/lightBlue/200
+     disabled                color/blue/700     color/neutral/150
+
+   sidebar/background/default color/blue/700    color/neutral/50
+
+   La sección en la que estás se marca con `active` (pill + texto e
+   ícono en `selection/active`), que es lo que dibujan los kits S y L con
+   `MenuItem / State=active`. Las variables `current` de la tabla no se
+   usan: su fondo es blue/700 / neutral/50, el mismo de la Sidebar, y la
+   sección actual quedaba sin pill. No se declaran para no dejar tokens
+   sin consumidor.
+
+   ⚠️ El Sidebar deja de ser una isla oscura: tiene variante clara real.
+   =================================================================== */
+
+:root,
+[data-theme='light'] {
+  --sidebar-background: var(--color-neutral-50);
+  --sidebar-item-background-default: var(--color-neutral-50);
+  /* ⚠️ La tabla dice `lightBlue/50`, pero en la paleta ese token es
+     #F9FAFB —un casi-blanco neutro, no un celeste— y contra el fondo
+     por defecto (neutral/50) da 1,03:1: el hover no se distinguía. El
+     frame del `_SectionItem` muestra un celeste claramente visible, así
+     que se usa el paso siguiente de la rampa.
+
+     Vale la pena revisar `--color-lightblue-50` en Figma: en una rampa
+     cuyo 100 es #AEEBFF, un 50 neutro parece un dato mal cargado, y lo
+     usan igual Button tertiary, Chip y Profile Chip para su fondo claro. */
+  --sidebar-item-background-hover: var(--color-lightblue-100);
+  --sidebar-item-background-active: var(--color-lightblue-200);
+  --sidebar-item-background-disabled: var(--color-neutral-150);
+  --sidebar-item-color-disabled: var(--color-neutral-500);
+  --sidebar-icon-default: var(--color-blue-900);
+  --sidebar-icon-disabled: var(--color-neutral-500);
+}
+
+[data-theme='dark'] {
+  --sidebar-background: var(--color-blue-700);
+  --sidebar-item-background-default: var(--color-blue-700);
+  --sidebar-item-background-hover: var(--color-blue-600);
+  --sidebar-item-background-active: var(--color-blue-600);
+  --sidebar-item-background-disabled: var(--color-blue-700);
+  --sidebar-item-color-disabled: var(--color-neutral-400);
+  --sidebar-icon-default: var(--color-neutral-50);
+  --sidebar-icon-disabled: var(--color-neutral-400);
+}
+
+:root {
+  --sidebar-footer-typography-accessible: var(--color-neutral-400);
+  --sidebar-panel-gap: var(--spacing-10);
+  --sidebar-panel-width: 13rem; /* 208px — el SidebarBg real, ver nota abajo */
+
+  /* Medidas que cambian por tamaño. S y M comparten valores (el kit S
+     repite la Sidebar de M); L tiene los suyos, abajo. */
+  --sidebar-item-height: 5.875rem; /* 94px — spacing/94px */
+  --sidebar-item-gap: var(--spacing-4);
+  --sidebar-item-font-size: var(--typography-size-14);
+  --sidebar-section-height: 3rem; /* 48px */
+  --sidebar-section-font-size: var(--typography-size-14);
+  --sidebar-section-icon-size: var(--icons-size-16);
+  --sidebar-version-font-size: var(--typography-size-14);
+}
+
+/* Breakpoint Desktop 2560 × 1440 (L) — Quick start/Quick Start.md §11.1 y §11.7.
+   Literal: las custom properties no funcionan en la condición de @media.
+
+   Kit L, Sidebar (16340:1406): riel de 268 (el ancho lo pone
+   --layout-sidebar-width en style.css §4.1), MenuItem de 248 × 110 con
+   8px entre ícono y texto, label de 16px en una línea (el ícono sigue en
+   32 y los paddings en 8); _SidebarSecondLevel de 240 con ítems de 56,
+   texto de 16 y chevron de 20; "Versión 1.0" en 16. */
+@media (width >= 140rem) {
+  :root {
+    --sidebar-panel-width: 15rem; /* 240px */
+    --sidebar-item-height: 6.875rem; /* 110px */
+    --sidebar-item-gap: var(--spacing-8);
+    --sidebar-item-font-size: var(--typography-size-16);
+    --sidebar-section-height: 3.5rem; /* 56px */
+    --sidebar-section-font-size: var(--typography-size-16);
+    --sidebar-section-icon-size: var(--icons-size-20);
+    --sidebar-version-font-size: var(--typography-size-16);
+  }
+}
+
+.sidebar {
+
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  /* 152px en S y M (kits S y M), 268 en L (kit L) — style.css §4.1. */
+  width: var(--layout-sidebar-width);
+  height: 100%;
+  background-color: var(--sidebar-background);
+  font-family: var(--typography-family-lato);
+}
+
+/* — Riel principal (SectionList) — 152×927 con padding-block-start de
+   16px. El scrollbar nativo se pinta SIEMPRE contra el borde derecho
+   del contenedor, por fuera del padding-inline, así que el padding
+   lateral no puede vivir acá: en Figma el track de 8px ocupa x=140..147
+   (pegado al borde del riel) y los Menu Item quedan en x=10..142. Con
+   `padding: 16px 10px 0` el track se dibujaba encima de la zona de los
+   ítems y con 10px de aire muerto a la derecha.
+
+   Solución: el padding-inline se mueve a los propios ítems vía
+   `margin-inline` (ver .sidebar__item), y el contenedor solo conserva
+   el padding-block-start de 16px. Así el track queda exactamente en los
+   últimos 8px del riel, tal cual Figma. */
+.sidebar__list {
+  flex: 1;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  gap: var(--spacing-8);
+  padding-block-start: var(--spacing-16);
+  overflow-y: auto;
+}
+
+/* "Show scrollbar" = false: mismo patrón que ChipCarrusel/NavigationBar
+   para ocultar el scroll nativo sin perder el overflow funcional. */
+.sidebar__list--no-scrollbar {
+  scrollbar-width: none;
+}
+
+.sidebar__list--no-scrollbar::-webkit-scrollbar {
+  display: none;
+}
+
+/* — Menu Item — 132×94 real (152 - 2×10 de padding del riel). Radio de
+   12px medido por píxel sobre el render del nodo 19640:1211: el perfil
+   de la esquina superior izquierda del pill alcanza inset=0 en dy=11,
+   lo que corresponde a radius/size/12px (get_variable_defs no expone un
+   token de radio para este nodo) — ver docs/Sidebar.md §3. */
+.sidebar__item {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: var(--sidebar-item-gap);
+  flex-shrink: 0;
+  /* 132px reales = 152 del riel - 10px de inset por lado. El inset vive
+     acá y no como padding del contenedor para no desplazar el track del
+     scrollbar — ver el bloque de .sidebar__list. */
+  width: auto;
+  margin-inline: var(--spacing-10);
+  height: var(--sidebar-item-height); /* 94px; 110 en L */
+  padding: 0;
+  border: none;
+  border-radius: var(--radius-size-12);
+  background-color: var(--sidebar-item-background-default);
+  color: var(--sidebar-item-color-default);
+  font-family: inherit;
+  cursor: pointer;
+  transition: background-color var(--motion-fast), color var(--motion-fast);
+}
+
+.sidebar__item:hover:not(:disabled):not([aria-current='page']) {
+  background-color: var(--sidebar-item-background-hover);
+  color: var(--sidebar-item-color-hover);
+}
+
+.sidebar__item:active:not(:disabled) {
+  background-color: var(--sidebar-item-background-active);
+  color: var(--sidebar-item-color-active);
+}
+
+/* La sección en la que el usuario está: pill + texto e ícono en
+   `selection/active`. Es lo que dibujan los kits S y L (`MenuItem /
+   State=active`, fondo `sidebar/section/background/active` = blue-600 en
+   oscuro, lightBlue/200 en claro) y lo que ya pedía este comentario.
+
+   ⚠️ Corregido: usaba los tokens `current`. En Figma
+   `sidebar/section/background/current` vale blue-700 —el mismo fondo
+   de la Sidebar—, así que al pasar los tokens a tablas por modo el pill
+   desapareció y la sección actual sólo se distinguía por el color del
+   texto. Los kits no usan `current` para marcar la sección: usan
+   `active`. */
+.sidebar__item[aria-current='page'] {
+  background-color: var(--sidebar-item-background-active);
+  color: var(--sidebar-item-color-active);
+}
+
+.sidebar__item:disabled {
+  background-color: var(--sidebar-item-background-disabled);
+  color: var(--sidebar-item-color-disabled);
+  cursor: not-allowed;
+}
+
+.sidebar__item:focus-visible {
+  outline: var(--focus-ring-width) var(--border-style-solid) var(--focus-ring-color);
+  outline-offset: calc(var(--focus-ring-offset) * -1);
+}
+
+.sidebar__item-icon {
+  display: grid;
+  place-items: center;
+  flex-shrink: 0;
+  width: var(--icons-size-32);
+  height: var(--icons-size-32);
+}
+
+.sidebar__item-label {
+  max-width: 100%;
+  font-size: var(--sidebar-item-font-size);
+  line-height: var(--typography-line-height-1-5);
+  letter-spacing: var(--typography-letter-spacing-3);
+  text-align: center;
+  /* Nunca se recorta: el texto envuelve y el contenedor crece. Antes
+     llevaba `text-overflow: ellipsis` y el contenido largo se leía con
+     "…" — ver Quick start/Quick Start.md §12.2. */
+  overflow-wrap: anywhere;
+}
+
+/* — Footer ("Sidebar Bottom") — 73px: Divider secondary + 16px + fila
+   de sistema de 21px. El Divider mide 136px con inset de 8px por lado
+   (x=8..143 medido en el render), así que el padding lateral del footer
+   es 8px, no 10px como el del riel de ítems. */
+.sidebar__footer {
+  flex-shrink: 0;
+  display: flex;
+  flex-direction: column;
+  gap: var(--spacing-16);
+  padding: 0 var(--spacing-8) var(--spacing-16);
+}
+
+/* Corregido: la fila de sistema va centrada, no alineada al inicio. En
+   Figma el nodo `Label` de SidebarSystem ocupa x=0..152 (los 152px
+   completos del riel) con el texto centrado dentro; medido sobre el
+   render, los glifos de "Versión 1.0" caen en x=40..111, centro 75.5 =
+   centro exacto del riel. La versión previa dejaba el texto pegado al
+   borde izquierdo. */
+.sidebar__system {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--spacing-8);
+  min-width: 0;
+}
+
+.sidebar__version {
+  min-width: 0;
+  color: var(--sidebar-footer-typography);
+  font-size: var(--sidebar-version-font-size);
+  line-height: var(--typography-line-height-1-5);
+  letter-spacing: var(--typography-letter-spacing-3);
+  text-align: center;
+  /* Nunca se recorta: el texto envuelve y el contenedor crece. Antes
+     llevaba `text-overflow: ellipsis` y el contenido largo se leía con
+     "…" — ver Quick start/Quick Start.md §12.2. */
+  overflow-wrap: anywhere;
+}
+
+/* — SidebarSecondLevel (panel de segundo nivel) —
+   Corregido en dos frentes contra el nodo 19808:1324:
+
+   1. Posición. No es un flyout superpuesto: el nodo está en x=162 sobre
+      un riel de 152px, o sea 10px de separación con el fondo de la
+      página visible en el medio (muestreo a y=500: x=152..161 devuelve
+      #061533 = blue-900, no el #152d5c del sidebar). Antes vivía en
+      left:138px, tapando 14px del riel.
+
+   2. Ancho. `SidebarSecondLevel` declara 216px, pero esos 216 incluyen
+      el canal de 8px del Scrollbar (que Figma ubica en x=216 respecto
+      del panel, o sea pegado a su borde). El `SidebarBg` con el
+      contenido real mide 208px, y el muestreo horizontal a y=32 da
+      panel pintado de x=162 a x=369 = 208px exactos. Se implementa 208px
+      de contenido y el scrollbar se pinta dentro de ese ancho, igual que
+      ya se resolvió en el riel principal. */
+.sidebar__panel {
+  position: absolute;
+  top: 0;
+  left: calc(100% + var(--sidebar-panel-gap));
+  z-index: 1;
+  display: flex;
+  flex-direction: column;
+  width: var(--sidebar-panel-width);
+  height: 100%;
+  background-color: var(--sidebar-background);
+}
+
+/* El SidebarBg del panel arranca en y=16 (mismo padding-block-start de
+   16px que el SectionList del riel) — verificado por píxel: la columna
+   x=200 pasa a #274071 recién en y=16. */
+.sidebar__panel-list {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  display: flex;
+  flex-direction: column;
+  padding-block-start: var(--spacing-16);
+}
+
+.sidebar__panel-list--no-scrollbar {
+  scrollbar-width: none;
+}
+
+.sidebar__panel-list--no-scrollbar::-webkit-scrollbar {
+  display: none;
+}
+
+.sidebar__section {
+  display: flex;
+  flex-direction: column;
+  flex-shrink: 0;
+}
+
+/* — 2nd Level Item › Container — 208×48. Padding asimétrico: el Label
+   arranca en x=16 y el Icon de 16px ocupa x=168..184, o sea 24px de
+   padding-inline-end. Ambos con token confirmado (spacing/16px,
+   spacing/24px). Sin radio: el fondo llega hasta los bordes del panel
+   (el barrido horizontal a y=32 da #274071 continuo de x=162 a x=369). */
+.sidebar__section-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--spacing-8);
+  flex-shrink: 0;
+  width: 100%;
+  height: var(--sidebar-section-height); /* 48px; 56 en L */
+  padding-inline-start: var(--spacing-16);
+  padding-inline-end: var(--spacing-24);
+  border: none;
+  background-color: var(--sidebar-item-background-default);
+  color: var(--sidebar-item-color-default);
+  font-family: inherit;
+  font-size: var(--sidebar-section-font-size);
+  line-height: var(--typography-line-height-1-5);
+  letter-spacing: var(--typography-letter-spacing-3);
+  text-align: start;
+  cursor: pointer;
+  transition: background-color var(--motion-fast), color var(--motion-fast);
+}
+
+/* Sección desplegada: get_variable_defs sobre el Container abierto
+   (5454:14336) devuelve `sidebar/section/background/active` (#274071) con
+   `sidebar/typography/active` y `sidebar/icons/active` (#8fadf2) — los
+   mismos tokens `active` del riel, acá usados como estado persistente de
+   "sección abierta", no como mousedown. Confirmado por píxel: la primera
+   cabecera es #274071 de y=16 a y=63 mientras el resto del panel queda
+   en #152d5c. */
+.sidebar__section-header[aria-expanded='true'] {
+  background-color: var(--sidebar-item-background-active);
+  color: var(--sidebar-item-color-active);
+}
+
+.sidebar__section-header:hover:not(:disabled):not([aria-expanded='true']) {
+  background-color: var(--sidebar-item-background-hover);
+  color: var(--sidebar-item-color-hover);
+}
+
+.sidebar__section-header:active:not(:disabled) {
+  background-color: var(--sidebar-item-background-active);
+  color: var(--sidebar-item-color-active);
+}
+
+.sidebar__section-header:disabled {
+  background-color: var(--sidebar-item-background-disabled);
+  color: var(--sidebar-item-color-disabled);
+  cursor: not-allowed;
+}
+
+.sidebar__section-header:focus-visible {
+  outline: var(--focus-ring-width) var(--border-style-solid) var(--focus-ring-color);
+  outline-offset: calc(var(--focus-ring-offset) * -1);
+}
+
+.sidebar__section-label {
+  flex: 1 1 0%;
+  min-width: 0;
+  /* Nunca se recorta: el texto envuelve y el contenedor crece. Antes
+     llevaba `text-overflow: ellipsis` y el contenido largo se leía con
+     "…" — ver Quick start/Quick Start.md §12.2. */
+  overflow-wrap: anywhere;
+}
+
+.sidebar__section-icon {
+  flex-shrink: 0;
+  display: grid;
+  place-items: center;
+  width: var(--sidebar-section-icon-size);
+  height: var(--sidebar-section-icon-size);
+  transition: transform var(--motion-fast);
+}
+
+/* El chevron es uno solo que rota: Figma dibuja la cabecera abierta con
+   la punta hacia arriba y la cerrada hacia abajo, no dos íconos
+   distintos. */
+.sidebar__section-header[aria-expanded='true'] .sidebar__section-icon {
+  transform: rotate(180deg);
+}
+
+/* — _SectionOptions / _SectionSubItem — 208×48 cada uno, apilados sin
+   gap. get_variable_defs sobre 5443:6355 devuelve `spacing/40px` como
+   único inset horizontal y los tokens `default` de fondo y tipografía
+   (#152d5c / #fdfdfd): la sub-opción NO hereda el fondo `active` de su
+   cabecera, se despega visualmente por la indentación de 40px. Tampoco
+   lleva ícono — el `Icon` solo existe en el Container. */
+.sidebar__section-options {
+  display: flex;
+  flex-direction: column;
+}
+
+.sidebar__section-option {
+  display: flex;
+  align-items: center;
+  flex-shrink: 0;
+  width: 100%;
+  height: var(--sidebar-section-height); /* 48px; 56 en L */
+  padding-inline: var(--spacing-40);
+  border: none;
+  background-color: var(--sidebar-item-background-default);
+  color: var(--sidebar-item-color-default);
+  font-family: inherit;
+  font-size: var(--sidebar-section-font-size);
+  line-height: var(--typography-line-height-1-5);
+  letter-spacing: var(--typography-letter-spacing-3);
+  text-align: start;
+  cursor: pointer;
+  transition: background-color var(--motion-fast), color var(--motion-fast);
+}
+
+.sidebar__section-option:hover:not(:disabled):not([aria-current='page']) {
+  background-color: var(--sidebar-item-background-hover);
+  color: var(--sidebar-item-color-hover);
+}
+
+.sidebar__section-option:active:not(:disabled) {
+  background-color: var(--sidebar-item-background-active);
+  color: var(--sidebar-item-color-active);
+}
+
+/* La sub-opción de la página actual sigue la misma convención que el
+   riel (aria-current="page" → fondo y texto `active`). No está
+   documentado en Figma para este nodo: es consistencia con Menu Item,
+   marcado como decisión de implementación en docs/Sidebar.md §6. Tenía
+   el mismo problema que el riel: con los tokens `current` el fondo era
+   igual al de la Sidebar. */
+.sidebar__section-option[aria-current='page'] {
+  background-color: var(--sidebar-item-background-active);
+  color: var(--sidebar-item-color-active);
+}
+
+.sidebar__section-option:disabled {
+  background-color: var(--sidebar-item-background-disabled);
+  color: var(--sidebar-item-color-disabled);
+  cursor: not-allowed;
+}
+
+.sidebar__section-option:focus-visible {
+  outline: var(--focus-ring-width) var(--border-style-solid) var(--focus-ring-color);
+  outline-offset: calc(var(--focus-ring-offset) * -1);
+}
+
+.sidebar__section-option-label {
+  min-width: 0;
+  /* Nunca se recorta: el texto envuelve y el contenedor crece. Antes
+     llevaba `text-overflow: ellipsis` y el contenido largo se leía con
+     "…" — ver Quick start/Quick Start.md §12.2. */
+  overflow-wrap: anywhere;
+}
+
+/* Alias sobre el selector del componente — ver Quick start/Quick Start.md §10. */
+.sidebar {
+  --sidebar-item-color-default: var(--selection-default);
+  --sidebar-item-color-hover: var(--selection-hover);
+}
+
+
+/* `sidebar/icons` — tokens propios, separados del texto. En `active`
+   (apretado o sección actual) el ícono usa `selection/active`. */
+.sidebar__item-icon {
+  color: var(--sidebar-icon-default);
+}
+
+.sidebar__item:active .sidebar__item-icon,
+.sidebar__item[aria-current='page'] .sidebar__item-icon {
+  color: var(--sidebar-icon-active);
+}
+
+.sidebar__item:disabled .sidebar__item-icon,
+.sidebar__item[aria-disabled='true'] .sidebar__item-icon {
+  color: var(--sidebar-icon-disabled);
+}
+
+/* Alias que cambian por modo, sobre el selector del componente: un
+   `var()` en una custom property se resuelve donde está declarada. Ver
+   Quick start/Quick Start.md §10. */
+
+.sidebar {
+  --sidebar-footer-typography: var(--typography-secondary);
+}
+
+/* `selection/active` cambia por modo, así que va sobre el selector
+   del componente — ver Quick start/Quick Start.md §10. */
+
+.sidebar {
+  --sidebar-item-color-active: var(--selection-active);
+  --sidebar-icon-active: var(--selection-active);
+}

@@ -1,0 +1,214 @@
+/* ===================================================================
+   AUREAL — Checkbox
+   Spec: componentes/checkbox-especificacion.md (Figma 909:912)
+
+   Esta es la especificación definitiva: reemplaza la versión parcial
+   (solo color teal) que traía dropdown-listbox-especificacion.md §6,
+   que cubría únicamente el uso embebido en menús.
+
+   Caja de 20px, radio 4px, gap de 16px con el label.
+   Dos colores: `teal` (default) y `error` (validación de formulario).
+   Los estados disabled y uncheck son idénticos entre ambos colores.
+   =================================================================== */
+
+/* ===================================================================
+   TOKENS — uno por modo, tal cual la tabla de variables del componente
+
+     Variable                    darkMode           lightMode
+     checkbox/typography/default primary            primary
+     checkbox/typography/disabled selection/disabled (los dos modos)
+     checkbox/typography/error   feedback/negative  color/red/600
+     checkbox/border/default·hover·active color/neutral/50  color/blue/900
+     checkbox/border/disabled    color/neutral/400  color/neutral/500
+     checkbox/border/error       color/red/500      color/red/600
+     checkbox/background/active  color/teal/600     color/teal/600
+     checkbox/background/disabled color/neutral/400 color/neutral/500
+     checkbox/background/error   color/red/400      color/red/400
+     checkbox/icon/active        color/neutral/50   color/blue/900
+     checkbox/icon/error         color/neutral/50   color/blue/900
+
+   El borde no cambia entre default, hover y active: los tres son el
+   mismo valor por modo. El fondo del check es teal/600 en los dos modos,
+   y el ícono de la tilde se invierte con el tema — por eso tiene token
+   propio y no hereda el color del texto.
+
+   ⚠️ Corregido: `typography/disabled` era neutral/100 directo; es
+   `selection/disabled`, que resuelve al mismo valor pero ahora sale del
+   alias. Y faltaban los tokens de ícono.
+   =================================================================== */
+
+:root,
+[data-theme='light'] {
+  --checkbox-border-default: var(--color-blue-900);
+  --checkbox-border-disabled: var(--color-neutral-500);
+  --checkbox-border-error: var(--color-red-600);
+  --checkbox-background-disabled: var(--color-neutral-500);
+  --checkbox-typography-error: var(--color-red-600);
+  --checkbox-icon-active: var(--color-blue-900);
+  --checkbox-icon-error: var(--color-blue-900);
+}
+
+[data-theme='dark'] {
+  --checkbox-border-default: var(--color-neutral-50);
+  --checkbox-border-disabled: var(--color-neutral-400);
+  --checkbox-border-error: var(--color-red-500);
+  --checkbox-background-disabled: var(--color-neutral-400);
+  --checkbox-icon-active: var(--color-neutral-50);
+  --checkbox-icon-error: var(--color-neutral-50);
+}
+
+:root {
+  /* Iguales en los dos modos. */
+  --checkbox-background-active: var(--color-teal-600);
+  --checkbox-background-error: var(--color-red-400);
+  --checkbox-typography-disabled: var(--selection-disabled);
+  --checkbox-typography-uncheck: var(--color-neutral-400);
+}
+
+.checkbox {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--spacing-16);
+  color: var(--checkbox-typography-default);
+  font-family: var(--typography-family-lato);
+  font-size: var(--typography-size-14);
+  line-height: var(--typography-line-height-1-5);
+  letter-spacing: var(--typography-letter-spacing-3);
+  cursor: pointer;
+}
+
+/* Spec §8.3: input nativo estilizado, para heredar teclado y lectores
+   de pantalla — el archivo de Figma solo define la apariencia. */
+.checkbox__input {
+  position: absolute;
+  opacity: 0;
+  width: 0;
+  height: 0;
+}
+
+/* Spec §8.1: en Figma la caja se llama "TrailingIcon" por un copy-paste;
+   no se propaga ese nombre al código. */
+.checkbox__box {
+  flex-shrink: 0;
+  display: grid;
+  place-items: center;
+  width: var(--icons-size-20);
+  height: var(--icons-size-20);
+  border: var(--border-weight-1) var(--border-style-solid) var(--checkbox-border-default);
+  border-radius: var(--radius-size-4);
+  background-color: transparent;
+  /* `checkbox/icon/active` — se invierte con el tema: blanco sobre el
+     teal oscuro, blue-900 sobre el teal claro. */
+  color: var(--checkbox-icon-active);
+  transition: background-color var(--motion-fast), border-color var(--motion-fast),
+    box-shadow var(--motion-fast);
+}
+
+.checkbox__box > svg {
+  opacity: 0;
+  transition: opacity var(--motion-fast);
+}
+
+/* Spec §5: glow level 2 en hover. */
+.checkbox:hover .checkbox__input:not(:disabled) + .checkbox__box {
+  box-shadow: var(--glow-level-2);
+}
+
+.checkbox__input:focus-visible + .checkbox__box {
+  outline: var(--focus-ring-width) var(--border-style-solid) var(--focus-ring-color);
+  outline-offset: var(--focus-ring-offset);
+}
+
+/* — Marcado (estado `active` del spec) — */
+.checkbox__input:checked + .checkbox__box {
+  background-color: var(--checkbox-background-active);
+}
+
+.checkbox__input:checked + .checkbox__box > svg {
+  opacity: 1;
+}
+
+/* — Indeterminado — el «seleccionar todas» de la tabla con selección
+     parcial. Mismo fondo que marcado: es un estado activo, y el guion
+     que lleva adentro es lo que lo distingue. */
+.checkbox__input:indeterminate + .checkbox__box {
+  background-color: var(--checkbox-background-active);
+}
+
+.checkbox__input:indeterminate + .checkbox__box > svg {
+  opacity: 1;
+}
+
+/* — Color error — Spec §4.2: para validación de formularios, no como
+     alternativa estética a teal (§8.4). */
+.checkbox--error .checkbox__box {
+  border-color: var(--checkbox-border-error);
+}
+
+/* `checkbox/typography/error` es el TEXTO; la tilde tiene su propio
+   `checkbox/icon/error`. Pintar el box entero de rojo dejaba la tilde
+   roja sobre el fondo red/400 del error: 1.36:1. */
+.checkbox--error .checkbox__label {
+  color: var(--checkbox-typography-error);
+}
+
+.checkbox--error .checkbox__input:checked + .checkbox__box > svg {
+  color: var(--checkbox-icon-error);
+}
+
+.checkbox--error .checkbox__input:checked + .checkbox__box {
+  background-color: var(--checkbox-background-error);
+}
+
+/* — Estados compartidos, independientes del color — Spec §4.3 — */
+
+/* disabled: marcado pero no interactivo. Sin borde, fondo neutro. */
+.checkbox__input:disabled:checked + .checkbox__box {
+  border-color: transparent;
+  background-color: var(--checkbox-background-disabled);
+  box-shadow: none;
+}
+
+/* uncheck: sin marcar y no interactivo. */
+.checkbox__input:disabled:not(:checked) + .checkbox__box {
+  border-color: var(--checkbox-border-disabled);
+  background-color: transparent;
+  box-shadow: none;
+}
+
+.checkbox:has(.checkbox__input:disabled) {
+  cursor: not-allowed;
+}
+
+.checkbox:has(.checkbox__input:disabled:checked) {
+  color: var(--checkbox-typography-disabled);
+}
+
+.checkbox:has(.checkbox__input:disabled:not(:checked)) {
+  color: var(--checkbox-typography-uncheck);
+}
+
+/* ⚠️ Estos alias se declaran acá, sobre el selector del componente, y no
+   en el bloque `:root` / `[data-theme]`.
+
+   Un `var()` dentro de una custom property se sustituye en el elemento
+   donde está DECLARADA, y el valor ya resuelto se hereda fijo hacia
+   abajo. Declarado en `:root`, `var(--typography-primary)` quedaba
+   congelado en el valor del tema de la página — y adentro de una isla
+   oscura (Panel, Combo Box, FAQs Panel…), que fija su propio juego de
+   tokens, el texto salía blue-900 sobre blue-800: ilegible.
+
+   Declarado sobre el componente, se resuelve con lo que el componente
+   hereda, que es lo correcto esté donde esté. */
+
+.checkbox {
+  --checkbox-typography-default: var(--typography-primary);
+}
+
+/* Alias que cambian por modo, sobre el selector del componente: un
+   `var()` en una custom property se resuelve donde está declarada. Ver
+   Quick start/Quick Start.md §10. */
+
+.checkbox {
+  --checkbox-typography-error: var(--feedback-negative);
+}

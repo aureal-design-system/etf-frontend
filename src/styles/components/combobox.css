@@ -1,0 +1,226 @@
+/* ===================================================================
+   AUREAL — Combo Box
+   Spec: componentes/combo-box-especificacion.md (Figma 12794:173)
+
+   Campo con lista desplegable de opciones tipo checkbox. Reutiliza
+   Checkbox y Chip ya documentados (§8.1).
+
+   Derivado del componente Input (nodo 9812:3134), que el spec §8.3
+   marca como no documentado en detalle: si se necesitan otras variantes
+   de Input (texto simple, error, carga, solo lectura) hay que pedir su
+   especificación aparte.
+   =================================================================== */
+
+/* Los tokens `input/*` se declaran en input.css, que es la base de la
+   que deriva este componente. Los de la X vienen de action-icon.css
+   (`actionIcon/accent/*`), porque la X es una instancia de Action Icon
+   20px y no un ícono suelto — ver docs/Combo Box.md §3. */
+
+.combobox {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  gap: var(--spacing-8);
+  /* §3: el ejemplo va de 231px cerrado a 337px abierto; el rango real
+     del spec es 144–832px. Se usa el rango con ancho fluido, en vez de
+     replicar la expansión de ancho, que §8.5 marca como opcional. */
+  min-width: 9rem; /* 144px */
+  max-width: 52rem; /* 832px */
+  width: 21rem;
+  font-family: var(--typography-family-lato);
+}
+
+.combobox__label {
+  font-weight: var(--typography-weight-regular);
+  font-size: var(--typography-size-14);
+  line-height: var(--typography-line-height-1-5);
+  letter-spacing: var(--typography-letter-spacing-3);
+  color: var(--input-typography-primary);
+}
+
+.combobox__field {
+  display: flex;
+  align-items: center;
+  gap: var(--spacing-16);
+  width: 100%;
+  height: var(--spacing-40);
+  padding: var(--spacing-4) var(--spacing-8);
+  border: var(--border-weight-1) var(--border-style-solid) var(--input-border-default);
+  border-radius: var(--radius-size-12);
+  background: none;
+  color: var(--input-typography-primary);
+  font-family: inherit;
+  font-size: var(--typography-size-14);
+  line-height: var(--typography-line-height-1-5);
+  letter-spacing: var(--typography-letter-spacing-3);
+  text-align: start;
+  cursor: pointer;
+  user-select: none;
+  transition: border-color var(--motion-fast);
+}
+
+.combobox__field:focus-visible {
+  outline: var(--focus-ring-width) var(--border-style-solid) var(--focus-ring-color);
+  outline-offset: var(--focus-ring-offset);
+}
+
+/* — RightIcons — nodo 14303:3472 de Figma. Con la X presente son tres
+   hijos con gap de 8px: close, divisor y chevron. Sin ella queda sólo el
+   chevron y el gap no llega a aplicarse, así que el resultado es idéntico
+   al del symbol canónico `State=selected`. */
+.combobox__right-icons {
+  flex-shrink: 0;
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: var(--spacing-8);
+}
+
+/* El divisor es una `Line` de 24px rotada 90°, con el trazo en
+   `input/border/default` (#FDFDFD) — verificado sobre el SVG exportado
+   del nodo 14303:3474. Acá es un borde de 1px en vez de un SVG: mismo
+   píxel, sin asset que versionar. */
+.combobox__divider {
+  flex-shrink: 0;
+  width: 0;
+  height: var(--spacing-24); /* 24px */
+  border-inline-start: var(--border-weight-1) var(--border-style-solid)
+    var(--input-border-default);
+}
+
+/* La X y el chevron son los dos `Action Icon 20px` de Figma, los dos en
+   teal: la X en `actionIcon/accent/default` (#00B6B8) y el chevron en
+   `accent/active` (#058C8E) cuando el panel está abierto. Los colores
+   los pone action-icon.css; acá sólo se evita que se compriman. */
+.combobox__clear {
+  flex-shrink: 0;
+}
+
+.combobox__chevron {
+  flex-shrink: 0;
+  display: grid;
+  place-items: center;
+  width: var(--icons-size-20);
+  height: var(--icons-size-20);
+  color: var(--action-icon-accent-default);
+}
+
+/* §5.3: con selección el campo pasa a space-between y el contenido lo
+   ocupa un Chip, que reemplaza al ícono izquierdo. */
+.combobox__field--selected {
+  justify-content: space-between;
+  gap: var(--spacing-8);
+}
+
+.combobox__value {
+  flex: 1;
+  min-width: 0;
+  /* Nunca se recorta: el texto envuelve y el contenedor crece. Antes
+     llevaba `text-overflow: ellipsis` y el contenido largo se leía con
+     "…" — ver Quick start/Quick Start.md §12.2. */
+  overflow-wrap: anywhere;
+}
+
+.combobox__value--placeholder {
+  color: var(--input-typography-secondary);
+}
+
+.combobox__icon {
+  flex-shrink: 0;
+  display: grid;
+  place-items: center;
+  width: var(--icons-size-20);
+  height: var(--icons-size-20);
+}
+
+/* El chevron abierto va en `accent/active`, que es el color que trae el
+   symbol `State=selected`/`active` de Figma. Cerrado queda en el
+   `accent/default` que ya aplica action-icon.css. */
+.combobox__chevron--open {
+  color: var(--action-icon-accent-active);
+}
+
+/* §5.4 — el estado deshabilitado se marca con `aria-disabled` y la clase
+   del contenedor, no con `:disabled`: el campo dejó de ser un <button>
+   para poder anidar la X sin romper el HTML. */
+.combobox--disabled .combobox__label,
+.combobox--disabled .combobox__field {
+  color: var(--input-typography-disabled);
+}
+
+.combobox--disabled .combobox__field {
+  border-color: var(--input-border-disabled);
+  cursor: not-allowed;
+}
+
+.combobox--disabled .combobox__chevron {
+  color: var(--action-icon-accent-disabled);
+}
+
+/* — Panel de opciones — §6 */
+.combobox__panel {
+  position: absolute;
+  top: calc(100% + var(--spacing-4));
+  left: 0;
+  z-index: 20;
+  width: 100%;
+  padding: var(--spacing-10) var(--spacing-8);
+  border-radius: var(--radius-size-12);
+  background-color: var(--listbox-background-default);
+  box-shadow: var(--glow-level-2);
+}
+
+.combobox__options {
+
+  display: flex;
+  flex-direction: column;
+  /* §6: 240px con 5 opciones de 48px visibles. */
+  max-height: 15rem;
+  /* ⚠️ Faltaba el `overflow`. Había `max-height` y la clase `.scrollbar`
+     en el JSX, pero esa clase sólo PINTA la barra: no crea el scroll. Con
+     más de 5 opciones la lista desbordaba el panel y las filas sobrantes
+     se dibujaban encima de la página. `scrollbar-gutter: stable` reserva
+     el riel para que el contenido no se corra cuando aparece. */
+  overflow-y: auto;
+  scrollbar-gutter: stable;
+}
+
+/* §6: las filas de este panel miden 48px, no los 36px del _IcoOptions
+   canónico — igual que el panel de Button tertiary.
+
+   No llevan radio: el resaltado de hover y de la fila marcada va a ancho
+   completo con las esquinas rectas, como las filas de List box
+   (`--radius-size-0` en listbox.css). El panel sí conserva sus 12px, y
+   su padding de 8px mantiene a las filas lejos de las esquinas. */
+.combobox__option {
+  display: flex;
+  align-items: center;
+  gap: var(--spacing-12);
+  height: var(--spacing-48);
+  padding-inline-start: var(--spacing-8);
+  padding-inline-end: var(--spacing-12);
+  border-radius: var(--radius-size-0);
+  color: var(--listbox-typography-default);
+  font-size: var(--typography-size-14);
+  transition: background-color var(--motion-fast);
+}
+
+.combobox__option:hover {
+  background-color: var(--listbox-background-hover);
+}
+
+/* §6 — fila `active`: la opción marcada usa `listbox/background/active`
+   y `listbox/typography/active` — blue-600 / blue-300 en oscuro
+   (12794:712), lightBlue/200 / blue-700 en claro (21723:1133). Faltaba:
+   la fila marcada quedaba igual que una sin marcar salvo por el tilde
+   del checkbox.
+
+   También con el puntero encima: `:hover` (0,2,0) le ganaba a la clase
+   sola (0,1,0) y la fila marcada pasaba al fondo de hover mientras el
+   mouse estaba sobre ella, como si se hubiera desmarcado. `_Options` no
+   tiene un estado "active + hover": la fila marcada sigue en active. */
+.combobox__option--active,
+.combobox__option--active:hover {
+  background-color: var(--listbox-background-active);
+  color: var(--listbox-typography-active);
+}

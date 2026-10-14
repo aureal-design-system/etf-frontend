@@ -1,0 +1,265 @@
+/* ===================================================================
+   AUREAL — Collapsible
+   Spec: componentes/collapsible-especificacion.md
+   Nodes: 13879:1149 · _collapsibleItem 13935:12648 · lista 13879:1167
+
+   Muestra u oculta contenido dentro de una misma superficie. Es
+   dependencia de Calendar Panel en su vista de lista.
+   =================================================================== */
+
+/* ===================================================================
+   TOKENS — uno por modo, tal cual la tabla de variables del componente
+
+     Variable                        darkMode          lightMode
+     collapsible/border              color/neutral/50  color/blue/900
+     collapsible/icon                secondary         color/neutral/700
+     collapsible/typography/primary  primary           primary
+     collapsible/typography/secondary secondary        color/neutral/700
+     collapsible/caret/<13 colores>  tag/background/<color> (los dos modos)
+
+   El caret de color reusa los 13 fondos de Tag sin valores propios: son
+   los mismos en los dos modos. En Figma dos se llaman distinto que acá —
+   `neutral` es `--tag-background-gray` y `dark-orange` es
+   `--tag-background-orange-dark`.
+
+   `collapsible/icon` es el ícono neutro del header, no el Action Icon de
+   expandir/colapsar: ése sigue siendo accent (verificado en vivo, nodo
+   13879:1150/1157) y toma su color de `actionIcon/accent/*`.
+   =================================================================== */
+
+:root,
+[data-theme='light'] {
+  --collapsible-border: var(--color-blue-900);
+  --collapsible-icon: var(--color-neutral-700);
+  --collapsible-typography-secondary: var(--color-neutral-700);
+  --collapsible-icon-accent: var(--action-icon-accent-default);
+}
+
+[data-theme='dark'] {
+  --collapsible-border: var(--color-neutral-50);
+  --collapsible-icon-accent: var(--action-icon-accent-default);
+}
+
+:root {
+  /* collapsible/caret/* — los 13 colores salen de Tag, iguales por modo. */
+  --collapsible-caret-light-blue: var(--tag-background-light-blue);
+  --collapsible-caret-green: var(--tag-background-green);
+  --collapsible-caret-yellow: var(--tag-background-yellow);
+  --collapsible-caret-red: var(--tag-background-red);
+  --collapsible-caret-purple: var(--tag-background-purple);
+  --collapsible-caret-orange: var(--tag-background-orange);
+  --collapsible-caret-neutral: var(--tag-background-gray);
+  --collapsible-caret-teal: var(--tag-background-teal);
+  --collapsible-caret-blue: var(--tag-background-blue);
+  --collapsible-caret-lime: var(--tag-background-lime);
+  --collapsible-caret-dark-orange: var(--tag-background-orange-dark);
+  --collapsible-caret-brown: var(--tag-background-brown);
+  --collapsible-caret-pink: var(--tag-background-pink);
+}
+
+.collapsible {
+  display: flex;
+  flex-direction: column;
+  /* Corregido: 8px confirmado en vivo entre header y panel (nodo
+     13879:1157, "Component 16" termina en y=65, "Button" empieza en
+     y=73) — no 4px como estaba. */
+  gap: var(--spacing-8);
+  width: 21.5625rem; /* 345px */
+  min-width: 9.375rem; /* 150px */
+  max-width: 21.5625rem;
+}
+
+.collapsible__header {
+  display: flex;
+  align-items: center;
+  gap: var(--spacing-8);
+  width: 100%;
+  /* Verificado en vivo: el header no tiene padding-inline-start ni
+     padding-block propios (el caret y el padding-block:4px del item
+     interno resuelven ese espacio); solo pr-8. */
+  min-height: 2.5rem; /* 40px, confirmado en vivo (min-h del nodo State=collapsed) */
+  padding-inline-end: var(--spacing-8);
+  border: var(--border-weight-1) var(--border-style-solid) var(--collapsible-border);
+  border-radius: var(--radius-size-8);
+  overflow: hidden;
+  background: none;
+  color: var(--collapsible-typography-primary);
+  text-align: start;
+  cursor: pointer;
+}
+
+.collapsible__header:focus-visible {
+  outline: var(--focus-ring-width) var(--border-style-solid) var(--focus-ring-color);
+  outline-offset: var(--focus-ring-offset);
+}
+
+/* Spec §1 y §6: el "caret" decorativo de 6px está hardcodeado en #d9d9d9
+   en el archivo fuente, que no es un color de la paleta AUREAL — el spec
+   lo marca como probable descuido (es el gris por defecto de Figma). Se
+   usa neutral-300, el paso más cercano de la paleta, hasta que diseño
+   confirme el token.
+   Corregido: en vivo el caret ocupa el 100% del alto del header (h-full
+   sobre un hermano flex con self-stretch), sin inset de 4px arriba/abajo
+   — no estaba absolutamente posicionado con inset-block en Figma. */
+.collapsible__caret {
+  flex-shrink: 0;
+  align-self: stretch;
+  width: 0.375rem; /* 6px */
+  border-start-start-radius: var(--radius-size-8);
+  border-end-start-radius: var(--radius-size-8);
+  /* `collapsible/caret/*` — 13 colores, los mismos fondos que Tag. Sin
+     la prop `caret` queda el neutro, que es el que usaba antes. */
+  background-color: var(--collapsible-caret-color, var(--collapsible-caret-neutral));
+}
+
+.collapsible--caret-light-blue  { --collapsible-caret-color: var(--collapsible-caret-light-blue); }
+.collapsible--caret-green       { --collapsible-caret-color: var(--collapsible-caret-green); }
+.collapsible--caret-yellow      { --collapsible-caret-color: var(--collapsible-caret-yellow); }
+.collapsible--caret-red         { --collapsible-caret-color: var(--collapsible-caret-red); }
+.collapsible--caret-purple      { --collapsible-caret-color: var(--collapsible-caret-purple); }
+.collapsible--caret-orange      { --collapsible-caret-color: var(--collapsible-caret-orange); }
+.collapsible--caret-neutral     { --collapsible-caret-color: var(--collapsible-caret-neutral); }
+.collapsible--caret-teal        { --collapsible-caret-color: var(--collapsible-caret-teal); }
+.collapsible--caret-blue        { --collapsible-caret-color: var(--collapsible-caret-blue); }
+.collapsible--caret-lime        { --collapsible-caret-color: var(--collapsible-caret-lime); }
+.collapsible--caret-dark-orange { --collapsible-caret-color: var(--collapsible-caret-dark-orange); }
+.collapsible--caret-brown       { --collapsible-caret-color: var(--collapsible-caret-brown); }
+.collapsible--caret-pink        { --collapsible-caret-color: var(--collapsible-caret-pink); }
+
+.collapsible__item {
+  display: flex;
+  flex-direction: column;
+  gap: var(--spacing-2);
+  padding-block: var(--spacing-4);
+  /* Corregido: flex-grow para ocupar el espacio restante del header (como
+     el nodo real, flex-[1_0_0]) — sin esto el ellipsis del título nunca
+     se activa porque el bloque se ajusta a su propio contenido. */
+  flex: 1 0 0%;
+  min-width: 0;
+}
+
+/* Type primary: título a la izquierda, ícono de acción a la derecha. */
+.collapsible__title {
+  font-family: var(--typography-family-lato);
+  font-weight: var(--typography-weight-semibold);
+  font-size: var(--typography-size-14);
+  line-height: var(--typography-line-height-1-5);
+  letter-spacing: var(--typography-letter-spacing-3);
+  color: var(--collapsible-typography-primary);
+  /* Nunca se recorta: el texto envuelve y el contenedor crece. Antes
+     llevaba `text-overflow: ellipsis` y el contenido largo se leía con
+     "…" — ver Quick start/Quick Start.md §12.2. */
+  overflow-wrap: anywhere;
+}
+
+.collapsible__description {
+  display: flex;
+  flex-direction: column;
+  gap: var(--spacing-2);
+}
+
+.collapsible__line {
+  display: flex;
+  align-items: center;
+  gap: var(--spacing-8);
+  font-family: var(--typography-family-lato);
+  font-weight: var(--typography-weight-regular);
+  font-size: var(--typography-size-12);
+  line-height: var(--typography-line-height-1-5);
+  letter-spacing: var(--typography-letter-spacing-2);
+  color: var(--collapsible-typography-secondary);
+}
+
+/* `collapsible/icon` — el ícono neutro de las filas del header, distinto
+   del Action Icon de expandir/colapsar, que es accent. El token estaba
+   declarado y ninguna regla lo consumía. */
+.collapsible__line-icon {
+  color: var(--collapsible-icon);
+  flex-shrink: 0;
+  display: grid;
+  place-items: center;
+  width: var(--icons-size-16);
+  height: var(--icons-size-16);
+}
+
+.collapsible__action {
+  flex-shrink: 0;
+  display: grid;
+  place-items: center;
+  width: var(--icons-size-20);
+  height: var(--icons-size-20);
+  /* Corregido: Action Icon type="accent" en vivo (nodo 13879:1150/1157) —
+     heredaba el blanco del texto del header en vez del teal de acento. */
+  color: var(--collapsible-icon-accent);
+}
+
+/* Panel de contenido: mismo borde y radio que el header. Corregido en
+   vivo (nodo "Button" 13879:1165, dentro de State=expanded): padding
+   asimétrico pl-16/pr-8/py-0, no "spacing-4 spacing-8" simétrico. */
+.collapsible__panel {
+  padding-inline-start: var(--spacing-16);
+  padding-inline-end: var(--spacing-8);
+  border: var(--border-weight-1) var(--border-style-solid) var(--collapsible-border);
+  border-radius: var(--radius-size-8);
+}
+
+.collapsible__list {
+  display: flex;
+  flex-direction: column;
+}
+
+/* Type secondary: corregido en vivo — el nodo real (_collapsibleItem
+   dentro de _collapsibleItemList) alinea el contenido a la izquierda,
+   igual que el header (items-start), no centrado. La justificación
+   previa ("no compite con un ícono") no se sostuvo contra el layout
+   real del componente. */
+.collapsible__item--secondary .collapsible__title {
+  font-weight: var(--typography-weight-regular);
+}
+
+.collapsible__title-row {
+  display: flex;
+  align-items: center;
+  gap: var(--spacing-8);
+  width: 100%;
+}
+
+.collapsible__title-row .collapsible__title {
+  min-width: 0;
+}
+
+.collapsible__title-count {
+  flex-shrink: 0;
+  font-family: var(--typography-family-lato);
+  font-weight: var(--typography-weight-regular);
+  font-size: var(--typography-size-14);
+  line-height: var(--typography-line-height-1-5);
+  letter-spacing: var(--typography-letter-spacing-3);
+  color: var(--collapsible-typography-primary);
+}
+
+/* ⚠️ Estos alias se declaran acá, sobre el selector del componente, y no
+   en el bloque `:root` / `[data-theme]`.
+
+   Un `var()` dentro de una custom property se sustituye en el elemento
+   donde está DECLARADA, y el valor ya resuelto se hereda fijo hacia
+   abajo. Declarado en `:root`, `var(--typography-primary)` quedaba
+   congelado en el valor del tema de la página — y adentro de una isla
+   oscura (Panel, Combo Box, FAQs Panel…), que fija su propio juego de
+   tokens, el texto salía blue-900 sobre blue-800: ilegible.
+
+   Declarado sobre el componente, se resuelve con lo que el componente
+   hereda, que es lo correcto esté donde esté. */
+
+.collapsible {
+  --collapsible-typography-primary: var(--typography-primary);
+}
+
+/* Alias que cambian por modo, sobre el selector del componente: un
+   `var()` en una custom property se resuelve donde está declarada. Ver
+   Quick start/Quick Start.md §10. */
+
+.collapsible {
+  --collapsible-icon: var(--typography-secondary);
+  --collapsible-typography-secondary: var(--typography-secondary);
+}

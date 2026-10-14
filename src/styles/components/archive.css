@@ -1,0 +1,85 @@
+/* ===================================================================
+   AUREAL — Archive
+   Spec: componentes/archive-especificacion.md (Figma 6571:21160)
+
+   Fila de archivo adjunto: ícono de tipo, nombre y menú de acciones.
+   Reutiliza Dropdown Icon y el sistema Listbox (§6.1).
+
+   El spec sugiere que es el "chip de archivo ya subido" dentro de Drag
+   and Drop, pero no está anidado ahí en el archivo fuente — §6.2 pide
+   confirmar con diseño si se usa en otros contextos.
+   =================================================================== */
+
+:root,
+[data-theme='light'] {
+  /* En claro: el nombre en blue-900 y el ícono en neutral-500. Antes era el valor del modo oscuro fijo en `:root`: en claro el fondo cambiaba y el texto no
+     (nombre blanco sobre fondo claro, 1,11:1, e ícono #e3e3e3 que no
+     se veía). */
+  --archive-icon: var(--color-neutral-500);
+  --archive-typography: var(--color-blue-900);
+}
+
+[data-theme='dark'] {
+  /* §3: el ícono de tipo de archivo no tiene token semántico en el
+     archivo fuente (color fijo #e3e3e3 sin variable). Corresponde a
+     neutral-100; se declara como token de componente y queda pendiente
+     de confirmar si el color fijo es intencional. */
+  --archive-icon: var(--color-neutral-100);
+  --archive-typography: var(--color-neutral-50);
+}
+
+.archive {
+  display: flex;
+  align-items: center;
+  gap: var(--spacing-16);
+  min-width: 0;
+  font-family: var(--typography-family-lato);
+  color: var(--archive-typography);
+}
+
+.archive__info {
+  display: flex;
+  align-items: center;
+  gap: var(--spacing-4);
+  min-width: 0;
+}
+
+.archive__icon {
+  flex-shrink: 0;
+  display: grid;
+  place-items: center;
+  width: var(--icons-size-16);
+  height: var(--icons-size-16);
+  color: var(--archive-icon);
+}
+
+.archive__name {
+  min-width: 0;
+  font-size: var(--typography-size-14);
+  line-height: var(--typography-line-height-1-5);
+  letter-spacing: var(--typography-letter-spacing-3);
+  /* §6.4: el kit no define truncado; se agrega siguiendo el patrón del
+     resto del sistema, como recomienda la nota. */
+  /* Nunca se recorta: el texto envuelve y el contenedor crece. Antes
+     llevaba `text-overflow: ellipsis` y el contenido largo se leía con
+     "…" — ver Quick start/Quick Start.md §12.2. */
+  overflow-wrap: anywhere;
+}
+
+/* §3: el more_vert de Archive usa el namespace button/iconButton/accent,
+   distinto del button/linkbutton/accent de Action Icon, aunque el patrón
+   de color es el mismo (teal default → teal-600 active). §3 pide no
+   reconciliarlos automáticamente, así que se declara aparte. */
+/* Verificado en vivo (nodo 6571:21158/21159): la instancia de Dropdown
+   Icon dentro de Archive mide 20x20px, no los 24x24px por defecto del
+   componente (que no expone una prop de tamaño). Se sobreescribe acá. */
+.archive .dropdown-icon__trigger {
+  width: var(--icons-size-20);
+  height: var(--icons-size-20);
+  color: var(--color-teal-500);
+}
+
+.archive .dropdown-icon__trigger:hover,
+.archive .dropdown-icon__trigger[aria-expanded='true'] {
+  color: var(--color-teal-600);
+}

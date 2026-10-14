@@ -1,0 +1,154 @@
+/* ===================================================================
+   AUREAL — Carrusel
+   Spec: componentes/carrusel-especificacion.md (Figma 13492:3095)
+
+   Track horizontal de Cards S (ancho 185px, alto 192px dentro del
+   carrusel) que avanza por páginas de 5, con flechas y paginación.
+   Reutiliza Cards sin crear una variante duplicada (§6.1).
+   =================================================================== */
+
+:root {
+  /* Spec §2: dentro del carrusel la Card S se reduce a 185×192px. */
+  --carrusel-card-width: 11.5625rem; /* 185px */
+  --carrusel-card-height: 12rem; /* 192px */
+  --carrusel-gap: var(--spacing-16);
+  /* 185 + 16 = 201px de centro a centro */
+  --carrusel-step: 12.5625rem;
+}
+
+.carrusel {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: var(--spacing-16);
+  width: 100%;
+  max-width: 100%;
+}
+
+.carrusel__row {
+  display: flex;
+  align-items: center;
+  gap: var(--spacing-16);
+  width: 100%;
+  min-width: 0;
+}
+
+/* Corrección: el botón "Expandir" solo se muestra cuando el track no
+   entra completo en el ancho disponible (más páginas de las visibles a
+   la vez) — abre el mismo track dentro de un Modal XL, con más espacio
+   horizontal para mostrarlo sin recortar tantas cards. */
+.carrusel__expand {
+  align-self: flex-end;
+}
+
+.carrusel__modal-body {
+  overflow-x: auto;
+}
+
+.carrusel__arrow {
+  flex-shrink: 0;
+  display: grid;
+  place-items: center;
+  width: var(--icons-size-24);
+  height: var(--icons-size-24);
+  padding: 0;
+  border: none;
+  background: none;
+  /* Spec §3: sin token explícito; se usa neutral-50 por consistencia con
+     los otros íconos de acción del kit, pendiente de confirmar. */
+  color: var(--color-neutral-50);
+  cursor: pointer;
+  transition: color var(--motion-fast), opacity var(--motion-fast);
+}
+
+.carrusel__arrow:hover:not(:disabled) {
+  color: var(--color-teal-300);
+}
+
+.carrusel__arrow:disabled {
+  opacity: 0.35;
+  cursor: not-allowed;
+}
+
+.carrusel__arrow:focus-visible {
+  outline: var(--focus-ring-width) var(--border-style-solid) var(--focus-ring-color);
+  outline-offset: var(--focus-ring-offset);
+}
+
+.carrusel__viewport {
+  flex: 1 0 0;
+  min-width: 0;
+  overflow: hidden;
+  height: var(--carrusel-card-height);
+}
+
+.carrusel__track {
+  display: flex;
+  gap: var(--carrusel-gap);
+  transition: translate var(--motion-base);
+}
+
+/* Spec §2 y §6.1: se sobreescribe solo el tamaño de la Card, no se crea
+   una variante de Card nueva. */
+.carrusel__item {
+  flex: 0 0 var(--carrusel-card-width);
+  width: var(--carrusel-card-width);
+  height: var(--carrusel-card-height);
+}
+
+.carrusel__item .card--s {
+  width: 100%;
+  height: 100%;
+}
+
+/* — Paginación — Spec §4 */
+.carrusel__pagination {
+  display: flex;
+  align-items: center;
+  gap: var(--spacing-8);
+}
+
+.carrusel__dot {
+  display: grid;
+  place-items: center;
+  width: var(--icons-size-24);
+  height: var(--icons-size-24);
+  padding: 0;
+  border: none;
+  background: none;
+  color: var(--color-neutral-50);
+  cursor: pointer;
+  transition: color var(--motion-fast);
+}
+
+.carrusel__dot[aria-current='true'] {
+  color: var(--color-teal-500);
+}
+
+.carrusel__dot:focus-visible {
+  outline: var(--focus-ring-width) var(--border-style-solid) var(--focus-ring-color);
+  outline-offset: 0;
+}
+
+/* Spec §5: la animación de auto-scroll del archivo fuente (2s, loop) es
+   un ejemplo de preview de Figma, no la especificación funcional. Queda
+   declarada acá como referencia, sin aplicarse por defecto: se activa con
+   la clase .carrusel__track--autoscroll y respeta prefers-reduced-motion. */
+@keyframes carrusel-autoscroll {
+  0% { translate: 0 0; }
+  15% { translate: 0 0; animation-timing-function: ease-in-out; }
+  35% { translate: calc(var(--carrusel-step) * -5) 0; }
+  65% { translate: calc(var(--carrusel-step) * -5) 0; animation-timing-function: ease-in-out; }
+  85% { translate: calc(var(--carrusel-step) * -10) 0; }
+  100% { translate: calc(var(--carrusel-step) * -10) 0; }
+}
+
+.carrusel__track--autoscroll {
+  animation: carrusel-autoscroll 2s linear infinite;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .carrusel__track--autoscroll {
+    animation: none;
+  }
+}

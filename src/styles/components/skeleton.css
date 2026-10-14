@@ -1,0 +1,95 @@
+/* ===================================================================
+   AUREAL — Skeleton
+   Spec: Figma 10647:504
+
+   El bloque gris que ocupa el lugar de un dato mientras llega. No es un
+   adorno: reserva exactamente el espacio que va a ocupar el contenido,
+   así la pantalla no salta cuando responde el endpoint.
+
+   TOKENS — uno por modo, tal cual la tabla de variables
+
+     Variable                     darkMode         lightMode
+     skeleton/background/primary  color/blue/700   color/neutral/100
+     skeleton/background/secondary color/blue/600  color/neutral/200
+
+   Son dos y no uno porque el componente se anima: el brillo que recorre
+   la pieza es `secondary` pasando por encima de `primary`.
+   =================================================================== */
+
+:root,
+[data-theme='light'] {
+  --skeleton-background-primary: var(--color-neutral-100);
+  --skeleton-background-secondary: var(--color-neutral-200);
+}
+
+[data-theme='dark'] {
+  --skeleton-background-primary: var(--color-blue-700);
+  --skeleton-background-secondary: var(--color-blue-600);
+}
+
+:root {
+  --skeleton-duracion: 1.4s;
+}
+
+.skeleton {
+  display: block;
+  flex-shrink: 0;
+  border-radius: var(--radius-size-4);
+  background-color: var(--skeleton-background-primary);
+  /* El brillo es una banda de `secondary` que cruza la pieza. Va como
+     background-image y no como pseudo-elemento para que el Skeleton
+     pueda ser cualquier etiqueta sin pelear con su contenido. */
+  background-image: linear-gradient(
+    90deg,
+    transparent 0%,
+    var(--skeleton-background-secondary) 50%,
+    transparent 100%
+  );
+  background-size: 200% 100%;
+  background-repeat: no-repeat;
+  animation: skeleton-brillo var(--skeleton-duracion) ease-in-out infinite;
+}
+
+@keyframes skeleton-brillo {
+  from { background-position: -100% 0; }
+  to { background-position: 200% 0; }
+}
+
+/* Quien pidió menos movimiento ve el bloque quieto, no un parpadeo. */
+@media (prefers-reduced-motion: reduce) {
+  .skeleton {
+    animation: none;
+    background-image: none;
+  }
+}
+
+/* — Formas — */
+
+/* Una línea de texto: toma el alto de la línea en la que está, para que
+   reserve el mismo espacio que la tipografía que reemplaza. */
+.skeleton--text {
+  height: 1em;
+  border-radius: var(--radius-size-4);
+}
+
+/* La última línea de un párrafo nunca llega al margen. */
+.skeleton--text:last-child:not(:only-child) {
+  width: 60%;
+}
+
+.skeleton--block {
+  border-radius: var(--radius-size-8);
+}
+
+.skeleton--circle {
+  border-radius: var(--radius-size-9999);
+  aspect-ratio: 1;
+}
+
+/* — Grupo de líneas — */
+.skeleton-lines {
+  display: flex;
+  flex-direction: column;
+  gap: var(--spacing-8);
+  width: 100%;
+}

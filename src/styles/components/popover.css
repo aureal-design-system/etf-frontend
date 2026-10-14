@@ -1,0 +1,87 @@
+/* ===================================================================
+   AUREAL — Popover
+   El panel flotante de los desplegables que no pueden colgar de su
+   disparador (ver Popover.jsx: el overflow de la grilla los recortaba).
+
+   La caja es la de los desplegables del kit: el fondo
+   `listbox/background/default` (blue-700) y el radio de 12px del
+   `List box`, para que un menú que se abre desde la tabla sea el mismo
+   objeto que el panel de un Input o de un Dropdown Icon.
+
+   El glow se resuelve con el tema del DISPARADOR (el root lleva su
+   `data-theme`): sobre una página clara el halo es la sombra blue-900,
+   sobre una oscura el blanco. El contenido va con `data-theme="dark"`
+   porque se apoya sobre el azul en los dos modos.
+   =================================================================== */
+
+.popover {
+  position: fixed;
+  z-index: 50; /* sobre el backdrop (40) y el modal (41); bajo el tooltip (60) */
+  display: flex;
+  flex-direction: column;
+  min-width: 12.5rem; /* 200px */
+  max-width: min(22.5rem, calc(100vw - 2rem)); /* 360px */
+  max-height: min(30rem, calc(100vh - 2rem));
+  border-radius: var(--radius-size-12);
+  background-color: var(--listbox-background-default);
+  box-shadow: var(--glow-level-1);
+  outline: none;
+  animation: popover-entrar var(--motion-fast);
+}
+
+.popover__contenido {
+  display: flex;
+  flex-direction: column;
+  gap: var(--spacing-8);
+  min-height: 0;
+  padding: var(--spacing-8);
+  color: var(--listbox-typography-default);
+  font-family: var(--typography-family-lato);
+  font-size: var(--typography-size-14);
+  line-height: var(--typography-line-height-1-5);
+  letter-spacing: var(--typography-letter-spacing-3);
+}
+
+@keyframes popover-entrar {
+  from {
+    opacity: 0;
+    transform: translateY(-0.25rem);
+  }
+}
+
+.popover--arriba {
+  animation-name: popover-entrar-arriba;
+}
+
+@keyframes popover-entrar-arriba {
+  from {
+    opacity: 0;
+    transform: translateY(0.25rem);
+  }
+}
+
+/* Título del panel, cuando lo lleva. */
+.popover__titulo {
+  margin: 0;
+  padding: var(--spacing-4) var(--spacing-8) 0;
+  font-weight: var(--typography-weight-semibold);
+  font-size: var(--typography-size-14);
+  color: var(--listbox-typography-default);
+}
+
+/* Lista con scroll propio: el panel nunca pasa de 480px de alto. */
+.popover__lista {
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+  overflow-y: auto;
+}
+
+/* Pie con las acciones del panel (Limpiar · Aplicar). */
+.popover__pie {
+  display: flex;
+  justify-content: flex-end;
+  gap: var(--spacing-8);
+  padding: var(--spacing-8) var(--spacing-8) var(--spacing-4);
+  border-block-start: var(--border-weight-1) var(--border-style-solid) var(--color-blue-600);
+}

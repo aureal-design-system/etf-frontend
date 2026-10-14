@@ -1,0 +1,550 @@
+/* ===================================================================
+   AUREAL — Dropdown / Listbox
+   Spec: docs/List box.md (Figma, nodo contenedor `List box` 5666:19295,
+   nodo de fila `_Options` 1305:18283, fileKey ERctFM7NerRqafhMAGTNiu)
+
+   El menú desplegable reutilizable que aparece embebido en Button
+   tertiary, Circular Button, Dropdown Icon, Cards, Combo Box, Dropdown,
+   Navigation bar y Profile Menu.
+
+   RESUELTO EN VIVO (docs/List box.md §2): el alto de fila de 36px no
+   existe en Figma. `get_metadata` sobre `_Options` (1305:18283) devuelve
+   25 símbolos — los 6 `Type` × sus estados — y los 25 miden 280×48px sin
+   excepción, sin un solo símbolo de 36px entre ellos. La ambigüedad que
+   dejaba la auditoría anterior ("el component set canónico solo expone
+   filas de 48px") queda cerrada: 48px es el único alto de fila que
+   define este archivo de Figma, para los 6 types. Se elimina la fila de
+   36px que usaba `--compact`.
+
+   También se resolvió el gap entre opciones dentro del contenedor `List
+   box`: `get_metadata` sobre la instancia `Total options=2` (5666:19293)
+   muestra sus dos `_Options` en y=0 y y=48 — pegadas, sin separación.
+   Los 5 símbolos del contenedor (`Total options=1..5`) miden exactamente
+   48, 96, 144, 192 y 240px, confirmando lo mismo por matemática: gap 0px,
+   no 4px como documentaba `dropdown-listbox-especificacion.md`.
+
+   Persiste sin resolver, y no es parte de este hallazgo, el ancho del
+   panel: `--compact` (90–250px, éste spec) contra `--wide` (226px fijos,
+   boton-especificacion.md §5) — ver docs/List box.md §2 y §9.
+   =================================================================== */
+
+/* ===================================================================
+   TOKENS — uno por modo, tal cual la tabla de variables del componente
+   (leída en vivo de la colección de variables del archivo)
+
+     Variable                     darkMode           lightMode
+     listbox/background/default   color/blue/700     color/neutral/50
+     listbox/background/hover     color/blue/600     color/lightBlue/50
+     listbox/background/active    color/blue/600     color/lightBlue/200
+     listbox/background/disabled  color/blue/700     color/neutral/150
+     listbox/typography/default   selection/default  (los dos modos)
+     listbox/typography/hover     selection/hover    (los dos modos)
+     listbox/typography/active    selection/active   (los dos modos)
+     listbox/typography/disabled  color/neutral/400  color/neutral/500
+     listbox/icon/default·hover   color/neutral/50   color/blue/900
+     listbox/icon/active          color/blue/300     color/blue/700
+     listbox/icon/disabled        color/neutral/400  color/neutral/500
+
+   ⚠️ Corregido: el Listbox estaba declarado sólo con la columna oscura y
+   figuraba en la lista de "islas oscuras" de style.css. Tiene variante
+   clara real —el Combo Box en modo claro (21723:1133) lo dibuja con
+   fondo neutral-50, texto blue-900 y la fila marcada en lightBlue/200—,
+   así que sale de esa lista y sigue el tema.
+
+   La tipografía apunta a `selection/*`, que resuelve a blue-900 /
+   blue-700 en claro y neutral-50 / blue-300 en oscuro (style.css). Se
+   escribe el color del modo en vez del alias porque estos tokens los
+   consumen muchas hojas fuera de `.listbox` (header, navigation-bar,
+   popover, table…): declarados en `:root` con `var(--selection-*)` se
+   congelarían en el valor del tema de la página igual, y así queda a
+   la vista qué color sale en cada modo. Mismo criterio que checkbox.css.
+   =================================================================== */
+
+:root,
+[data-theme='light'] {
+  --listbox-background-default: var(--color-neutral-50);
+  --listbox-background-hover: var(--color-lightblue-50);
+  --listbox-background-active: var(--color-lightblue-200);
+  --listbox-background-disabled: var(--color-neutral-150);
+  --listbox-typography-default: var(--color-blue-900);
+  --listbox-typography-hover: var(--color-blue-900);
+  --listbox-typography-active: var(--color-blue-700);
+  --listbox-typography-disabled: var(--color-neutral-500);
+  --listbox-icon-default: var(--color-blue-900);
+  --listbox-icon-hover: var(--color-blue-900);
+  --listbox-icon-active: var(--color-blue-700);
+  --listbox-icon-disabled: var(--color-neutral-500);
+  --header-dropdown-typography: var(--color-blue-900);
+
+  /* Timestamp de `notification`, ver nota en el bloque oscuro. En claro
+     neutral-500 da 3,89:1 sobre neutral-50 y 2,86:1 sobre lightBlue/200;
+     neutral-600 tampoco alcanza sobre la fila activa (4,10:1). neutral-700
+     da 8,33 / 7,08 / 6,12:1 sobre default, hover y active. */
+  --listbox-notification-time-typography: var(--color-neutral-700);
+}
+
+[data-theme='dark'] {
+  --listbox-background-default: var(--color-blue-700);
+  --listbox-background-hover: var(--color-blue-600);
+  --listbox-background-active: var(--color-blue-600);
+  --listbox-background-disabled: var(--color-blue-700);
+  --listbox-typography-default: var(--color-neutral-50);
+  --listbox-typography-hover: var(--color-neutral-50);
+  --listbox-typography-active: var(--color-blue-300);
+  --listbox-typography-disabled: var(--color-neutral-400);
+  --listbox-icon-default: var(--color-neutral-50);
+  --listbox-icon-hover: var(--color-neutral-50);
+  --listbox-icon-active: var(--color-blue-300);
+  --listbox-icon-disabled: var(--color-neutral-400);
+  --header-dropdown-typography: var(--color-neutral-50);
+
+  /* Corregido por accesibilidad (docs/List box.md §7): el timestamp de
+     `notification` usa en Figma `icon/static/disabled` = neutral-500
+     (#7b808c), que da 3,40:1 sobre el fondo default (blue-700) y 2,58:1
+     sobre hover/active (blue-600) — falla WCAG AA en los dos casos.
+     neutral-400 sigue sin alcanzar contra el fondo hover (3,57:1). Se
+     usa neutral-300, que da 4,80:1 sobre blue-600 y 6,32:1 sobre
+     blue-700. */
+  --listbox-notification-time-typography: var(--color-neutral-300);
+}
+
+/* Los tokens `input/*` que usa el buscador del header se declaran en
+   input.css, que es el componente base. */
+
+.listbox-anchor {
+  position: relative;
+  display: inline-flex;
+}
+
+.listbox {
+
+  position: absolute;
+  right: 0;
+  z-index: 20;
+  display: flex;
+  flex-direction: column;
+  gap: var(--spacing-4);
+  border-radius: var(--radius-size-12);
+  background-color: var(--listbox-background-default);
+}
+
+/* Cuando no cuelga de un disparador (uso embebido, ej. en docs). */
+.listbox--static {
+  position: static;
+}
+
+/* — Panel canónico — este spec §2: 90–250px, glow 1, opciones de 36px. */
+.listbox--compact {
+  min-width: 5.625rem; /* 90px */
+  max-width: 15.625rem; /* 250px */
+  padding: var(--spacing-8);
+  box-shadow: var(--glow-level-1);
+}
+
+/* — Panel de Button tertiary — boton §5, en conflicto con lo de arriba. */
+.listbox--wide {
+  width: 14.125rem; /* 226px */
+  padding: var(--spacing-10) var(--spacing-8);
+  box-shadow: var(--glow-level-2);
+}
+
+/* — Variante +5 — §2: ancho fijo, gap 2px, scroll y padding derecho
+     reducido para dejar lugar al scrollbar. */
+.listbox--scroll {
+  width: 9.75rem; /* 156px */
+  gap: var(--spacing-2);
+  padding-inline-end: var(--spacing-4);
+}
+
+/* — Variante embebida —
+   El Listbox se diseñó como panel flotante: trae glow, radio de 12px,
+   padding y un ancho propio (90–250px en `compact`). Eso es correcto
+   cuando cuelga de un botón, pero no cuando vive DENTRO de otro
+   contenedor que ya aporta su propia caja.
+
+   En `NotificationModal`, Figma dibuja el `List box` (15914:1876) como
+   una lista pelada de 346×240 sin sombra: `get_variable_defs` sobre ese
+   nodo devuelve `listbox/background/default` y ningún token de glow —
+   el `Glow/Level 1` pertenece al modal, no a la lista. Con la variante
+   flotante se veía una caja con halo y esquinas redondeadas dentro del
+   modal, y las filas no llegaban a los bordes del contenedor.
+
+   `embedded` apaga esos cuatro atributos de panel y deja que la lista
+   se adapte a la caja que la contiene. */
+.listbox--embedded {
+  position: static;
+  width: 100%;
+  min-width: 0;
+  max-width: none;
+  padding: 0;
+  border-radius: var(--radius-size-0);
+  box-shadow: none;
+  background-color: transparent;
+  /* Las filas van pegadas: en el List box del modal (15914:1876) los
+     `_Options` se apilan en y=0, 48, 96, 144, 192 — 48px exactos, sin
+     separación. El gap de 4px del panel flotante las despegaría. */
+  gap: 0;
+}
+
+.listbox--embedded .listbox__options {
+  gap: 0;
+}
+
+.listbox__options {
+  display: flex;
+  flex-direction: column;
+  gap: inherit;
+  min-width: 0;
+}
+
+.listbox--scroll .listbox__options {
+  gap: var(--spacing-2);
+  /* 5 filas de 48px (único alto real, ver nota de arriba) + 4 gaps de
+     2px visibles = 248px; el resto queda fuera de vista con scroll.
+     La variante +5 en sí (más de 5 opciones con scrollbar) no tiene un
+     symbol propio en el component set auditado — sigue sin confirmar
+     por separado, ver docs/List box.md §2 y §6. */
+  max-height: 15.5rem; /* 248px = 5×48px + 4×2px */
+  /* ⚠️ Faltaba el `overflow`. Había `max-height` y la clase `.scrollbar`
+     en el JSX, pero esa clase sólo PINTA la barra: no crea el scroll. Con
+     más de 5 opciones la lista desbordaba el panel y las filas sobrantes
+     se dibujaban encima de la página. `scrollbar-gutter: stable` reserva
+     el riel para que el contenido no se corra cuando aparece. */
+  overflow-y: auto;
+  scrollbar-gutter: stable;
+}
+
+/* — Header opcional — §2 */
+.listbox__header {
+  display: flex;
+  flex-direction: column;
+  gap: var(--spacing-8);
+  padding-block-end: var(--spacing-4);
+}
+
+.listbox__header-title {
+  font-family: var(--typography-family-lato);
+  font-weight: var(--typography-weight-semibold);
+  font-size: var(--typography-size-14);
+  line-height: var(--typography-line-height-1-5);
+  letter-spacing: var(--typography-letter-spacing-3);
+  color: var(--header-dropdown-typography);
+}
+
+/* — Buscador — §4 */
+.listbox__search {
+  display: flex;
+  align-items: center;
+  gap: var(--spacing-8);
+  min-height: var(--spacing-40);
+  padding: var(--spacing-4) var(--spacing-8);
+  border: var(--border-weight-1) var(--border-style-solid) var(--input-border-default);
+  border-radius: var(--radius-size-12);
+}
+
+.listbox__search-input {
+  flex: 1;
+  min-width: 0;
+  border: none;
+  background: none;
+  color: var(--listbox-typography-default);
+  font-family: var(--typography-family-lato);
+  font-size: var(--typography-size-14);
+  line-height: var(--typography-line-height-1-5);
+  letter-spacing: var(--typography-letter-spacing-3);
+}
+
+.listbox__search-input::placeholder {
+  color: var(--input-typography-secondary);
+}
+
+.listbox__search-input:focus {
+  outline: none;
+}
+
+.listbox__search-icon {
+  flex-shrink: 0;
+  display: grid;
+  place-items: center;
+  width: var(--icons-size-20);
+  height: var(--icons-size-20);
+  color: var(--listbox-typography-default);
+}
+
+/* — Filas de opción (`_Options`) — verificado en vivo, docs/List box.md
+     §1 y §2. Alto fijo 48px (único que define Figma, en los 6 types),
+     padding 8px, gap 12px entre ícono/control y texto (confirmado por
+     geometría real: ícono en x=8 ancho 20 termina en x=28, texto arranca
+     en x=40 → 12px, no 8px), Lato Regular 14px.
+
+     Nota menor sin corregir: el type `default` (solo texto, sin ícono
+     líder) arranca el texto en x=12, no en x=8+20+12 como los otros 5
+     types — es decir, ese type puntual tiene 12px de padding-inline-start
+     en vez de 8px en el archivo real. Diferencia de 4px, imperceptible en
+     una fila sin ícono; se deja documentada en vez de introducir una
+     clase por type solo para este caso. */
+.listbox__option {
+  display: flex;
+  align-items: center;
+  gap: var(--spacing-12);
+  height: 3rem; /* 48px — confirmado en vivo, get_metadata sobre 1305:18283 */
+  padding: var(--spacing-8);
+  border: none;
+  /* §3.2: el radio depende del estado — 0 en default y disabled, 8px en
+     hover y active. */
+  border-radius: var(--radius-size-0);
+  background-color: var(--listbox-background-default);
+  color: var(--listbox-typography-default);
+  font-family: var(--typography-family-lato);
+  font-weight: var(--typography-weight-regular);
+  font-size: var(--typography-size-14);
+  line-height: var(--typography-line-height-1-5);
+  letter-spacing: var(--typography-letter-spacing-3);
+  text-align: start;
+  white-space: nowrap;
+  cursor: pointer;
+  transition: background-color var(--motion-fast), color var(--motion-fast),
+    border-radius var(--motion-fast);
+}
+
+.listbox__option:hover:not(:disabled) {
+  background-color: var(--listbox-background-hover);
+  border-radius: var(--radius-size-8);
+}
+
+/* §3.2: hover y active resuelven al mismo background (blue-600); lo que
+   los distingue es el color de texto. Mismo patrón que Button tertiary. */
+.listbox__option[aria-selected='true'],
+.listbox__option:active:not(:disabled) {
+  background-color: var(--listbox-background-active);
+  color: var(--listbox-typography-active);
+  border-radius: var(--radius-size-8);
+}
+
+/* §3.2: el fondo de disabled es igual al de default; solo cambia el
+   color de texto. */
+.listbox__option:disabled {
+  background-color: var(--listbox-background-disabled);
+  color: var(--listbox-typography-disabled);
+  border-radius: var(--radius-size-0);
+  cursor: not-allowed;
+}
+
+.listbox__option-label {
+  flex: 1;
+  min-width: 0;
+  /* ⚠️ Excepción a la regla de §5.4 ("el texto nunca se recorta").
+     La fila de notificación va a una línea con «…»: ver TextoRecortado.jsx. */
+  min-width: 0;
+}
+
+.listbox__option-icon {
+  flex-shrink: 0;
+  display: grid;
+  place-items: center;
+  width: var(--icons-size-20);
+  height: var(--icons-size-20);
+}
+
+/* — Type `flag` — complemento §2: bandera de moneda de 21px + texto.
+     La bandera es un asset a todo color, igual en los dos modos: no
+     sigue los tokens `listbox/icon/*` como los demás íconos. */
+.listbox__option-flag {
+  flex-shrink: 0;
+  display: grid;
+  place-items: center;
+  width: 1.3125rem; /* 21px */
+  height: 1.3125rem;
+}
+
+.listbox__option-flag .flag {
+  width: 100%;
+  height: 100%;
+}
+
+/* Deshabilitada: el texto pasa a neutral-400, pero una bandera a todo
+   color seguiría leyéndose como elegible. Se atenúa para acompañar al
+   texto. ⚠️ Figma tiene el símbolo `Type=flag, State=disabled` y no se
+   pudo verificar en vivo cómo trata la bandera — validar con diseño. */
+.listbox__option:disabled .listbox__option-flag {
+  opacity: 0.4;
+}
+
+/* — Type `notification` — verificado sobre el component set `_Options`
+   (1305:18283): `Type=notification` existe en los 4 estados del eje
+   `State` (default 10112:14210, hover 10112:14222, active 10112:14235,
+   disabled 10112:14248), igual que el resto de los types.
+
+   Anatomía del symbol (idéntica en los 4 estados):
+
+     _Options (280×48)
+     ├── Notification Container (x:8 y:4.5, 256×39)
+     │   ├── Icon (x:0 y:9.5, 20×20)
+     │   └── Notification Text Container (x:28, 143×39)
+     │       ├── Paragraph (21px)  lato/14px/regular
+     │       └── Paragraph (18px)  lato/12px/regular
+     ├── TrailingIcon (x:240, 24×24)  hidden: true
+     └── Teal Dot Container (x:-14, 8×8)  → badge/background/accent
+
+   Los tokens por estado están arriba en :root. El fondo, el radio y el
+   color de texto los resuelve `.listbox__option` base — acá solo van el
+   ícono y el timestamp, que son propios de este type. */
+.listbox__option--notification {
+  align-items: center;
+  gap: var(--spacing-8);
+  padding-block: var(--spacing-4);
+}
+
+.listbox__notification {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  flex: 1;
+}
+
+.listbox__notification-text {
+  /* ⚠️ Excepción a la regla de §5.4 ("el texto nunca se recorta").
+     La fila de notificación va a una línea con «…»: ver TextoRecortado.jsx. */
+  min-width: 0;
+}
+
+/* El punto de no leído.
+
+   ⚠️ Corregido: en el symbol el `Teal Dot Container` está en x=-14, o
+   sea FUERA de la caja del listbox, apoyado en una canaleta que en Figma
+   reserva el contenedor padre. Acá el Listbox se usa suelto —como panel
+   de un Dropdown o adentro del modal de notificaciones— y esa canaleta
+   no existe: el punto se salía 6px del panel y quedaba flotando sobre el
+   fondo de la página, pisando el borde redondeado.
+
+   Ahora ocupa su propia columna DENTRO de la fila. El ancho se reserva
+   siempre, con badge o sin él, así el texto queda alineado en todas las
+   filas igual que antes. */
+.listbox__notification-dot {
+  flex-shrink: 0;
+  display: grid;
+  place-items: center;
+  width: var(--spacing-8);
+  height: var(--spacing-8);
+  /* El ícono arranca a 16px del badge; el gap de la fila aporta 8px. */
+  margin-inline-end: var(--spacing-8);
+}
+
+/* `listbox/icon/*` es un token propio y cambia por estado igual que la
+   tipografía — no se hereda con currentColor. */
+.listbox__notification-icon {
+  flex-shrink: 0;
+  display: grid;
+  place-items: center;
+  width: var(--icons-size-20);
+  height: var(--icons-size-20);
+  color: var(--listbox-icon-default);
+  transition: color var(--motion-fast);
+}
+
+.listbox__option--notification:hover:not(:disabled) .listbox__notification-icon {
+  color: var(--listbox-icon-hover);
+}
+
+.listbox__option--notification[aria-selected='true'] .listbox__notification-icon,
+.listbox__option--notification:active:not(:disabled) .listbox__notification-icon {
+  color: var(--listbox-icon-active);
+}
+
+.listbox__option--notification:disabled .listbox__notification-icon {
+  color: var(--listbox-icon-disabled);
+}
+
+/* El ✕ por fila no está en la spec (TrailingIcon viene oculto en los 4
+   estados) — solo aparece si el consumidor pasa `onDismiss`. */
+.listbox__notification-trailing {
+  flex-shrink: 0;
+  display: grid;
+  place-items: center;
+}
+
+/* El kit pinta el timestamp con `icon/static/disabled` (neutral-500) en
+   los 4 estados, sin excepción — incluido `disabled`, donde el texto
+   principal sí baja de tono. Ese color no pasa WCAG AA sobre ningún
+   fondo posible de la fila en ninguno de los dos modos, así que el token
+   se corrige por modo: neutral-300 en oscuro, neutral-700 en claro — ver
+   el bloque de tokens arriba y docs/List box.md §7. */
+.listbox__notification-time {
+  font-size: var(--typography-size-12);
+  line-height: var(--typography-line-height-1-5);
+  letter-spacing: var(--typography-letter-spacing-2);
+  color: var(--listbox-notification-time-typography);
+}
+
+/* En disabled el timestamp acompaña al texto principal. */
+.listbox__option--notification:disabled .listbox__notification-time {
+  color: var(--listbox-typography-disabled);
+}
+
+/* Las filas con checkbox o radiobutton no son botones: el control
+   nativo maneja el estado y el teclado. */
+.listbox__option--control {
+  cursor: pointer;
+}
+
+.listbox__option--control:hover {
+  background-color: var(--listbox-background-hover);
+  border-radius: var(--radius-size-8);
+}
+
+/* Fila marcada = `_Options State=active` — el Combo Box claro
+   (21723:1140) dibuja la opción tildada con `listbox/background/active`
+   y `listbox/typography/active`. Faltaba: estas filas no son <button>
+   con `aria-selected`, el control nativo es no controlado y nada le
+   avisaba a la fila que estaba marcada, así que en Filter Chip la opción
+   tildada quedaba igual que las demás salvo por el tilde. `:has()` lee
+   el estado del propio input, sin duplicarlo en React.
+
+   Va después de `:hover` y con más especificidad: con el puntero encima
+   la fila marcada sigue en active, igual que en combobox.css. */
+.listbox__option--control:has(input:checked:not(:disabled)),
+.listbox__option--control:has(input:checked:not(:disabled)):hover {
+  background-color: var(--listbox-background-active);
+  border-radius: var(--radius-size-8);
+}
+
+/* El color de texto lo pone el control (`.checkbox` / `.radiobutton`
+   sobre su raíz), no la fila: hay que pisarlo ahí. */
+.listbox__option--control:has(input:checked:not(:disabled)) :is(.checkbox, .radiobutton) {
+  color: var(--listbox-typography-active);
+}
+
+/* — Medidas del panel de Button, para sus filas — boton §5. El alto
+   (48px) y el gap (12px) ya coinciden con el valor base confirmado en
+   vivo arriba — dejaron de ser un override real. Lo único que sigue
+   distinguiendo a `--wide` es el padding simétrico 12/12 que pide ese
+   spec, contra el 8/12 asimétrico del component set canónico. */
+.listbox--wide .listbox__option {
+  padding-inline: var(--spacing-12);
+}
+
+/* — Separación desde el disparador —
+   Button tertiary (boton §5): 42 / 50 / 58px según tamaño. */
+.listbox--from-btn-small { top: 2.625rem; }
+.listbox--from-btn-medium { top: 3.125rem; }
+.listbox--from-btn-large { top: 3.625rem; }
+
+/* Circular Button (circular §4): tamaño del botón + 8px. */
+.listbox--from-circular-small { top: var(--spacing-40); }
+.listbox--from-circular-medium { top: var(--spacing-48); }
+.listbox--from-circular-large { top: var(--spacing-56); }
+
+/* Dropdown Icon (dropdown-icon §4): 32px fijo. */
+.listbox--from-icon { top: var(--spacing-32); }
+
+
+/* `listbox/typography/hover` estaba declarado sin consumidor. */
+.listbox__option:hover:not(:disabled) {
+  color: var(--listbox-typography-hover);
+}
+
+/* Foco visible. El buscador del Listbox no tenía anillo de foco propio. */
+.listbox__search-input:focus-visible {
+  outline: var(--focus-ring-width) var(--border-style-solid) var(--focus-ring-color);
+  outline-offset: var(--focus-ring-offset);
+}

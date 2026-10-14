@@ -1,0 +1,226 @@
+/* ===================================================================
+   AUREAL — Tipografía (estilos compuestos)
+   Cada clase = un estilo de texto del kit (familia + size + weight +
+   line-height + letter-spacing).
+   Nota: el export original usaba `typography-family/size/weight`, que
+   no son propiedades CSS válidas. Acá se mapean a font-family /
+   font-size / font-weight para que apliquen de verdad en el browser.
+   =================================================================== */
+
+/* ===== MONTSERRAT ===== */
+.typography-montserrat-32-medium {
+  font-family: var(--typography-family-montserrat);
+  font-size: var(--typography-size-32);
+  font-weight: var(--typography-weight-medium);
+  line-height: var(--typography-line-height-1-5);
+  letter-spacing: var(--typography-letter-spacing-8);
+}
+
+.typography-montserrat-32-semibold {
+  font-family: var(--typography-family-montserrat);
+  font-size: var(--typography-size-32);
+  font-weight: var(--typography-weight-semibold);
+  line-height: var(--typography-line-height-1-5);
+  letter-spacing: var(--typography-letter-spacing-8);
+}
+
+.typography-montserrat-24-medium {
+  font-family: var(--typography-family-montserrat);
+  font-size: var(--typography-size-24);
+  font-weight: var(--typography-weight-medium);
+  line-height: var(--typography-line-height-1-5);
+  letter-spacing: var(--typography-letter-spacing-6);
+}
+
+.typography-montserrat-24-semibold {
+  font-family: var(--typography-family-montserrat);
+  font-size: var(--typography-size-24);
+  font-weight: var(--typography-weight-semibold);
+  line-height: var(--typography-line-height-1-5);
+  letter-spacing: var(--typography-letter-spacing-6);
+}
+
+.typography-montserrat-20-medium {
+  font-family: var(--typography-family-montserrat);
+  font-size: var(--typography-size-20);
+  font-weight: var(--typography-weight-medium);
+  line-height: var(--typography-line-height-1-5);
+  letter-spacing: var(--typography-letter-spacing-5);
+}
+
+.typography-montserrat-20-semibold {
+  font-family: var(--typography-family-montserrat);
+  font-size: var(--typography-size-20);
+  font-weight: var(--typography-weight-semibold);
+  line-height: var(--typography-line-height-1-5);
+  letter-spacing: var(--typography-letter-spacing-5);
+}
+
+.typography-montserrat-18-medium {
+  font-family: var(--typography-family-montserrat);
+  font-size: var(--typography-size-18);
+  font-weight: var(--typography-weight-medium);
+  line-height: var(--typography-line-height-1-5);
+  letter-spacing: var(--typography-letter-spacing-4);
+}
+
+.typography-montserrat-18-semibold {
+  font-family: var(--typography-family-montserrat);
+  font-size: var(--typography-size-18);
+  font-weight: var(--typography-weight-semibold);
+  line-height: var(--typography-line-height-1-5);
+  letter-spacing: var(--typography-letter-spacing-4);
+}
+
+.typography-montserrat-16-medium {
+  font-family: var(--typography-family-montserrat);
+  font-size: var(--typography-size-16);
+  font-weight: var(--typography-weight-medium);
+  line-height: var(--typography-line-height-1-5);
+  letter-spacing: var(--typography-letter-spacing-3);
+}
+
+.typography-montserrat-16-semibold {
+  font-family: var(--typography-family-montserrat);
+  font-size: var(--typography-size-16);
+  font-weight: var(--typography-weight-semibold);
+  line-height: var(--typography-line-height-1-5);
+  letter-spacing: var(--typography-letter-spacing-3);
+}
+
+.typography-montserrat-16-bold {
+  font-family: var(--typography-family-montserrat);
+  font-size: var(--typography-size-16);
+  font-weight: var(--typography-weight-bold);
+  line-height: var(--typography-line-height-1-5);
+  letter-spacing: var(--typography-letter-spacing-3);
+}
+
+.typography-montserrat-14-medium {
+  font-family: var(--typography-family-montserrat);
+  font-size: var(--typography-size-14);
+  font-weight: var(--typography-weight-medium);
+  line-height: var(--typography-line-height-1-5);
+  letter-spacing: var(--typography-letter-spacing-3);
+}
+
+.typography-montserrat-14-semibold {
+  font-family: var(--typography-family-montserrat);
+  font-size: var(--typography-size-14);
+  font-weight: var(--typography-weight-semibold);
+  line-height: var(--typography-line-height-1-5);
+  letter-spacing: var(--typography-letter-spacing-3);
+}
+
+/* ===== LATO ===== */
+.typography-lato-18-regular {
+  font-family: var(--typography-family-lato);
+  font-size: var(--typography-size-18);
+  font-weight: var(--typography-weight-regular);
+  line-height: var(--typography-line-height-1-5);
+  letter-spacing: var(--typography-letter-spacing-4);
+}
+
+.typography-lato-18-semibold {
+  font-family: var(--typography-family-lato);
+  font-size: var(--typography-size-18);
+  font-weight: var(--typography-weight-semibold);
+  line-height: var(--typography-line-height-1-5);
+  letter-spacing: var(--typography-letter-spacing-4);
+}
+
+.typography-lato-16-regular {
+  font-family: var(--typography-family-lato);
+  font-size: var(--typography-size-16);
+  font-weight: var(--typography-weight-regular);
+  line-height: var(--typography-line-height-1-5);
+  letter-spacing: var(--typography-letter-spacing-3);
+}
+
+.typography-lato-16-medium {
+  font-family: var(--typography-family-lato);
+  font-size: var(--typography-size-16);
+  font-weight: var(--typography-weight-medium);
+  line-height: var(--typography-line-height-1-5);
+  letter-spacing: var(--typography-letter-spacing-3);
+}
+
+.typography-lato-16-semibold {
+  font-family: var(--typography-family-lato);
+  font-size: var(--typography-size-16);
+  font-weight: var(--typography-weight-semibold);
+  line-height: var(--typography-line-height-1-5);
+  letter-spacing: var(--typography-letter-spacing-3);
+}
+
+.typography-lato-16-bold {
+  font-family: var(--typography-family-lato);
+  font-size: var(--typography-size-16);
+  font-weight: var(--typography-weight-bold);
+  line-height: var(--typography-line-height-1-5);
+  letter-spacing: var(--typography-letter-spacing-3);
+}
+
+.typography-lato-14-regular {
+  font-family: var(--typography-family-lato);
+  font-size: var(--typography-size-14);
+  font-weight: var(--typography-weight-regular);
+  line-height: var(--typography-line-height-1-5);
+  letter-spacing: var(--typography-letter-spacing-3);
+}
+
+.typography-lato-14-semibold {
+  font-family: var(--typography-family-lato);
+  font-size: var(--typography-size-14);
+  font-weight: var(--typography-weight-semibold);
+  line-height: var(--typography-line-height-1-5);
+  letter-spacing: var(--typography-letter-spacing-3);
+}
+
+.typography-lato-14-bold {
+  font-family: var(--typography-family-lato);
+  font-size: var(--typography-size-14);
+  font-weight: var(--typography-weight-bold);
+  line-height: var(--typography-line-height-1-5);
+  letter-spacing: var(--typography-letter-spacing-3);
+}
+
+.typography-lato-12-regular {
+  font-family: var(--typography-family-lato);
+  font-size: var(--typography-size-12);
+  font-weight: var(--typography-weight-regular);
+  line-height: var(--typography-line-height-1-5);
+  letter-spacing: var(--typography-letter-spacing-2);
+}
+
+.typography-lato-12-semibold {
+  font-family: var(--typography-family-lato);
+  font-size: var(--typography-size-12);
+  font-weight: var(--typography-weight-semibold);
+  line-height: var(--typography-line-height-1-5);
+  letter-spacing: var(--typography-letter-spacing-2);
+}
+
+.typography-lato-12-bold {
+  font-family: var(--typography-family-lato);
+  font-size: var(--typography-size-12);
+  font-weight: var(--typography-weight-bold);
+  line-height: var(--typography-line-height-1-5);
+  letter-spacing: var(--typography-letter-spacing-2);
+}
+
+.typography-lato-11-regular {
+  font-family: var(--typography-family-lato);
+  font-size: var(--typography-size-11);
+  font-weight: var(--typography-weight-regular);
+  line-height: var(--typography-line-height-1-455);
+  letter-spacing: var(--typography-letter-spacing-2);
+}
+
+.typography-lato-11-semibold {
+  font-family: var(--typography-family-lato);
+  font-size: var(--typography-size-11);
+  font-weight: var(--typography-weight-semibold);
+  line-height: var(--typography-line-height-1-455);
+  letter-spacing: var(--typography-letter-spacing-2);
+}

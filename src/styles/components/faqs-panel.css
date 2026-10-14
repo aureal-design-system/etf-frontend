@@ -1,0 +1,316 @@
+/* ===================================================================
+   AUREAL — FAQs Panel
+   Spec: componentes/faqs-panel-especificacion.md (Figma 10285:1531)
+
+   Panel de preguntas frecuentes con buscador y filtro. Dos modos:
+   `inline` (panel autocontenido) y `side panel` (maestro-detalle,
+   reutilizando el patrón de Dual Panel).
+
+   Reutiliza Accordion, Searchbar, Circular Button, Scrollbar, Floating
+   Button y Divider (§5.1).
+
+   Auditoría pixel-perfect (docs/FAQs Panel.md): ver ese archivo para el
+   detalle de las correcciones aplicadas (título Montserrat Medium, gap
+   de 24px en el header, padding del list, fila de pregunta del modo
+   side panel).
+   =================================================================== */
+
+/* ===================================================================
+   TOKENS — la tabla `faqsPanel` tiene una sola variable propia:
+
+     Variable           darkMode         lightMode
+     faqsPanel/highlight color/blue/600  color/neutral/200
+
+   El resto —fondo y tipografía— sale de Panel, que es el contenedor que
+   reutiliza (§5.1 del spec).
+   =================================================================== */
+
+:root,
+[data-theme='light'] {
+  --faqs-panel-highlight: var(--color-neutral-200);
+}
+
+[data-theme='dark'] {
+  --faqs-panel-highlight: var(--color-blue-600);
+}
+
+.faqs-panel {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  gap: var(--spacing-24);
+  border-radius: var(--radius-size-12); /* radius/sizes/12px, verificado */
+  background-color: var(--panel-background);
+  color: var(--panel-typography);
+  font-family: var(--typography-family-lato);
+
+}
+
+/* Corregido — los dos modos tenían `width` y `height` FIJOS. Las medidas
+   de Figma (832×936 y 1696×684) son las del ejemplo capturado, no
+   restricciones del componente: con alto fijo, un panel con pocas
+   preguntas queda con un hueco vacío abajo, y uno con muchas se
+   desborda. Mismo criterio ya aplicado en NotificationPanel.
+
+   Ahora el ancho es fluido con el ancho de Figma como tope, y el alto es
+   un `max-height` con el contenido gobernando: el panel mide lo que
+   necesita hasta el tope, y a partir de ahí scrollea internamente. */
+.faqs-panel--inline {
+  width: 100%;
+  max-width: 52rem; /* 832px */
+  max-height: 58.5rem; /* 936px */
+}
+
+.faqs-panel--side {
+  width: 100%;
+  max-width: 106rem; /* 1696px */
+  max-height: 42.75rem; /* 684px */
+}
+
+/* `Header` mide 832×112 en inline y 848×112 en side panel, con su
+   contenido a 32px del borde y la Searchbar a y=72 — o sea 32px de
+   padding-top, título de 30px, y 10px hasta la fila de búsqueda
+   (72 − 32 − 30 = 10). */
+.faqs-panel__header {
+  display: flex;
+  flex-direction: column;
+  gap: var(--spacing-10);
+  padding: var(--spacing-32) var(--spacing-32) 0;
+}
+
+/* Corregido — en `side panel` el Header NO ocupa el ancho completo del
+   panel: mide 848px de los 1696, o sea exactamente la mitad izquierda,
+   la misma que después ocupa la lista de preguntas. El buscador y el
+   filtro pertenecen a la lista, no al detalle.
+
+   Se acota con `max-width: 50%` en vez de un ancho fijo, para que siga
+   la misma mitad que el grid del split cuando el panel cambia de ancho.
+   La Searchbar interna mide 720px de los 784 disponibles (848 − 2×32),
+   con el Circular Button de 40px y 24px de gap: 720 + 24 + 40 = 784. */
+.faqs-panel--side .faqs-panel__header {
+  max-width: 50%;
+}
+
+@media (max-width: 64rem) {
+  .faqs-panel--side .faqs-panel__header {
+    max-width: none;
+  }
+}
+
+.faqs-panel__title {
+  font-family: var(--typography-family-montserrat);
+  /* Corregido: Medium (500), no Semibold — confirmado en vivo sobre el
+     nodo de texto real ("Preguntas frecuentes", 7302:79746): la fuente
+     es montserrat/20px/medium. */
+  font-weight: var(--typography-weight-medium);
+  font-size: var(--typography-size-20);
+  line-height: var(--typography-line-height-1-5);
+  letter-spacing: var(--typography-letter-spacing-5);
+}
+
+.faqs-panel__search {
+  display: flex;
+  align-items: center;
+  /* Corregido: 24px, no 16px — confirmado en vivo (Slot del Header,
+     tanto en Display=inline como Display=side panel: la Searchbar
+     termina y el Circular Button empieza con 24px de separación real). */
+  gap: var(--spacing-24);
+}
+
+/* — Modo inline — §2: categorías como Accordions separados, gap 40px. */
+.faqs-panel__list {
+  /* `flex: 0 1 auto` y no `flex: 1`: con el panel en `max-height`, un
+     `flex-grow: 1` estiraría la lista hasta el tope aunque hubiera pocas
+     preguntas, dejando un hueco vacío abajo. Así la lista mide lo que
+     necesita y solo se comprime (con scroll propio) cuando excede. */
+  flex: 0 1 auto;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  gap: var(--spacing-40);
+  /* Corregido: sin padding-top propio (0, no 16px) — confirmado en vivo
+     por posición absoluta (Display=inline, 10285:1530): el Header mide
+     112px y el Item List arranca en y=136, una diferencia de 24px que
+     ya cubre por completo el gap general del panel (`.faqs-panel` con
+     gap:24px); agregar otros 16px acá duplicaba la separación. */
+  padding: 0 var(--spacing-32) var(--spacing-32);
+}
+
+/* — Modo side panel — §3: dos columnas.
+
+   `Items List` mide 1696×548 y reparte, verificado con get_metadata:
+
+     Items List (izq)  x=32   816px  ┐ mitad izquierda
+       Content List           776px  │
+       _Separator      x=792   24px  ┘  (Scrollbar 8px + Divider en x=24)
+     Content (der)     x=848  816px  ─── mitad derecha
+
+   848 + 816 = 1664, más los 32px de padding inicial = 1696. Las dos
+   mitades son **`1fr 1fr` exactas y sin gap**: el `_Separator` de 24px
+   no es un gap entre columnas, vive DENTRO de la mitad izquierda — el
+   mismo patrón que ya se corrigió en NotificationPanel.
+
+   El CSS tenía `gap: var(--spacing-32)` entre columnas y padding de 32px
+   en los 4 lados, con lo que la lista quedaba más angosta que sus 776px
+   y el divider caía en el lugar equivocado. */
+.faqs-panel__split {
+  flex: 0 1 auto;
+  min-height: 0;
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  padding-inline: var(--spacing-32);
+  padding-block-end: var(--spacing-32);
+}
+
+@media (max-width: 64rem) {
+  .faqs-panel__split {
+    grid-template-columns: 1fr;
+    gap: var(--spacing-32);
+  }
+}
+
+/* La lista ocupa 776 de los 816 de su mitad; los 40 restantes son el
+   `_Separator` (24px) más el aire hasta el borde. El Divider vertical
+   está al final de ese separador (x=24 dentro de sus 24px de ancho),
+   con `divider/primary` (#fdfdfd) — verificado por píxel: la línea
+   #fcfcfc corre de y=176 a 691, todo el alto del Items List. */
+.faqs-panel__questions {
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  padding-inline-end: 2.5rem; /* 40px = 24 del _Separator + 16 de aire */
+  border-inline-end: var(--border-weight-1) var(--border-style-solid) var(--divider-primary);
+}
+
+/* El detalle arranca a 32px del divider (Content x=848, _Header x=32) y
+   reserva 16px del otro lado: su `_Header` mide 768px de los 816 de la
+   columna (768 + 32 + 16 = 816). */
+.faqs-panel__answer {
+  padding-inline-start: var(--spacing-32);
+  padding-inline-end: var(--spacing-16);
+}
+
+@media (max-width: 64rem) {
+  .faqs-panel__questions {
+    padding-inline-end: 0;
+    border-inline-end: none;
+  }
+
+  .faqs-panel__answer {
+    padding-inline-start: 0;
+    padding-inline-end: 0;
+  }
+}
+
+/* §3: en side panel las preguntas se listan como ítems sueltos, sin
+   agruparse en Accordions con categoría. */
+.faqs-panel__question {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--spacing-16);
+  width: 100%;
+  /* Corregido: padding vertical 16px, sin padding horizontal propio (0,
+     no 12px/8px) — confirmado en vivo (_AccordionItem, ej. 10285:2151:
+     alto 56px con su Heading a y=16, es decir 16px arriba y abajo; el
+     ítem ocupa el ancho completo de su columna sin inset lateral
+     propio, la única indentación viene del padding del panel). */
+  padding: var(--spacing-16) 0;
+  border: none;
+  background: none;
+  color: inherit;
+  font-family: inherit;
+  font-size: var(--typography-size-14);
+  line-height: var(--typography-line-height-1-5);
+  letter-spacing: var(--typography-letter-spacing-3);
+  text-align: start;
+  cursor: pointer;
+  transition: background-color var(--motion-fast), color var(--motion-fast);
+}
+
+/* Corregido — cada `_AccordionItem` lleva un `Divider` de 776px debajo
+   (verificado por píxel: línea #fcfcfc de 1px al final de cada fila de
+   56px). No estaba implementado. Se usa `divider/primary`, el token que
+   devuelve el nodo. */
+.faqs-panel__question {
+  border-block-end: var(--border-weight-1) var(--border-style-solid)
+    var(--divider-primary);
+}
+
+/* El chevron de la fila usa `actionIcon/accent/default` (#00b6b8),
+   confirmado por muestreo sobre el render — no hereda el color del
+   texto. */
+.faqs-panel__question svg {
+  flex-shrink: 0;
+  color: var(--action-icon-accent-default);
+}
+
+.faqs-panel__question:hover {
+  background-color: var(--dual-panel-background-hover);
+}
+
+.faqs-panel__question[aria-current='true'] {
+  background-color: var(--dual-panel-background-active);
+  color: var(--dual-panel-typography-active);
+}
+
+.faqs-panel__question:focus-visible {
+  outline: var(--focus-ring-width) var(--border-style-solid) var(--focus-ring-color);
+  outline-offset: calc(var(--focus-ring-offset) * -1);
+}
+
+.faqs-panel__answer {
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  gap: var(--spacing-16);
+  font-size: var(--typography-size-14);
+  line-height: var(--typography-line-height-1-5);
+  letter-spacing: var(--typography-letter-spacing-3);
+}
+
+/* Corregido — el título del detalle era Montserrat Semibold 16px. El
+   nodo `Title` del slot Content mide **30px de alto**, que corresponde a
+   `montserrat/20px/medium` (lineHeight 30) — el mismo token que el
+   título del panel, confirmado en `get_variable_defs`. El Subtitle mide
+   27px = `lato/18px/regular` (lineHeight 27). */
+.faqs-panel__answer-title {
+  font-family: var(--typography-family-montserrat);
+  font-weight: var(--typography-weight-medium);
+  font-size: var(--typography-size-20);
+  line-height: var(--typography-line-height-1-5);
+  letter-spacing: var(--typography-letter-spacing-5);
+}
+
+/* §5.4: el botón de volver arriba solo tiene sentido con scroll activo;
+   se muestra condicionalmente, no de forma permanente.
+
+   Corregido — la posición era 24/24. El `Floating Button` del symbol
+   inline está en x=772 y=884 sobre un panel de 832×936, o sea a **20px
+   del borde derecho** (832 − 812) y **12px del inferior** (936 − 924).
+   Solo existe en el modo inline: el symbol `side panel` no lo trae. */
+.faqs-panel__top {
+  position: absolute;
+  inset-block-end: 0.75rem; /* 12px */
+  inset-inline-end: var(--spacing-20);
+  z-index: 5;
+}
+
+/* — Detalle del side panel —
+   El slot `Content` trae un `_Header` con Title (30px) y **Subtitle**
+   (27px), más el `Content Description` a y=91. El subtítulo no estaba
+   implementado. */
+.faqs-panel__answer-subtitle {
+  color: var(--panel-typography);
+  font-size: var(--typography-size-18);
+  line-height: var(--typography-line-height-1-5);
+  letter-spacing: var(--typography-letter-spacing-4);
+}
+
+/* Alias declarados sobre el selector del componente, no en `:root`: un
+   `var()` dentro de una custom property se resuelve donde está declarada
+   y el valor se hereda fijo. Ver Quick start/Quick Start.md §10. */
+
+.faqs-panel {
+  --panel-typography: var(--typography-primary);
+}

@@ -1,0 +1,449 @@
+/* ===================================================================
+   AUREAL — Dual Panel
+   Spec: componentes/dual-panel-especificacion.md (Figma 14182:6210)
+
+   Layout maestro-detalle de dos columnas: lista de ítems a la izquierda,
+   detalle del seleccionado a la derecha.
+
+   Reutiliza Badge, Divider, Button, Link, Scrollbar y Action Icon (§7.1).
+   =================================================================== */
+
+/* ===================================================================
+   TOKENS — uno por modo, tal cual la tabla de variables del componente
+
+     Variable                          darkMode        lightMode
+     dualPanel/background/default      color/blue/800  color/neutral/60
+     dualPanel/background/hover        color/blue/800  color/lightBlue/50
+     dualPanel/background/active       color/blue/700  color/lightBlue/200
+     dualPanel/typography/primary/default selection/default (los dos modos)
+     dualPanel/typography/primary/hover   selection/hover
+     dualPanel/typography/primary/active  selection/active
+     dualPanel/typography/secondary/default secondary
+     dualPanel/icon/primary/default    color/neutral/50 color/blue/900
+     dualPanel/icon/primary/hover      color/neutral/50 color/blue/900
+     dualPanel/icon/primary/active     color/blue/300   color/blue/600
+
+   El fondo no cambia entre `default` y `hover` en oscuro (los dos
+   blue/800) pero sí en claro (neutral/60 vs lightBlue/50).
+
+   El ícono activo NO coincide con el texto activo: el texto es
+   `selection/active` (blue/300 en los dos modos) y el ícono es blue/300
+   en oscuro pero blue/600 en claro.
+
+   ⚠️ Corregido: el Dual Panel estaba declarado como superficie oscura
+   fija y figuraba en la lista de "islas oscuras" de style.css. Tiene
+   variante clara real.
+   =================================================================== */
+
+:root,
+[data-theme='light'] {
+  --dual-panel-background-default: var(--color-neutral-60);
+  --dual-panel-background-hover: var(--color-lightblue-50);
+  --dual-panel-background-active: var(--color-lightblue-200);
+  --dual-panel-icon-default: var(--color-blue-900);
+  --dual-panel-icon-active: var(--color-blue-600);
+}
+
+[data-theme='dark'] {
+  --dual-panel-background-default: var(--color-blue-800);
+  --dual-panel-background-hover: var(--color-blue-800);
+  --dual-panel-background-active: var(--color-blue-700);
+  --dual-panel-icon-default: var(--color-neutral-50);
+  --dual-panel-icon-active: var(--color-blue-300);
+}
+
+:root {
+}
+
+.dual-panel {
+  display: flex;
+  flex-direction: column;
+  gap: var(--spacing-16);
+  max-width: 106rem; /* 1696px del ejemplo */
+  /* Corregido: agregado fondo, radio y padding del panel — antes
+     `.dual-panel` no pintaba nada propio y dependía enteramente del
+     contenedor donde se lo usara. `background-color` y `border-radius`
+     confirmados en vivo; el padding (spacing/24px) es una estimación
+     visual sobre el screenshot del nodo completo, no una lectura directa
+     de auto-layout del contenedor raíz — Pendiente de confirmar el valor
+     exacto si hace falta pixel-perfect estricto acá también. */
+  /* Corregido — el padding es 32px, no 24. El `_Header` del symbol está
+     en x=32/y=32 y `Main Content` en x=32, sobre un panel de 1696: los
+     1632px de contenido salen de 1696 − 2×32. La pasada anterior lo
+     había marcado como "estimación visual, pendiente de confirmar"; con
+     la posición absoluta de los dos hijos queda confirmado. */
+  padding: var(--spacing-32);
+  border-radius: var(--radius-size-12); /* radius/sizes/12px, verificado */
+  background-color: var(--dual-panel-background-default);
+  color: var(--dual-panel-typography-primary);
+  font-family: var(--typography-family-lato);
+
+}
+
+/* — Header general — §6 */
+.dual-panel__header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--spacing-16);
+}
+
+.dual-panel__title {
+  font-family: var(--typography-family-montserrat);
+  font-weight: var(--typography-weight-semibold);
+  font-size: var(--typography-size-20);
+  line-height: var(--typography-line-height-1-5);
+  letter-spacing: var(--typography-letter-spacing-5);
+}
+
+/* — Dos columnas — §2.
+
+   `Main Content` mide 1632px (1696 − 2×32 de padding) y reparte:
+
+     Items List   x=0     812px  ┐ mitad izquierda
+       Items List         779px  │  (las filas)
+       _Separator   x=795  17px  ┘  Scrollbar 8px + Divider en x=17
+     Content      x=812   812px  ─── mitad derecha
+     Scrollbar    x=1624    8px  ─── del detalle
+
+   812 + 812 + 8 = 1632 exacto. El `1fr 1fr` da 816 por columna en vez de
+   812 porque Figma dibuja el Scrollbar del detalle como un nodo aparte,
+   fuera de las dos columnas, mientras que acá es el scrollbar nativo del
+   propio `.dual-panel__detail` y se pinta dentro de su columna — los 8px
+   ya están contemplados, no hay que reservarlos aparte.
+
+   Las dos mitades son **`1fr 1fr` sin gap**:
+   el `_Separator` de 17px no es una separación entre columnas, vive
+   DENTRO de la mitad izquierda. El CSS tenía `gap: 16px`, con lo que
+   cada columna quedaba en (1632−16)/2 = 808 y la lista se estiraba a
+   esos 808 en vez de quedarse en 779. Mismo patrón ya corregido en
+   NotificationPanel y FAQs Panel.
+
+   §7.5: no hay variante responsive documentada; el apilado en pantallas
+   angostas es decisión de implementación. */
+.dual-panel__main {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  min-height: 0;
+}
+
+@media (max-width: 64rem) {
+  .dual-panel__main {
+    grid-template-columns: 1fr;
+    gap: var(--spacing-16);
+  }
+}
+
+/* La lista ocupa 779 de los 812 de su mitad; los 33 restantes son el
+   `_Separator` (17px) más el aire hasta el borde. Verificado por píxel:
+   el Divider de cada fila va de x=32 a 810 — 779px exactos. */
+.dual-panel__list {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  padding-inline-end: 2.0625rem; /* 33px = 17 del _Separator + 16 de aire */
+}
+
+@media (max-width: 64rem) {
+  .dual-panel__list {
+    padding-inline-end: 0;
+  }
+}
+
+/* Corregido — el Link "Ver más" va alineado a la DERECHA, no a la
+   izquierda. El frame `Button` ocupa los 812px de la columna con el Link
+   en x=751 (751 + 45 = 796, o sea contra el borde de las filas).
+   Verificado por píxel: el texto cae en x=784..826.
+
+   Los 16px de separación con la última fila salen del `y=184` del frame
+   sobre una lista que termina en 168. */
+.dual-panel__more {
+  align-self: flex-end;
+  padding-block-start: var(--spacing-16);
+}
+
+/* — _Row — §3. Verificado en vivo contra `_Row` (nodo 7766:32955, los 3
+   estados aislados sin bloqueo de Code Connect): resuelve ambas
+   ambigüedades que había dejado abiertas la auditoría anterior. */
+.dual-panel__row {
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--spacing-16);
+  width: 100%;
+  min-height: 3.5rem; /* 56px */
+  /* Corregido: padding-inline 20px, no 8px. */
+  padding: var(--spacing-16) var(--spacing-20);
+  border: none;
+  border-radius: var(--radius-size-8);
+  background: none;
+  color: var(--dual-panel-typography-primary);
+  font-family: inherit;
+  /* Corregido: 16px Lato Semibold, no 14px — confirmado en vivo
+     (`lato/16px/semibold` en los 3 estados de `_Row`). El Montserrat 20
+     que había generado la ambigüedad no es de la fila: es el título del
+     propio panel (`.dual-panel__title`, ya en Montserrat 20 Semibold). */
+  font-weight: var(--typography-weight-semibold);
+  font-size: var(--typography-size-16);
+  line-height: var(--typography-line-height-1-5);
+  letter-spacing: var(--typography-letter-spacing-3);
+  text-align: start;
+  cursor: pointer;
+  /* Contexto de apilamiento propio: la tarjeta del hover (abajo) se pinta
+     arriba del fondo de la fila y debajo de su contenido. */
+  isolation: isolate;
+  /* El fondo de la tarjeta del hover es el del estado de la fila: el de
+     hover, o el de la fila activa si está seleccionada. */
+  --dual-panel-fila-fondo: var(--dual-panel-background-hover);
+  transition: background-color var(--motion-soft), color var(--motion-soft);
+}
+
+/* — Hover — una tarjeta con halo parejo que aparece con un fundido.
+
+   Antes el glow era `Glow/Level 2` a la mitad (50%) puesto como `filter`
+   sobre la fila entera, y entraba en 120ms: un contorno nítido que
+   aparecía de golpe. Ahora:
+
+   · Más tenue: `Glow/Level 1` a la mitad (25%, radios 2/4/5), el mismo
+     halo que el hover de Access Panel — las dos filas del kit dicen
+     «hover» igual.
+   · Más suave: el halo vive en un `::before` (una tarjeta del tamaño de
+     la fila, con su radio) y lo que se anima es su OPACIDAD, en 260ms y
+     con una curva que frena al final. Animar el `filter` de la fila
+     interpolaba también el fondo de transparente a opaco, y el
+     drop-shadow alcanzaba a dibujar halo alrededor de las letras a mitad
+     de camino.
+   · La fila en hover sube un nivel, para que la siguiente —y su
+     divisor— no le tapen el borde inferior del halo.
+
+   Sigue siendo la forma en que Figma distingue el hover: el fondo de
+   hover es casi el mismo del panel, y lo que se nota es el halo. */
+.dual-panel__row::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  border-radius: inherit;
+  background-color: var(--dual-panel-fila-fondo);
+  filter: var(--glow-level-1-filter-half);
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity var(--motion-soft);
+}
+
+.dual-panel__row:hover {
+  z-index: 1;
+}
+
+.dual-panel__row:hover::before {
+  opacity: 1;
+}
+
+.dual-panel__row[aria-current='true'] {
+  --dual-panel-fila-fondo: var(--dual-panel-background-active);
+  background-color: var(--dual-panel-background-active);
+  color: var(--dual-panel-typography-active);
+}
+
+/* `dualPanel/icon/primary/active` no coincide con el texto activo: el
+   texto es selection/active (blue/300 en los dos modos) y el ícono es
+   blue/300 en oscuro pero blue/600 en claro. */
+.dual-panel__row[aria-current='true'] .dual-panel__row-icon {
+  color: var(--dual-panel-icon-active);
+}
+
+.dual-panel__row:focus-visible {
+  outline: var(--focus-ring-width) var(--border-style-solid) var(--focus-ring-color);
+  outline-offset: calc(var(--focus-ring-offset) * -1);
+}
+
+/* Corregido: `flex: 1` — sin esto el bloque de nombre solo ocupaba su
+   ancho natural y el label se truncaba mucho antes de necesitarlo,
+   dejando un hueco entre el título y la fecha. En Figma la fila reparte
+   nombre a la izquierda y fecha pegada al borde derecho, con todo el
+   aire sobrante en el medio: medido sobre `_RowNotificationPanel`
+   (777px), el título ocupa x=91..236 y la fecha x=673..788, o sea 437px
+   de aire entre ambos y ningún truncado. */
+.dual-panel__row-name {
+  display: flex;
+  align-items: center;
+  gap: var(--spacing-24);
+  flex: 1 1 0%;
+  min-width: 0;
+}
+
+.dual-panel__row-icon {
+  color: var(--dual-panel-icon-default);
+  flex-shrink: 0;
+  display: grid;
+  place-items: center;
+  width: var(--icons-size-24);
+  height: var(--icons-size-24);
+}
+
+.dual-panel__row-label {
+  min-width: 0;
+  /* Nunca se recorta: el texto envuelve y el contenedor crece. Antes
+     llevaba `text-overflow: ellipsis` y el contenido largo se leía con
+     "…" — ver Quick start/Quick Start.md §12.2. */
+  overflow-wrap: anywhere;
+}
+
+/* Corregido: gap 24px, no 12px — confirmado en vivo (el wrapper "Date"
+   que contiene el texto de fecha/hora Y el IconsContainer opcional usa
+   `gap-[24px]`, no 12px). */
+.dual-panel__row-meta {
+  display: flex;
+  align-items: center;
+  gap: var(--spacing-24);
+  flex-shrink: 0;
+}
+
+/* Corregido: 14px, no 12px, y letter-spacing-3 (0.3px), no letter-spacing-2
+   (0.2px) — confirmado en vivo (`typography/size/14px` +
+   `typography/letterSpacing/0,3px` en los 3 estados de `_Row`). El color
+   es constante en los 3 estados, como ya estaba documentado. */
+.dual-panel__row-date {
+  color: var(--dual-panel-typography-secondary);
+  font-size: var(--typography-size-14);
+  letter-spacing: var(--typography-letter-spacing-3);
+  white-space: nowrap;
+}
+
+.dual-panel__row-actions {
+  display: flex;
+  align-items: center;
+  gap: var(--spacing-4);
+}
+
+/* Corregido: el badge NO es un ítem más de la fila de metadata (a la
+   derecha, junto a fecha/acciones) — confirmado en vivo que está
+   `position: absolute` dentro de `.dual-panel__row` (que ya es
+   `position: relative`), en `left: 4px` / `top: 8px`, cerca del borde
+   IZQUIERDO de la fila — mismo patrón de "indicador a la izquierda" que
+   Access Panel, aunque con un offset distinto (evidencia propia de este
+   componente, no una copia). Antes vivía dentro de `.dual-panel__row-meta`,
+   del lado derecho. */
+.dual-panel__row-badge {
+  position: absolute;
+  left: var(--spacing-4);
+  top: var(--spacing-8);
+}
+
+/* — Panel de detalle — §5: slot libre. */
+/* El detalle arranca a 16px del divider (`Content` x=812, `_Header`
+   x=16) y tiene su propio Scrollbar (`7822:4244`, x=1624). El
+   `border-inline-start` con `divider/primary` es el Divider vertical del
+   `_Separator`, verificado por píxel: línea #fcfcfc en x=844, de y=82 a
+   249 — todo el alto de la lista. */
+.dual-panel__detail {
+  display: flex;
+  flex-direction: column;
+  gap: var(--spacing-16);
+  min-width: 0;
+  padding-inline-start: var(--spacing-16);
+  border-inline-start: var(--border-weight-1) var(--border-style-solid) var(--divider-primary);
+  overflow-y: auto;
+}
+
+@media (max-width: 64rem) {
+  .dual-panel__detail {
+    padding-inline-start: 0;
+    border-inline-start: none;
+    padding-block-start: var(--spacing-16);
+    border-block-start: var(--border-weight-1) var(--border-style-solid) var(--divider-primary);
+  }
+}
+
+.dual-panel__detail-header {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: var(--spacing-16);
+}
+
+/* Corregido — el título del detalle era Montserrat Semibold 16px. El
+   nodo `Title` del slot Content mide **30px de alto**, que corresponde a
+   `montserrat/20px/medium` (lineHeight 30) — token presente en
+   `get_variable_defs` sobre el symbol. Es el mismo tamaño que el título
+   del panel, pero en Medium en vez de Semibold. */
+.dual-panel__detail-title {
+  font-family: var(--typography-family-montserrat);
+  font-weight: var(--typography-weight-medium);
+  font-size: var(--typography-size-20);
+  line-height: var(--typography-line-height-1-5);
+  letter-spacing: var(--typography-letter-spacing-5);
+}
+
+/* El `_Header` del slot Content trae Title **y Subtitle** (780×27 =
+   `lato/18px/regular`, lineHeight 27). El subtítulo no estaba
+   implementado. */
+.dual-panel__detail-subtitle {
+  font-size: var(--typography-size-18);
+  line-height: var(--typography-line-height-1-5);
+  letter-spacing: var(--typography-letter-spacing-4);
+}
+
+/* `Content Description` arranca en y=91 sobre un _Header que termina en
+   67: 24px de separación. */
+.dual-panel__detail-body {
+  padding-block-start: var(--spacing-8);
+  font-size: var(--typography-size-14);
+  line-height: var(--typography-line-height-1-5);
+  letter-spacing: var(--typography-letter-spacing-3);
+}
+
+/* ⚠️ Estos alias se declaran acá, sobre el selector del componente, y no
+   en el bloque `:root` / `[data-theme]`.
+
+   Un `var()` dentro de una custom property se sustituye en el elemento
+   donde está DECLARADA, y el valor ya resuelto se hereda fijo hacia
+   abajo. Declarado en `:root`, `var(--typography-primary)` quedaba
+   congelado en el valor del tema de la página — y adentro de una isla
+   oscura (Panel, Combo Box, FAQs Panel…), que fija su propio juego de
+   tokens, el texto salía blue-900 sobre blue-800: ilegible.
+
+   Declarado sobre el componente, se resuelve con lo que el componente
+   hereda, que es lo correcto esté donde esté. */
+
+.dual-panel {
+  --dual-panel-typography-primary: var(--selection-default);
+  --dual-panel-typography-hover: var(--selection-hover);
+}
+
+/* `dualPanel/typography/primary/hover` estaba declarado sin consumidor. */
+.dual-panel__row:hover:not([aria-current='true']) {
+  color: var(--dual-panel-typography-hover);
+}
+
+/* Alias que cambian por modo, sobre el selector del componente: un
+   `var()` en una custom property se resuelve donde está declarada. Ver
+   Quick start/Quick Start.md §10. */
+
+.dual-panel {
+  --dual-panel-typography-secondary: var(--typography-secondary);
+}
+
+/* `selection/active` cambia por modo, así que va sobre el selector
+   del componente — ver Quick start/Quick Start.md §10. */
+
+.dual-panel {
+  --dual-panel-typography-active: var(--selection-active);
+}
+
+/* La fecha de la fila ACTIVA. Con el gris secundario sobre el fondo
+   activo claro (lightBlue-200) daba 4,1:1. En claro pasa a blue-900; en
+   oscuro queda el secundario, que sobre blue-700 sí alcanza. */
+:root,
+[data-theme='light'] {
+  --dual-panel-fecha-activa: var(--color-blue-900);
+}
+
+[data-theme='dark'] {
+  --dual-panel-fecha-activa: var(--color-neutral-400);
+}
+
+.dual-panel__row[aria-current='true'] .dual-panel__row-date {
+  color: var(--dual-panel-fecha-activa);
+}

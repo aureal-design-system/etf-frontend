@@ -1,0 +1,373 @@
+/* ===================================================================
+   AUREAL — Sistema de Notificaciones
+   Spec: componentes/notifications-especificacion.md
+   Nodes: NotificationModal 5431:16912 · NotificationPanel 11513:9823
+
+   Dos piezas conectadas: el popover que abre el Header y la página
+   completa a la que lleva su botón de abrir en nueva vista.
+
+   §6.2: _RowNotificationPanel es funcionalmente idéntico a _Row de Dual
+   Panel — mismos tamaños, mismos valores, solo cambia el namespace de
+   tokens. Se implementa con el mismo componente, no duplicado.
+
+   Verificado en vivo esta pasada (NotificationModal State=default
+   5431:16686, NotificationPanel Type=default 11513:9824, y la instancia
+   real de _RowNotificationPanel 13192:1853 dentro de esa página): la
+   equivalencia con _Row de Dual Panel se reconfirma dato por dato (fila
+   de 56px, ícono 20px, columna de fecha/hora a 20px del borde derecho,
+   badge de no leído en la esquina). Única corrección real encontrada:
+   el padding de NotificationModal (ver abajo).
+   =================================================================== */
+
+/* ===================================================================
+   TOKENS — uno por modo, tal cual las tablas `notificationDropdown` y
+   `notificationPanel`
+
+     notificationDropdown        darkMode         lightMode
+       typography                primary          primary
+       background                color/blue/700   color/neutral/50
+
+     notificationPanel           darkMode         lightMode
+       typography                primary          primary
+       background                color/blue/800   color/neutral/60
+       typography/primary/default selection/default (los dos modos)
+       typography/primary/hover   selection/hover
+       typography/primary/active  selection/active
+       typography/secondary/default secondary
+       icon/default               selection/default
+       icon/hover                 selection/hover
+       icon/active                selection/active
+
+   El ícono del panel repite la fila de tipografía, así que apunta a los
+   mismos alias en vez de duplicarlos.
+
+   ⚠️ Los dos dejan de ser islas oscuras: tienen variante clara real.
+   =================================================================== */
+
+:root,
+[data-theme='light'] {
+  --notification-modal-background: var(--color-neutral-50);
+  --notification-panel-background: var(--color-neutral-60);
+}
+
+[data-theme='dark'] {
+  --notification-modal-background: var(--color-blue-700);
+  --notification-panel-background: var(--color-blue-800);
+}
+
+/* Los alias de tipografía cambian por modo, así que no pueden resolverse
+   una sola vez en `:root` (ver style.css §5.0). */
+:root,
+[data-theme='light'],
+[data-theme='dark'] {
+}
+
+:root {
+}
+
+/* — NotificationModal — §2 */
+/* Verificado en vivo (NotificationModal, State=default, nodo 5431:16686):
+   el símbolo mide 400×377px con el primer hijo (Notification title) en
+   x:20/y:20 y el resto de las secciones sumando exacto hasta 377px de
+   alto con ese mismo margen — el padding real es 20px parejo, no 16px
+   como estaba. El gap de 16px entre título/tabs/lista sí era correcto. */
+.notification-modal {
+
+  display: flex;
+  flex-direction: column;
+  gap: var(--spacing-16);
+  width: 25rem; /* 400px */
+  max-width: 100%;
+  padding: var(--spacing-20);
+  border-radius: var(--radius-size-12);
+  background-color: var(--notification-modal-background);
+  color: var(--notification-modal-typography);
+  font-family: var(--typography-family-lato);
+  box-shadow: var(--glow-level-1);
+}
+
+.notification-modal__header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--spacing-16);
+}
+
+.notification-modal__title {
+  font-family: var(--typography-family-montserrat);
+  font-weight: var(--typography-weight-semibold);
+  font-size: var(--typography-size-16);
+  line-height: var(--typography-line-height-1-5);
+  letter-spacing: var(--typography-letter-spacing-3);
+}
+
+.notification-modal__icons {
+  display: flex;
+  align-items: center;
+  gap: var(--spacing-8);
+}
+
+/* §6.5: los dos chips son un filtro rápido de dos estados. */
+.notification-modal__tabs {
+  display: flex;
+  align-items: center;
+  gap: var(--spacing-8);
+}
+
+/* La lista mide 240px exactos (5 filas de 48px) y scrollea con la barra
+   del kit. Verificado sobre `Empty state container` (5431:16008): mide
+   360×240 y ubica el List box en x=14, no en x=0 — esos 14px son la
+   canaleta que ocupa el `Teal Dot Container` de cada fila, que vive en
+   x=-14 respecto del listbox (ver listbox.css). El scrollbar queda a
+   x=364, o sea contra el borde derecho del contenedor.
+
+   El padding-inline-start replica esa canaleta; el scrollbar nativo se
+   pinta contra el borde del contenedor, por fuera del padding, así que
+   cae justo donde Figma lo dibuja. */
+.notification-modal__list {
+  height: 15rem; /* 240px — 5 filas de 48px */
+  display: flex;
+  flex-direction: column;
+  padding-inline-start: 0.875rem; /* 14px — canaleta del badge de no leído */
+  overflow-y: auto;
+}
+
+/* El `Scrollbar` es un nodo propio del símbolo (5431:16015, 8×240 en
+   x=364), no un adorno que aparezca solo al desbordar: Figma lo dibuja
+   como parte de la anatomía del modal. El scrollbar nativo, en cambio,
+   solo se pinta cuando hay overflow real, así que con pocas
+   notificaciones la lista quedaba sin barra.
+
+   `scrollbar-gutter: stable` reserva la canaleta de 8px siempre, con lo
+   cual el track queda visible incluso sin overflow y el contenido no se
+   corre cuando aparece o desaparece el thumb.
+
+   El modal es una superficie oscura en los dos temas, así que fija el
+   par del Scrollbar en su propio bloque de tokens (ver arriba) en vez de
+   heredar el del tema de la página — docs/Scrollbar.md §3.1. */
+.notification-modal__list.scrollbar {
+  scrollbar-gutter: stable;
+}
+
+/* — NotificationPanel — §4: reutiliza el patrón de Dual Panel.
+
+   Corregido — el panel es una superficie con caja propia, no un bloque
+   transparente. `get_variable_defs` sobre 11513:9824 devuelve
+   `notificationPanel/background` = #0f2144 (blue-800) y
+   `radius/sizes/12px`; el render lo confirma (fondo sólido #0f2144 en
+   todo el frame, y el perfil de la esquina superior izquierda llega a
+   inset 0 en dy=11 → radio 12px). Nada de eso estaba implementado: el
+   panel se dibujaba sin fondo ni radio, apoyado sobre lo que hubiera
+   detrás.
+
+   El contenido arranca en x=32/y=32 en los dos symbols (`_Header` en
+   32,32), así que el padding es 32px parejo. */
+.notification-panel {
+  display: flex;
+  flex-direction: column;
+  gap: var(--spacing-16);
+  width: 100%;
+  max-width: 106rem; /* 1696px */
+  padding: var(--spacing-32);
+  border-radius: var(--radius-size-12);
+  background-color: var(--notification-panel-background);
+  color: var(--notification-panel-typography);
+  font-family: var(--typography-family-lato);
+}
+
+/* `_Header` (1632×40): título a la izquierda, slot de Button a la
+   derecha. El Button mide 175×40 = `size="medium"`. */
+.notification-panel__header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--spacing-16);
+  min-height: var(--spacing-40);
+}
+
+/* `montserrat/20px/semibold` — verificado en vivo. El line-height del
+   token es 30px, que es exactamente 1.5 × 20. */
+.notification-panel__title {
+  font-family: var(--typography-family-montserrat);
+  font-weight: var(--typography-weight-semibold);
+  font-size: var(--typography-size-20);
+  line-height: var(--typography-line-height-1-5);
+  letter-spacing: var(--typography-letter-spacing-5);
+}
+
+/* §4: `Filter Container` mide 777×69 y contiene 3 `Filters` de 248,33px
+   cada uno — o sea 3 columnas iguales con 16px de gap
+   (3 × 248,33 + 2 × 16 = 777). Ocupa el ancho de la lista, no el del
+   panel entero: el detalle de la derecha no tiene filtros encima.
+
+   Antes era un `flex` con `flex-wrap` y un `minWidth` inline de 16rem en
+   el buscador, que daba tres campos de anchos distintos. */
+.notification-panel__filters {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  align-items: flex-end;
+  gap: var(--spacing-16);
+  /* Los filtros miden exactamente lo mismo que la lista: verificado por
+     píxel, tanto la franja de filtros como el Divider de cada fila van
+     de x=32 a x=808 (777px). Se expresa en función de la mitad del
+     panel —igual que la lista— en vez de fijar 777px, para que los dos
+     bloques sigan alineados cuando el panel cambia de ancho:
+     50% de 1632 = 816, menos los 35px de aire + _Separator = 781, a 4px
+     del valor de Figma (que reparte 1624 de 1632 y deja 8 sin asignar). */
+  max-width: calc(50% - 2.1875rem);
+}
+
+@media (max-width: 64rem) {
+  .notification-panel__filters {
+    grid-template-columns: 1fr;
+    max-width: none;
+  }
+}
+
+/* `Items List Container` mide 1632×715 y reparte, medido sobre el nodo
+   y confirmado por píxel sobre el render:
+
+     Item Container  x=0    777px   (la lista)
+     _Separator      x=793   19px   (Scrollbar 8px + Divider vertical)
+     Content         x=812  812px   (el detalle)
+
+   La cuenta que importa: **812 + 812 = 1624 sobre 1632**, o sea las dos
+   mitades son `1fr 1fr` EXACTAS y **sin gap** entre ellas. El
+   `_Separator` de 19px no es un gap: vive DENTRO de la mitad izquierda,
+   que por eso reparte 777 (lista) + 16 (aire) + 19 (separador) = 812.
+
+   `DualPanel` ya no trae `gap` entre columnas (se corrigió en su propia
+   auditoría por el mismo motivo), así que acá solo queda el `min-height`.
+   El ancho de la lista sí se acota explícitamente: el `_Separator` de
+   NotificationPanel mide 19px y el de DualPanel 17px. */
+/* El DualPanel va embebido dentro del NotificationPanel, que ya aporta
+   su propia caja (fondo blue-800, radio 12px y 32px de padding). Sin
+   esto, el DualPanel dibujaría una segunda caja idéntica adentro y su
+   padding sumaría 64px al inset lateral del contenido — el mismo
+   problema que tenía el Listbox dentro del modal. */
+.notification-panel__dual {
+  padding: 0;
+  border-radius: var(--radius-size-0);
+  background-color: transparent;
+  max-width: none;
+}
+
+.notification-panel__dual .dual-panel__main {
+  min-height: 0;
+}
+
+/* La lista ocupa 777 de los 812 de su mitad; los 35 restantes son el
+   aire (16px) y el `_Separator` (19px). Verificado por píxel: tanto el
+   Divider de cada fila como la franja de filtros van de x=32 a x=808 —
+   777px exactos en los dos casos. */
+.notification-panel__dual .dual-panel__list {
+  padding-inline-end: 2.1875rem; /* 35px = 16 de aire + 19 del _Separator */
+}
+
+/* El Divider vertical del `_Separator` está a 17px del inicio de éste,
+   o sea pegado al borde de la mitad izquierda. DualPanel lo dibuja como
+   `border-inline-start` del detalle con `divider/primary` (#fdfdfd);
+   Figma usa el mismo token acá, así que solo hay que sacarle el padding
+   que lo separaba del borde. */
+.notification-panel__dual .dual-panel__detail {
+  padding-inline-start: var(--spacing-16);
+}
+
+/* 715px es el alto del `Items List Container`; no es un valor de diseño
+   sino el del frame de ejemplo (920 − 32 de padding − 40 del header − 16
+   − 69 de filtros − 16 − 32), así que va como `max-height` y no como
+   alto fijo: el panel se adapta a lo que tenga disponible.
+
+   Las dos columnas comparten el tope pero no el comportamiento: la lista
+   scrollea siempre que le sobren filas, mientras el detalle solo lo hace
+   si su texto realmente desborda. Por eso el detalle centra su contenido
+   cuando está vacío (el Empty State) en lugar de estirarlo. */
+.notification-panel__dual .dual-panel__list,
+.notification-panel__dual .dual-panel__detail {
+  max-height: 44.6875rem; /* 715px */
+  overflow-y: auto;
+}
+
+/* El Empty State del slot derecho se centra en el alto disponible, como
+   en el symbol `Type=empty` (la ilustración queda a media altura de los
+   715px, no pegada arriba). */
+.notification-panel__dual .dual-panel__detail:has(.state-screen) {
+  justify-content: center;
+}
+
+/* `.dual-panel__list` ya trae la clase `.scrollbar` desde DualPanel.jsx;
+   el detalle no, así que se le aplican las mismas reglas acá. El color lo
+   resuelven los tokens del tema, que el panel hereda de su propio
+   contenedor — ver docs/Scrollbar.md.
+
+   El grosor estándar no se declara: en Chrome desactiva el estilado de
+   `::-webkit-scrollbar`. Ver scrollbar.css. */
+
+.notification-panel__dual .dual-panel__detail::-webkit-scrollbar {
+  width: var(--scrollbar-size);
+  height: var(--scrollbar-size);
+}
+
+.notification-panel__dual .dual-panel__detail::-webkit-scrollbar-track {
+  background-color: var(--scrollbar-background);
+  border-radius: var(--scrollbar-radius-track);
+}
+
+.notification-panel__dual .dual-panel__detail::-webkit-scrollbar-thumb {
+  border: var(--border-weight-1) var(--border-style-solid) var(--scrollbar-border);
+  border-radius: var(--scrollbar-radius-thumb);
+  background-color: transparent;
+}
+
+/* `_Header` del slot Content: Title (27px) + Subtitle (24px).
+   `montserrat/18px/medium` para el título ya lo aporta DualPanel; el
+   subtítulo usa `lato/16px/regular` con
+   `notificationPanel/typography/secondary/default` = #7b808c. */
+.notification-panel__detail-subtitle {
+  margin-block-start: calc(var(--spacing-16) * -1 + var(--spacing-4));
+  color: var(--notification-panel-typography-secondary);
+  font-size: var(--typography-size-16);
+  line-height: var(--typography-line-height-1-5);
+  letter-spacing: var(--typography-letter-spacing-3);
+}
+
+/* ⚠️ Estos alias se declaran acá, sobre el selector del componente, y no
+   en el bloque `:root` / `[data-theme]`.
+
+   Un `var()` dentro de una custom property se sustituye en el elemento
+   donde está DECLARADA, y el valor ya resuelto se hereda fijo hacia
+   abajo. Declarado en `:root`, `var(--typography-primary)` quedaba
+   congelado en el valor del tema de la página — y adentro de una isla
+   oscura (Panel, Combo Box, FAQs Panel…), que fija su propio juego de
+   tokens, el texto salía blue-900 sobre blue-800: ilegible.
+
+   Declarado sobre el componente, se resuelve con lo que el componente
+   hereda, que es lo correcto esté donde esté. */
+
+.notification-modal {
+  --notification-modal-typography: var(--typography-primary);
+}
+
+.notification-panel {
+  --notification-panel-typography: var(--typography-primary);
+  --notification-panel-typography-default: var(--selection-default);
+  --notification-panel-typography-hover: var(--selection-hover);
+  --notification-panel-icon-default: var(--selection-default);
+  --notification-panel-icon-hover: var(--selection-hover);
+}
+
+/* Alias que cambian por modo, sobre el selector del componente: un
+   `var()` en una custom property se resuelve donde está declarada. Ver
+   Quick start/Quick Start.md §10. */
+
+.notification-panel {
+  --notification-panel-typography-secondary: var(--typography-secondary);
+}
+
+/* `selection/active` cambia por modo, así que va sobre el selector
+   del componente — ver Quick start/Quick Start.md §10. */
+
+.notification-panel {
+  --notification-panel-typography-active: var(--selection-active);
+  --notification-panel-icon-active: var(--selection-active);
+}

@@ -1,0 +1,159 @@
+/* ===================================================================
+   AUREAL — Data Box
+   Spec: componentes/data-box-especificacion.md (Figma 10128:2409)
+
+   Muestra un valor numérico clave (precio, monto, variación) con un
+   label flotante sobre el borde superior. Es de solo lectura: §7.3 pide
+   no darle interactividad sin confirmarlo con diseño.
+
+   Reutiliza Tag para el indicador de variación (§7.1).
+   =================================================================== */
+
+/* ===================================================================
+   TOKENS — uno por modo, tal cual la tabla de variables del componente
+
+     Variable                   darkMode          lightMode
+     data box/background/default color/blue/800   color/neutral/60
+     data box/typography/default primary          primary
+     data box/border/default     color/teal/500   color/teal/600
+     data box/border/success     color/green/600  igual
+     data box/border/error       color/red/500    igual
+     data box/border/warning     color/yellow/500 igual
+     data box/border/informative color/cyan/500   igual
+
+   Los cuatro bordes de feedback no cambian con el tema; el `default`
+   sí, un paso de teal, como el resto de los acentos del kit.
+   =================================================================== */
+
+:root,
+[data-theme='light'] {
+  --data-box-background-default: var(--color-neutral-60);
+  --data-box-border-default: var(--color-teal-600);
+}
+
+[data-theme='dark'] {
+  --data-box-background-default: var(--color-blue-800);
+  --data-box-border-default: var(--color-teal-500);
+}
+
+:root {
+  --data-box-border-success: var(--color-green-600);
+  --data-box-border-error: var(--color-red-500);
+  --data-box-border-warning: var(--color-yellow-500);
+  --data-box-border-informative: var(--color-cyan-500);
+}
+
+.databox {
+  position: relative;
+  display: flex;
+  align-items: center;
+  height: var(--spacing-40);
+  /* Los 5 symbols miden 197px, un ancho consistente que parece
+     deliberado (no varía entre tipos), así que se mantiene como medida
+     por defecto. Pero se implementa con `width` + `max-width: 100%` en
+     vez de un ancho rígido: un Data Box dentro de una grilla de
+     cotizaciones más angosta se achica en vez de desbordar, y el
+     `min-width` sigue protegiendo la legibilidad del valor. */
+  width: 12.3125rem; /* 197px */
+  min-width: 10.875rem; /* 174px */
+  max-width: 100%;
+  /* Confirmado en vivo (get_variable_defs, nodo 10128:2409): spacing/12px
+     está presente en el árbol — es el padding vertical del Field, que
+     esta implementación no tenía (el alto fijo de 40px disimulaba su
+     ausencia visualmente, pero no es el CSS exacto). */
+  /* El Field mide 40px de alto con el texto de 21px a y=9,5 — o sea
+     9,5px arriba y abajo. Se mantiene el alto fijo de 40px y el
+     padding-block de 12px queda como respaldo si el contenido creciera;
+     `align-items: center` es lo que gobierna la posición real. */
+  padding-block: var(--spacing-12);
+  padding-inline: var(--spacing-8);
+  gap: var(--spacing-8);
+  border: var(--border-weight-1) var(--border-style-solid) var(--data-box-border-default);
+  border-radius: var(--radius-size-12);
+  background-color: var(--data-box-background-default);
+  color: var(--data-box-typography-default);
+  font-family: var(--typography-family-lato);
+  font-weight: var(--typography-weight-regular);
+  font-size: var(--typography-size-14);
+  line-height: var(--typography-line-height-1-5);
+  letter-spacing: var(--typography-letter-spacing-3);
+}
+
+/* Corregido — el valor NO se centra cuando no hay Tag.
+   `get_metadata` sobre `Type=default` (10128:2422) ubica el texto en
+   `x=8` con 178,97px de ancho sobre un Field de 196,97: ocupa todo el
+   espacio disponible **alineado a la izquierda**, igual que en los tipos
+   con Tag. Verificado por píxel: en el render el valor de `default`
+   arranca en x=30 (el symbol empieza en 21, más 8 de padding = 29), no
+   en el centro de la caja.
+
+   En los tipos con Tag el reparto es el mismo: el texto toma el espacio
+   sobrante y el Tag queda pegado al borde derecho — en `Type=success`
+   el texto va de x=8 a 117 y el Tag de 117 a 189, con los mismos 8px de
+   padding en los dos extremos y **sin gap** entre ellos (el aire lo
+   aporta el propio padding interno del Tag). */
+.databox__value {
+  flex: 1 1 auto;
+}
+
+/* — Label flotante — §1 y §7.2.
+   El fondo del label tiene que coincidir con el del contenedor para
+   "cortar" la línea del borde. Se expone como --databox-label-bg para
+   poder ajustarlo cuando el Data Box va sobre otro fondo: si no
+   coincide, el efecto se rompe y queda un recuadro de color encima
+   del borde. */
+.databox__label {
+  position: absolute;
+  top: -0.5625rem; /* -9px */
+  /* Corregido — el label arranca en `x=20`, no en `x=8`. El frame
+     `Label` está en x=20 con su texto a x=4 adentro, o sea que el glifo
+     cae en x=24 del componente: verificado por píxel sobre el render
+     (el texto "Compra" empieza en x=45 y el symbol en x=21 → 45−21=24).
+     Con los 8px que tenía, el label quedaba 12px corrido a la izquierda
+     respecto del diseño. */
+  inset-inline-start: var(--spacing-20);
+  /* Sin el tope de 91px del symbol: con ellipsis, un label más largo que
+     "Compra" se leía cortado. Crece a lo ancho y en una sola línea —
+     envolver no es opción, porque el label va montado sobre la línea del
+     borde y una segunda línea taparía el valor. */
+  white-space: nowrap;
+  /* El frame Label mide 51px con el texto de 43px a x=4: 4px de padding
+     por lado, que es lo que "corta" la línea del borde. */
+  padding-inline: var(--spacing-4);
+  background-color: var(--databox-label-bg, var(--data-box-background-default));
+  color: var(--data-box-typography-default);
+  font-size: var(--typography-size-12);
+  line-height: var(--typography-line-height-1-5);
+  letter-spacing: var(--typography-letter-spacing-2);
+}
+
+.databox__value {
+  min-width: 0;
+  /* Nunca se recorta: el texto envuelve y el contenedor crece. Antes
+     llevaba `text-overflow: ellipsis` y el contenido largo se leía con
+     "…" — ver Quick start/Quick Start.md §12.2. */
+  overflow-wrap: anywhere;
+}
+
+/* — Tipos — §3 */
+.databox--success { border-color: var(--data-box-border-success); }
+.databox--negative { border-color: var(--data-box-border-error); }
+.databox--warning { border-color: var(--data-box-border-warning); }
+.databox--informative { border-color: var(--data-box-border-informative); }
+
+/* ⚠️ Estos alias se declaran acá, sobre el selector del componente, y no
+   en el bloque `:root` / `[data-theme]`.
+
+   Un `var()` dentro de una custom property se sustituye en el elemento
+   donde está DECLARADA, y el valor ya resuelto se hereda fijo hacia
+   abajo. Declarado en `:root`, `var(--typography-primary)` quedaba
+   congelado en el valor del tema de la página — y adentro de una isla
+   oscura (Panel, Combo Box, FAQs Panel…), que fija su propio juego de
+   tokens, el texto salía blue-900 sobre blue-800: ilegible.
+
+   Declarado sobre el componente, se resuelve con lo que el componente
+   hereda, que es lo correcto esté donde esté. */
+
+.databox {
+  --data-box-typography-default: var(--typography-primary);
+}

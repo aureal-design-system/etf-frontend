@@ -1,0 +1,1076 @@
+/* ===================================================================
+   AUREAL — style.css
+   Hoja de estilos principal construida 100% sobre los tokens v1.3.
+   Orden de capas:
+     1. tokens.css      → primitivos (colores, escalas, sombras…)
+     2. typography.css  → estilos de texto compuestos
+     3. este archivo    → capa semántica + reset + base + layout (con los
+                          breakpoints S / M / L, §4.1) + componentes
+   Regla: fuera de tokens.css no debe haber ni un valor hardcodeado.
+   =================================================================== */
+
+@import './tokens.css';
+@import './typography.css';
+@import './components.css';
+@import './screens.css';
+
+/* ===================================================================
+   1. CAPA SEMÁNTICA
+   Alias con intención (qué significa) apuntando a primitivos (qué es).
+   Los componentes consumen SIEMPRE estos, nunca los primitivos.
+   =================================================================== */
+
+:root {
+  /* — Marca — */
+  --brand-primary: var(--color-teal-500);
+  --brand-primary-hover: var(--color-teal-600);
+  --brand-primary-active: var(--color-teal-700);
+  --brand-primary-subtle: var(--color-teal-50);
+  --brand-secondary: var(--color-blue-900);
+  --brand-accent: var(--color-lightblue-500);
+
+  /* — Fondos de plataforma — `background/*` en Figma.
+     Son los fondos de las PANTALLAS, no de los componentes: cada
+     componente trae su propio color y manda sobre estos. */
+  --background-primary: var(--color-neutral-60); /* #f8f8f8 */
+  --background-secondary: var(--color-neutral-80);
+  --background-tertiary: var(--color-neutral-50); /* #fdfdfd */
+
+  /* — Superficies — alias semánticos de los tres fondos. */
+  --surface-page: var(--background-primary);
+  --surface-raised: var(--background-tertiary);
+  --surface-sunken: var(--background-secondary);
+  --surface-inverse: var(--color-blue-900);
+  --surface-overlay: var(--opacities-neutral-900-50);
+
+  /* — Texto —
+     ⚠️ Corregido: `typography/primary` en modo claro es blue/900
+     (#061533), no neutral/900 (#181a1b). Lo dan las tablas de Cards,
+     Calendar, Checkbox y Chip, todas con el mismo alias. */
+  --text-primary: var(--color-blue-900);
+  --text-secondary: var(--color-neutral-600);
+  --text-tertiary: var(--color-neutral-600); /* neutral-400 daba 2,69:1 sobre claro */
+  --text-on-brand: var(--color-neutral-50);
+  --text-on-inverse: var(--color-neutral-50);
+  --text-link: var(--color-cyan-600);
+  --text-disabled: var(--color-neutral-300);
+
+  /* — Bordes — */
+  --border-subtle: var(--color-neutral-100);
+  --border-default: var(--color-neutral-200);
+  --border-strong: var(--color-neutral-400);
+  --border-brand: var(--brand-primary);
+  --border-focus: var(--color-cyan-400);
+
+  /* — Feedback — */
+  --feedback-success: var(--color-green-600);
+  --feedback-success-surface: var(--color-green-50);
+  --feedback-warning: var(--color-orange-300);
+  --feedback-warning-surface: var(--color-orange-50);
+  --feedback-danger: var(--color-red-500);
+  --feedback-danger-surface: var(--color-red-50);
+  --feedback-info: var(--color-cyan-500);
+  --feedback-info-surface: var(--color-cyan-50);
+
+  /* — Elevación (sombra proyectada, no glow) — */
+  --elevation-1: 0 var(--spacing-2) var(--spacing-4) var(--opacities-neutral-900-25);
+  --elevation-2: 0 var(--spacing-4) var(--spacing-12) var(--opacities-neutral-900-25);
+  --elevation-3: var(--unknown-shadow);
+
+  /* — Foco —
+     Ningún spec del kit documenta :focus-visible; se agrega porque sin
+     anillo de foco los componentes son inusables por teclado. El color
+     vive acá para no repetirlo en cada componente. */
+  --focus-ring-color: var(--color-lightblue-200);
+  --focus-ring-width: var(--border-weight-2);
+  --focus-ring-offset: var(--spacing-2);
+
+  /* — Transiciones — */
+  --motion-fast: 120ms ease;
+  --motion-base: 200ms ease;
+  /* Para el hover de superficies grandes —una fila, una tarjeta—: con
+     120ms un halo que aparece sobre toda la caja se lee como un golpe.
+     Más larga y con una curva que frena al final, entra suave. */
+  --motion-soft: 260ms cubic-bezier(0.22, 0.61, 0.36, 1);
+
+  /* — Movimiento del documento de componentes (Versión 1.0) —
+
+     Los nombres y valores del checklist de conformidad: `motion.base`,
+     `motion.fast` y las tres curvas `ease.*`. Son los que usan las
+     animaciones de ENTRADA y SALIDA (montar / desmontar) de Access
+     Panel, Modal, Backdrop y Alert.
+
+     ⚠️ No reemplazan a `--motion-fast` / `--motion-base` de arriba, que
+     son las transiciones de hover y foco de todo el kit (120 / 200ms).
+     El documento llama `motion.fast` a 200ms y `motion.base` a 320ms:
+     los mismos nombres con otros valores. Igualarlos cambiaría el ritmo
+     de cada hover del sistema, así que queda anotado como inconsistencia
+     para resolver con Diseño (docs/Checklist-conformidad.md). */
+  --duration-base: 320ms; /* motion.base */
+  --duration-fast: 200ms; /* motion.fast */
+  --ease-decelerate: cubic-bezier(0, 0, 0.2, 1); /* entradas */
+  --ease-accelerate: cubic-bezier(0.4, 0, 1, 1); /* salidas */
+  --ease-standard: cubic-bezier(0.4, 0, 0.2, 1); /* cambios sin entrada/salida */
+  /* Alerts: duraciones que el documento da fuera de los dos tokens
+     (240 / 110ms). Se declaran como tokens propios para que no queden
+     escritas a mano — ver inconsistencia 3 del checklist. */
+  --duration-alert-content-in: 240ms;
+  --duration-alert-content-out: 110ms;
+
+  /* — Layout — */
+  --layout-max-width: 75rem;
+  --layout-gutter: var(--spacing-24);
+}
+
+/* Tema oscuro.
+
+   El selector es `[data-theme='dark']` a secas, no `:root[...]`: así el
+   tema se puede acotar a un contenedor —una sección de la documentación
+   con su propio switch, un panel oscuro dentro de una página clara— sin
+   tocar el `<html>`. Las custom properties se heredan, así que todo el
+   subárbol queda en ese tema. En el `<html>` funciona igual que antes.
+
+   El bloque `[data-theme='light']` que sigue devuelve los mismos tokens
+   a sus valores de `:root`, para el caso inverso: un contenedor claro
+   adentro de una página oscura. Sin él, heredaría los del ancestro. */
+:root[data-theme='dark'],
+[data-theme='dark'] {
+  /* ⚠️ Corregido contra la tabla `background/*`: el fondo primario de una
+     pantalla oscura es blue-800, no blue-900, y el secundario es
+     blue-900 — que además saca el único hex hardcodeado que quedaba
+     fuera de tokens.css (#04102A). */
+  --background-primary: var(--color-blue-800); /* #0f2144 */
+  --background-secondary: var(--color-blue-900); /* #061533 */
+  --background-tertiary: var(--color-blue-700); /* #152d5c */
+
+  --surface-page: var(--background-primary);
+  --surface-raised: var(--background-tertiary);
+  --surface-sunken: var(--background-secondary);
+  --surface-inverse: var(--color-neutral-50);
+  --surface-overlay: var(--opacities-blue-900-75);
+
+  --text-primary: var(--color-neutral-50);
+  --text-secondary: var(--color-neutral-300);
+  --text-tertiary: var(--color-neutral-400);
+  --text-on-inverse: var(--color-neutral-900);
+  --text-link: var(--color-lightblue-200);
+  --text-disabled: var(--color-neutral-600);
+
+  --border-subtle: var(--color-blue-700);
+  --border-default: var(--color-blue-600);
+  --border-strong: var(--color-blue-500);
+
+  --brand-primary: var(--color-teal-400);
+  --brand-primary-hover: var(--color-teal-300);
+  --brand-primary-active: var(--color-teal-500);
+  --brand-primary-subtle: var(--color-blue-800);
+  --text-on-brand: var(--color-blue-900);
+
+  --feedback-success: var(--color-green-300);
+  --feedback-success-surface: var(--color-green-900);
+  --feedback-warning: var(--color-orange-300);
+  --feedback-warning-surface: var(--color-orange-900);
+  --feedback-danger: var(--color-red-300);
+  --feedback-danger-surface: var(--color-red-900);
+  --feedback-info: var(--color-cyan-300);
+  --feedback-info-surface: var(--color-cyan-900);
+
+  --elevation-1: var(--glow-level-1);
+  --elevation-2: var(--glow-level-3);
+  --elevation-3: var(--glow-level-5);
+
+  --focus-ring-color: var(--color-lightblue-300);
+}
+/* Contenedor claro dentro de un ancestro oscuro: devuelve los tokens
+   que pisa el bloque de arriba a sus valores de `:root`. Generado a
+   partir de ese bloque — si se agrega un token al tema oscuro, hay
+   que agregarlo acá también. */
+[data-theme='light'] {
+  --background-primary: var(--color-neutral-60);
+  --background-secondary: var(--color-neutral-80);
+  --background-tertiary: var(--color-neutral-50);
+  --surface-page: var(--background-primary);
+  --surface-raised: var(--background-tertiary);
+  --surface-sunken: var(--background-secondary);
+  --surface-inverse: var(--color-blue-900);
+  --surface-overlay: var(--opacities-neutral-900-50);
+  --text-primary: var(--color-blue-900);
+  --text-secondary: var(--color-neutral-600);
+  --text-tertiary: var(--color-neutral-600); /* neutral-400 daba 2,69:1 sobre claro */
+  --text-on-inverse: var(--color-neutral-50);
+  --text-link: var(--color-cyan-600);
+  --text-disabled: var(--color-neutral-300);
+  --border-subtle: var(--color-neutral-100);
+  --border-default: var(--color-neutral-200);
+  --border-strong: var(--color-neutral-400);
+  --brand-primary: var(--color-teal-500);
+  --brand-primary-hover: var(--color-teal-600);
+  --brand-primary-active: var(--color-teal-700);
+  --brand-primary-subtle: var(--color-teal-50);
+  --text-on-brand: var(--color-neutral-50);
+  --feedback-success: var(--color-green-600);
+  --feedback-success-surface: var(--color-green-50);
+  --feedback-warning: var(--color-orange-300);
+  --feedback-warning-surface: var(--color-orange-50);
+  --feedback-danger: var(--color-red-500);
+  --feedback-danger-surface: var(--color-red-50);
+  --feedback-info: var(--color-cyan-500);
+  --feedback-info-surface: var(--color-cyan-50);
+  --elevation-1: 0 var(--spacing-2) var(--spacing-4) var(--opacities-neutral-900-25);
+  --elevation-2: 0 var(--spacing-4) var(--spacing-12) var(--opacities-neutral-900-25);
+  --elevation-3: var(--unknown-shadow);
+  --focus-ring-color: var(--color-lightblue-200);
+}
+
+
+/* ===================================================================
+   2. RESET
+   =================================================================== */
+
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+
+* {
+  margin: 0;
+  padding: 0;
+}
+
+html {
+  -webkit-text-size-adjust: 100%;
+  scroll-behavior: smooth;
+}
+
+body {
+  min-height: 100vh;
+  background-color: var(--surface-page);
+  color: var(--text-primary);
+  font-family: var(--typography-family-lato);
+  font-size: var(--typography-size-16);
+  font-weight: var(--typography-weight-regular);
+  line-height: var(--typography-line-height-1-5);
+  letter-spacing: var(--typography-letter-spacing-3);
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+  transition: background-color var(--motion-base), color var(--motion-base);
+}
+
+img,
+picture,
+svg,
+video,
+canvas {
+  display: block;
+  max-width: 100%;
+  height: auto;
+}
+
+input,
+button,
+textarea,
+select {
+  font: inherit;
+  color: inherit;
+}
+
+ul[role='list'],
+ol[role='list'] {
+  list-style: none;
+}
+
+:focus-visible {
+  outline: var(--border-weight-2) var(--border-style-solid) var(--border-focus);
+  outline-offset: var(--spacing-2);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    /* Sin el delay, una entrada escalonada (Access Panel) dejaba los
+       ítems invisibles hasta 360ms aunque la animación ya no corriera. */
+    animation-delay: 0ms !important;
+    transition-duration: 0.01ms !important;
+    transition-delay: 0ms !important;
+    scroll-behavior: auto !important;
+  }
+}
+
+/* ===================================================================
+   3. ELEMENTOS BASE
+   =================================================================== */
+
+h1 {
+  font-family: var(--typography-family-montserrat);
+  font-size: var(--typography-size-32);
+  font-weight: var(--typography-weight-semibold);
+  line-height: var(--typography-line-height-1-5);
+  letter-spacing: var(--typography-letter-spacing-8);
+}
+
+h2 {
+  font-family: var(--typography-family-montserrat);
+  font-size: var(--typography-size-24);
+  font-weight: var(--typography-weight-semibold);
+  line-height: var(--typography-line-height-1-5);
+  letter-spacing: var(--typography-letter-spacing-6);
+}
+
+h3 {
+  font-family: var(--typography-family-montserrat);
+  font-size: var(--typography-size-20);
+  font-weight: var(--typography-weight-medium);
+  line-height: var(--typography-line-height-1-5);
+  letter-spacing: var(--typography-letter-spacing-5);
+}
+
+h4 {
+  font-family: var(--typography-family-montserrat);
+  font-size: var(--typography-size-16);
+  font-weight: var(--typography-weight-semibold);
+  line-height: var(--typography-line-height-1-5);
+  letter-spacing: var(--typography-letter-spacing-3);
+}
+
+/* Sin `max-width`. Tenía `68ch` como medida de lectura, y eso hacía que
+   cualquier descripción dentro de un contenedor ancho se cortara en
+   renglones de ~560px dejando media caja vacía — tantos componentes lo
+   pisaban con `max-width: none` que el tope era la excepción, no la
+   regla. Los textos se adaptan al ancho de su contenedor. */
+p {
+  margin-block-end: var(--typography-paragraph-spacing-24);
+  color: var(--text-secondary);
+}
+
+p:last-child {
+  margin-block-end: var(--spacing-0);
+}
+
+small {
+  font-size: var(--typography-size-12);
+  color: var(--text-tertiary);
+}
+
+a {
+  color: var(--text-link);
+  text-decoration-thickness: var(--border-weight-1);
+  text-underline-offset: var(--spacing-3);
+  transition: color var(--motion-fast);
+}
+
+a:hover {
+  color: var(--brand-primary-hover);
+}
+
+code,
+pre,
+kbd {
+  font-family: ui-monospace, 'SF Mono', 'Menlo', monospace;
+  font-size: var(--typography-size-12);
+}
+
+code {
+  background-color: var(--surface-sunken);
+  border: var(--border-weight-1) var(--border-style-solid) var(--border-subtle);
+  border-radius: var(--radius-size-4);
+  padding: 0 var(--spacing-4);
+}
+
+hr {
+  border: none;
+  border-block-start: var(--border-weight-1) var(--border-style-solid) var(--border-subtle);
+  margin-block: var(--spacing-32);
+}
+
+::selection {
+  background-color: var(--color-teal-200);
+  color: var(--color-blue-900);
+}
+
+/* ===================================================================
+   4. LAYOUT
+   =================================================================== */
+
+.container {
+  width: 100%;
+  max-width: var(--layout-max-width);
+  margin-inline: auto;
+  padding-inline: var(--layout-gutter);
+}
+
+.stack > * + * {
+  margin-block-start: var(--spacing-16);
+}
+
+.stack-lg > * + * {
+  margin-block-start: var(--spacing-32);
+}
+
+.row {
+  display: flex;
+  align-items: center;
+  gap: var(--spacing-12);
+  flex-wrap: wrap;
+}
+
+.grid {
+  display: grid;
+  gap: var(--spacing-16);
+  grid-template-columns: repeat(auto-fill, minmax(13rem, 1fr));
+}
+
+.section {
+  padding-block: var(--spacing-48);
+}
+
+/* ===================================================================
+   4.1 BREAKPOINTS — grilla por tamaño
+   Fuente: Quick start/Quick Start.md — leer antes de tocar esta sección.
+
+   Tres tamaños, todos desktop (por debajo de 1280px no es alcance), y
+   cada uno con su propio kit de Figma:
+
+     Tamaño  Frame        Rango (decisión)   Kit de Figma
+     S       1280 × 832   hasta 1599px       UI KIT - Desktop S  MCjN7aWyUvuFHg3czRbEAk
+     M       1920 × 1080  1600 a 2239px      UI KIT - Desktop M  ERctFM7NerRqafhMAGTNiu
+     L       2560 × 1440  2240px o más       UI KIT-Desktop L    XPjXTsTbYuZmTkdiI22w5H
+
+   Grillas: AUREAL 3.0 (PIbsxb44izVRBsB4r7jTuS), página "Layouts,
+   Espaciados y Grillas" — S 8588:23, M 8588:30, L 8589:42.
+
+   Los cortes van a mitad de camino entre frames (1600 entre 1280 y
+   1920; 2240 entre 1920 y 2560): cada ancho real toma el kit más
+   cercano. No vienen de Figma — Quick start/Quick Start.md §11.1, a validar con diseño.
+
+   QUÉ HACE ESTA SECCIÓN
+
+   Sólo la grilla de layout de cada tamaño: columnas, gutter, margen,
+   separación con el Header, los tokens de chrome (alto del Header,
+   ancho de la Sidebar) que consumen header.css, sidebar.css y las
+   pantallas, y las columnas que ocupa cada componente contenedor.
+
+   NO escala componentes. Los tres kits usan los mismos primitivos
+   (`spacing/*`, `typography/size/*`, `icons/size/*` valen lo mismo en
+   S, M y L): lo que cambia entre tamaños son los valores de cada
+   componente, y no siguen ninguna proporción común (en L el Button
+   medium pasa de 40 a 48, pero los íconos siguen en 32 y los paddings
+   en 8). Esos valores van en la hoja de cada componente, con el
+   `@media` de su tamaño — Quick start/Quick Start.md §11.7.
+
+   M es la base: a 1920 el kit se ve igual que sin esta sección.
+
+   Los cortes van como literal porque las custom properties no
+   funcionan en la condición de un `@media` (Quick start/Quick Start.md §11.5).
+
+   Antes vivía en su propio archivo (breakpoints.css), importado justo
+   después de tokens.css. Ninguna regla depende de ese orden: los
+   tokens `--grid-*`, `--layout-*` y `--span-*` sólo se declaran acá, y
+   las reglas de COLUMNAS POR COMPONENTE le ganan al `max-width` de cada
+   componente por especificidad, no por orden.
+   =================================================================== */
+
+/* ===================================================================
+   4.1.1 M — 1920 × 1080 (Grilla Responsive M, 8588:30) — base
+
+   Contenido en x=184 sobre una Sidebar de 152 → margen 32 de los DOS
+   lados (decisión: valen los frames, no el texto que dice "sin margen
+   del lado del sidebar"). Ancho 1704, 12 columnas STRETCH, gutter 32.
+   El contenido arranca 56px debajo del Header de 72 y termina 32px
+   antes del borde.
+
+   ⚠️ Literales en rem, no `var(--spacing-*)`: son medidas de la grilla
+   de cada frame, no de la escala de spacing, y así se lee de dónde sale
+   cada número en los tres tamaños.
+   =================================================================== */
+
+:root {
+  --grid-columns: 12;
+  --grid-gutter: 2rem; /* 32px */
+  --grid-margin: 2rem; /* 32px */
+  --layout-content-top: 3.5rem; /* 56px: de y=72 a y=128 */
+  --layout-content-bottom: 2rem; /* 32px */
+
+  /* Chrome. Los kits S y M coinciden (Header 72, Sidebar 152); el kit L
+     los lleva a 128 y 268, más abajo. Lo de adentro (controles de 54,
+     ítems de 110, texto de 16) lo resuelven header.css y sidebar.css con
+     el mismo corte de L. */
+  --layout-header-height: 4.5rem; /* 72px */
+  --layout-sidebar-width: 9.5rem; /* 152px */
+
+  /* Columnas de cada componente contenedor — kit M: Panel S 546 / M 1125
+     / L 1704 = 4 / 8 / 12 columnas de la grilla M; Widget igual; Access
+     Panel 544 = 4; Card L 402 = 3; FAQs inline 832 ≈ 6. Ver 4.1.5
+     COLUMNAS POR COMPONENTE, más abajo. */
+  --span-panel-s: 4;
+  --span-panel-m: 8;
+  --span-panel-l: 12;
+  --span-widget-s: 4;
+  --span-widget-m: 8;
+  --span-widget-l: 12;
+  --span-access-panel: 4;
+  --span-alert-small: 4;
+  --span-alert-large: 12;
+  --span-message: 12;
+  --span-dual-panel: 12;
+  --span-notification-panel: 12;
+  --span-faqs-inline: 6;
+  --span-faqs-side: 12;
+  --span-table: 12;
+  --span-card-l: 3;
+}
+
+/* ===================================================================
+   4.1.2 S — 1280 × 832 (Grilla Responsive S, 8588:23)
+
+   Frame: contenido de 1128 en x=120, gutter 24, margen 32 de los dos
+   lados, contenido 48px debajo del Header, 32 antes del borde.
+
+   El frame de grilla dibuja Header de 64 y Sidebar de 88, pero el kit S
+   tiene Header de 72 y Sidebar de 152, iguales a M: vale el kit
+   (decisión). Por eso el contenido real a 1280 mide 1064, no 1128.
+   =================================================================== */
+
+/* Breakpoint Desktop 1280 × 832 (S) — Quick start/Quick Start.md §11.1.
+   Rango: hasta 1599px (corte a mitad de camino con M). */
+@media (width < 100rem) {
+  :root {
+    --grid-gutter: 1.5rem; /* 24px */
+    --grid-margin: 2rem; /* 32px */
+    --layout-content-top: 3rem; /* 48px: de y=64 a y=112 en el frame */
+
+    /* Columnas en S — decisión: el kit S repite los anchos de M y no
+       define nada para la grilla S. A 1280 hay ~1064px de contenido
+       (columna de ~67): 6 columnas dan ~520, lo más cercano a los 544 de
+       los componentes S; Panel M (1120) no entra y pasa a ancho
+       completo; Card L a 4 (~339, sobre su mínimo de 336). */
+    --span-panel-s: 6;
+    --span-panel-m: 12;
+    --span-widget-s: 6;
+    --span-widget-m: 12;
+    --span-access-panel: 6;
+    --span-alert-small: 6;
+    --span-faqs-inline: 12;
+    --span-card-l: 4;
+  }
+}
+
+/* ===================================================================
+   4.1.3 L — 2560 × 1440 (Grilla Responsive L, 8589:42)
+
+   Frame: contenido de 2152 en x=344, gutter 32, margen 64 de los dos
+   lados, contenido 120px debajo del Header de 128, 40 antes del borde.
+   Sin ancho máximo: el contenido ocupa toda la pantalla (decisión).
+   =================================================================== */
+
+/* Breakpoint Desktop 2560 × 1440 (L) — Quick start/Quick Start.md §11.1.
+   Rango: 2240px o más (corte a mitad de camino con M). */
+@media (width >= 140rem) {
+  :root {
+    --grid-gutter: 2rem; /* 32px */
+    --grid-margin: 4rem; /* 64px */
+    --layout-content-top: 7.5rem; /* 120px: de y=128 a y=248 */
+    --layout-content-bottom: 2.5rem; /* 40px */
+
+    /* Chrome del kit L: Header 2560 × 128 (935:6286) y Sidebar de 268
+       (16340:1406). El frame de grilla dibuja la Sidebar en 280: vale el
+       kit (Quick start/Quick Start.md §11.3). */
+    --layout-header-height: 8rem; /* 128px */
+    --layout-sidebar-width: 16.75rem; /* 268px */
+
+    /* Columnas en L — kit L (columna de 150, gutter 32): Panel S 514 = 3
+       (decisión: se respeta el kit, aunque Widget S y Access Panel midan
+       4), Panel M 1060 = 6, Widget M 1060 = 6, Alert small 696 = 4. Los
+       que no cambian respecto de M (Widget S 4, Access Panel 4, Card L 3,
+       los de 12) heredan el valor base. Dual Panel, Notification Panel,
+       FAQs, Alert large y Table siguen en el kit L con medidas de M
+       (1595–1720): pasan a 12 y FAQs inline a 6 (decisión). */
+    --span-panel-s: 3;
+    --span-panel-m: 6;
+    --span-widget-m: 6;
+  }
+}
+
+/* ===================================================================
+   4.1.4 UTILIDADES DE GRILLA
+
+   `.layout-content` es el área de contenido: margen lateral del tamaño
+   y separación con el Header. Sin max-width — en L ocupa toda la
+   pantalla. `.layout-grid` reparte en 12 columnas; los hijos dicen
+   cuántas ocupan con `.layout-span-N`. Un componente adentro llena su
+   columna: el ancho lo pone la grilla, no el componente.
+
+   Los Panel de los kits son columnas de la grilla de su tamaño: en M,
+   S 546 / M 1125 / L 1704 = 4 / 8 / 12 columnas; en L, XS 332 / S 514 /
+   M 1060 / L 2152 = 2 / 3 / 6 / 12.
+   =================================================================== */
+
+.layout-content {
+  padding-block: var(--layout-content-top) var(--layout-content-bottom);
+  padding-inline: var(--grid-margin);
+}
+
+.layout-grid {
+  display: grid;
+  grid-template-columns: repeat(var(--grid-columns), minmax(0, 1fr));
+  /* Cada componente con su alto de contenido: dos paneles en la misma
+     fila no se estiran al alto del más alto (Panel = alto por contenido,
+     skill §6.2). */
+  align-items: start;
+  column-gap: var(--grid-gutter);
+  row-gap: var(--grid-gutter);
+}
+
+.layout-span-1 { grid-column: span 1; }
+.layout-span-2 { grid-column: span 2; }
+.layout-span-3 { grid-column: span 3; }
+.layout-span-4 { grid-column: span 4; }
+.layout-span-5 { grid-column: span 5; }
+.layout-span-6 { grid-column: span 6; }
+.layout-span-7 { grid-column: span 7; }
+.layout-span-8 { grid-column: span 8; }
+.layout-span-9 { grid-column: span 9; }
+.layout-span-10 { grid-column: span 10; }
+.layout-span-11 { grid-column: span 11; }
+.layout-span-12 { grid-column: span 12; }
+
+/* ===================================================================
+   4.1.5 COLUMNAS POR COMPONENTE
+
+   Cuando un componente contenedor es hijo directo de `.layout-grid`,
+   ocupa las columnas que le tocan en el tamaño activo (`--span-*`,
+   arriba) y llena ese ancho: su `max-width` de kit deja de aplicar,
+   porque el ancho ya lo da la columna. La pantalla sólo pone el
+   componente con su `size`; no escribe ningún span ni ningún `@media`.
+
+   Fuera de la grilla (páginas de documentación, un Panel dentro de un
+   Modal) el componente conserva su ancho de kit, como siempre.
+
+     Componente                      S    M    L
+     Panel S                         6    4    3
+     Panel M                        12    8    6
+     Panel L                        12   12   12
+     Widget S                        6    4    4
+     Widget M                       12    8    6
+     Widget L                       12   12   12
+     Access Panel                    6    4    4
+     Alert small                     6    4    4
+     Alert large                    12   12   12
+     Message                        12   12   12
+     Dual Panel                     12   12   12
+     Notification Panel             12   12   12
+     FAQs Panel inline              12    6    6
+     FAQs Panel side                12   12   12
+     Table                          12   12   12
+     Card L                          4    3    3
+
+   M y L salen de los kits; S, y los que el kit L no actualizó, son
+   decisión — Quick start/Quick Start.md §11.4. Panel XS existe en los kits S y L pero
+   no en el código: sin span hasta que exista.
+
+   `grid-column: span var(--n)` funciona: la custom property se sustituye
+   antes de interpretar el valor.
+   =================================================================== */
+
+.layout-grid > .panel--S { grid-column: span var(--span-panel-s); }
+.layout-grid > .panel--M { grid-column: span var(--span-panel-m); }
+.layout-grid > .panel--L { grid-column: span var(--span-panel-l); }
+.layout-grid > .widget--S { grid-column: span var(--span-widget-s); }
+.layout-grid > .widget--M { grid-column: span var(--span-widget-m); }
+.layout-grid > .widget--L { grid-column: span var(--span-widget-l); }
+.layout-grid > .access-panel { grid-column: span var(--span-access-panel); }
+.layout-grid > .alert--small { grid-column: span var(--span-alert-small); }
+.layout-grid > .alert--large { grid-column: span var(--span-alert-large); }
+.layout-grid > .message { grid-column: span var(--span-message); }
+.layout-grid > .dual-panel { grid-column: span var(--span-dual-panel); }
+.layout-grid > .notification-panel { grid-column: span var(--span-notification-panel); }
+.layout-grid > .faqs-panel--inline { grid-column: span var(--span-faqs-inline); }
+.layout-grid > .faqs-panel--side { grid-column: span var(--span-faqs-side); }
+.layout-grid > .table { grid-column: span var(--span-table); }
+.layout-grid > .card--l { grid-column: span var(--span-card-l); }
+
+/* El ancho lo pone la columna. Access Panel y Card L traen un `width`
+   fijo (544 / 402): pasa a `auto` para que el ítem de grilla se estire.
+
+   Card L tampoco conserva su `min-width` de spec (336): a 1280 con barra
+   de scroll sus 4 columnas de S miden 334, y con el mínimo la card se
+   metía 2px en el gutter. Su `max-width` (544) sí queda: en L sus 3
+   columnas miden ~542, justo debajo. */
+.layout-grid > :is(.panel, .widget, .access-panel, .alert, .message, .dual-panel,
+  .notification-panel, .faqs-panel, .table) {
+  width: auto;
+  max-width: none;
+}
+
+.layout-grid > .card--l {
+  width: auto;
+  min-width: 0;
+}
+
+/* ===================================================================
+   5. COMPONENTES
+   Viven en components.css, implementados contra las especificaciones de
+   componentes/*.md. Se importan arriba de este archivo.
+   =================================================================== */
+
+/* ===================================================================
+   5.0 ALIAS SEMÁNTICOS DE FIGMA
+
+   Varias tablas de variables no dan un primitivo sino un alias:
+   `primary`, `secondary`, `static`, `selection/active`,
+   `selection/disabled`, `feedback/negative`. Se declaran una sola vez
+   acá y los componentes los consumen, en vez de repetir el primitivo en
+   cada hoja —que es lo que hacía que un cambio de paleta hubiera que
+   perseguirlo por veinte archivos—.
+
+   Los cinco últimos tienen el MISMO valor en los dos modos; sólo
+   `typography/primary` cambia. Medidos sobre los swatches de las tablas:
+   selection/active #8facf2 = blue/300, selection/disabled #e3e3e3 =
+   neutral/100, feedback/negative = red/500, secondary = neutral/500.
+   =================================================================== */
+
+/* ===================================================================
+   LA ESCALA DE GLOW
+
+   Los 7 valores de `Glow/Level 1..5` (y sus versiones `-filter`) vivían
+   en tokens.css con el blanco horneado — `rgba(253, 253, 253, α)`. Eso
+   funciona sobre una superficie oscura, que es donde Figma los dibuja,
+   pero desde que 20 componentes tienen variante clara real el halo blanco
+   cae sobre fondo claro y **no se ve**: el hover de un Button, un Action
+   Icon o un Chip se quedaba sin feedback visible en modo claro.
+
+   Se declaran acá, dos veces, y no con una variable de color adentro: un
+   `var()` dentro de una custom property se resuelve en el elemento donde
+   está DECLARADA, así que un `--glow-color` leído desde `:root` quedaba
+   congelado en el tema del `<html>` y el modo claro seguía viendo blanco.
+   Es la misma regla de Quick start/Quick Start.md §10.
+
+   ⚠️ El valor claro es una inferencia: la tabla de variables no tiene una
+   versión clara de la escala. Un "glow" es emisión de luz, y sobre fondo
+   claro el equivalente funcional es una sombra, así que se usa el mismo
+   blue-900 del texto. Si diseño define la escala clara, se cambia acá.
+   =================================================================== */
+
+:root,
+[data-theme='light'] {
+  --glow-level-1: 0rem 0rem 0.625rem 0rem rgba(6, 21, 51, 0.25), 0rem 0rem 0.5rem 0rem rgba(6, 21, 51, 0.25), 0rem 0rem 0.25rem 0rem rgba(6, 21, 51, 0.25);
+  --glow-level-2: 0rem 0rem 0.75rem 0rem rgba(6, 21, 51, 0.5), 0rem 0rem 0.25rem 0rem rgba(6, 21, 51, 0.5), 0rem 0rem 0.125rem 0rem rgba(6, 21, 51, 0.5);
+  --glow-level-3: 0rem 0rem 1.625rem 0rem rgba(6, 21, 51, 0.25), 0rem 0rem 1rem 0rem rgba(6, 21, 51, 0.25), 0rem 0rem 0.5rem 0rem rgba(6, 21, 51, 0.25);
+  --glow-level-4: 0rem 0rem 1.625rem 0rem rgba(6, 21, 51, 0.25), 0rem 0rem 1rem 0rem rgba(6, 21, 51, 1), 0rem 0rem 0.5rem 0rem rgba(6, 21, 51, 1);
+  --glow-level-5: 0rem 0rem 1.625rem 0rem rgba(6, 21, 51, 1), 0rem 0rem 1rem 0rem rgba(6, 21, 51, 1), 0rem 0rem 0.5rem 0rem rgba(6, 21, 51, 1);
+  --glow-level-1-filter: drop-shadow(0 0 0.625rem rgba(6, 21, 51, 0.25)) drop-shadow(0 0 0.5rem rgba(6, 21, 51, 0.25)) drop-shadow(0 0 0.25rem rgba(6, 21, 51, 0.25));
+  --glow-level-2-filter: drop-shadow(0 0 0.75rem rgba(6, 21, 51, 0.5)) drop-shadow(0 0 0.25rem rgba(6, 21, 51, 0.5)) drop-shadow(0 0 0.125rem rgba(6, 21, 51, 0.5));
+  /* La mitad de los tres radios de `Glow/Level 2`. No es un invento: es
+     como Figma genera el glow del Tooltip, el Toggletip y los hover de
+     Dual Panel, Navigation Bar y Header, donde el halo es el ÚNICO
+     indicador del estado. Vivía copiado literal en esas cinco hojas, y
+     siempre en blanco: en modo claro el hover se quedaba sin feedback. */
+  --glow-level-2-filter-half: drop-shadow(0 0 0.0625rem rgba(6, 21, 51, 0.5)) drop-shadow(0 0 0.125rem rgba(6, 21, 51, 0.5)) drop-shadow(0 0 0.375rem rgba(6, 21, 51, 0.5));
+  /* `Glow/Level 1` a la mitad: el mismo halo, a la mitad de opacidad
+     (25%) y con los radios 2/4/5 que Figma le da al hover del ítem de
+     Access Panel (9507:2376). Es la versión tenue del de arriba. */
+  --glow-level-1-filter-half: drop-shadow(0 0 0.125rem rgba(6, 21, 51, 0.25)) drop-shadow(0 0 0.25rem rgba(6, 21, 51, 0.25)) drop-shadow(0 0 0.3125rem rgba(6, 21, 51, 0.25));
+}
+
+[data-theme='dark'] {
+  --glow-level-1: 0rem 0rem 0.625rem 0rem rgba(253, 253, 253, 0.25), 0rem 0rem 0.5rem 0rem rgba(253, 253, 253, 0.25), 0rem 0rem 0.25rem 0rem rgba(253, 253, 253, 0.25);
+  --glow-level-2: 0rem 0rem 0.75rem 0rem rgba(253, 253, 253, 0.5), 0rem 0rem 0.25rem 0rem rgba(253, 253, 253, 0.5), 0rem 0rem 0.125rem 0rem rgba(253, 253, 253, 0.5);
+  --glow-level-3: 0rem 0rem 1.625rem 0rem rgba(253, 253, 253, 0.25), 0rem 0rem 1rem 0rem rgba(253, 253, 253, 0.25), 0rem 0rem 0.5rem 0rem rgba(253, 253, 253, 0.25);
+  --glow-level-4: 0rem 0rem 1.625rem 0rem rgba(253, 253, 253, 0.25), 0rem 0rem 1rem 0rem rgba(253, 253, 253, 1), 0rem 0rem 0.5rem 0rem rgba(253, 253, 253, 1);
+  --glow-level-5: 0rem 0rem 1.625rem 0rem rgba(253, 253, 253, 1), 0rem 0rem 1rem 0rem rgba(253, 253, 253, 1), 0rem 0rem 0.5rem 0rem rgba(253, 253, 253, 1);
+  --glow-level-1-filter: drop-shadow(0 0 0.625rem rgba(253, 253, 253, 0.25)) drop-shadow(0 0 0.5rem rgba(253, 253, 253, 0.25)) drop-shadow(0 0 0.25rem rgba(253, 253, 253, 0.25));
+  --glow-level-2-filter: drop-shadow(0 0 0.75rem rgba(253, 253, 253, 0.5)) drop-shadow(0 0 0.25rem rgba(253, 253, 253, 0.5)) drop-shadow(0 0 0.125rem rgba(253, 253, 253, 0.5));
+  --glow-level-2-filter-half: drop-shadow(0 0 0.0625rem rgba(253, 253, 253, 0.5)) drop-shadow(0 0 0.125rem rgba(253, 253, 253, 0.5)) drop-shadow(0 0 0.375rem rgba(253, 253, 253, 0.5));
+  --glow-level-1-filter-half: drop-shadow(0 0 0.125rem rgba(253, 253, 253, 0.25)) drop-shadow(0 0 0.25rem rgba(253, 253, 253, 0.25)) drop-shadow(0 0 0.3125rem rgba(253, 253, 253, 0.25));
+}
+
+/* `typography/primary` es el único alias que cambia por modo, así que se
+   declara en los dos bloques. OJO: no alcanza con `var(--text-primary)`
+   desde `:root` — un `var()` dentro de una custom property se sustituye
+   en el elemento donde está declarada, y el valor ya resuelto se hereda
+   fijo hacia abajo. Un descendiente con `data-theme` no lo recalcula.
+   Por eso cada token que apunte a éste tiene que declararse por tema
+   también, no una sola vez en `:root`. */
+:root,
+[data-theme='light'] {
+  --typography-primary: var(--color-blue-900); /* #061533 */
+}
+
+[data-theme='dark'] {
+  --typography-primary: var(--color-neutral-50); /* #fdfdfd */
+}
+
+/* `selection/default` y `selection/hover` — la familia `selection/*` del
+   archivo. Los swatches de un alias NO se resuelven por modo en el panel
+   de variables (muestran siempre el valor del modo que la UI tiene
+   abierto, el oscuro), así que de la tabla sólo se lee que en oscuro son
+   neutral/50.
+
+   El valor claro es una inferencia forzada por el propio componente: el
+   fondo claro del Date Picker es neutral/50, así que un texto blanco
+   sería invisible. Se usa el mismo par que `typography/primary`. */
+:root,
+[data-theme='light'] {
+  --selection-default: var(--color-blue-900);
+  --selection-hover: var(--color-blue-900);
+}
+
+[data-theme='dark'] {
+  --selection-default: var(--color-neutral-50);
+  --selection-hover: var(--color-neutral-50);
+}
+
+/* ===================================================================
+   ⚠️ DESVIACIONES POR ACCESIBILIDAD
+
+   Tres alias de la tabla de variables no llegan al 4.5:1 que pide WCAG
+   AA para texto normal. Medido sobre las superficies reales del kit:
+
+     `secondary` = neutral/500 (el mismo valor en los dos modos)
+        sobre blue-700  3.40    sobre neutral-50  3.89
+        sobre blue-800  4.02    sobre neutral-60  3.72
+        sobre blue-900  4.57    sobre neutral-100 3.08
+        → falla en 5 de 6. Es el texto de las fechas de Access Panel y
+          Dual Panel, los subtítulos del Modal, las líneas del
+          Collapsible y la versión del Sidebar.
+
+     `accent` como TEXTO en claro = teal/600
+        sobre neutral-50 4.01 · neutral-60 3.84 → falla.
+        teal/700 da 5.79 y 5.55. Sólo se cambia el texto: el ícono y el
+        borde siguen en teal/600, que para ellos alcanza con 3:1.
+
+     `feedback/negative` = red/500 sobre superficie oscura
+        blue-700 3.02 · blue-800 3.57 → falla. red/400 da 4.12 y 4.87.
+
+   El valor por modo que sí pasa:
+     secondary  → neutral/400 en oscuro (4.70 / 5.56 / 6.32)
+                  neutral/600 en claro  (5.58 / 5.34 / 4.42)
+     negative   → red/400 en oscuro, red/600 en claro
+
+   Queda una combinación en 4.42: texto secundario directamente sobre
+   neutral-100, que es el fondo de un Input. No se da en el kit —ahí va
+   `input/typography/secondary`, no este alias— pero conviene saberlo.
+   =================================================================== */
+
+:root,
+[data-theme='light'] {
+  --typography-secondary: var(--color-neutral-600);
+  /* ⚠️ `selection/active` también necesita un valor por modo. La tabla da
+     blue/300 y eso funciona en oscuro —4,58:1 sobre el fondo activo
+     blue/600— pero en claro el fondo activo es lightBlue/200 y blue/300
+     encima da 1,61:1: el texto del ítem seleccionado quedaba lavado.
+     Medido sobre el frame del `_SectionItem` (21674:8468), ahí el texto
+     activo es azul oscuro; blue/700 da 9,7:1 y es el que más se acerca
+     al píxel. */
+  --selection-active: var(--color-blue-700);
+  --feedback-negative: var(--color-red-600);
+  --accent-typography: var(--color-teal-700);
+  --feedback-positive-typography: var(--color-green-700);
+}
+
+[data-theme='dark'] {
+  --typography-secondary: var(--color-neutral-400);
+  --selection-active: var(--color-blue-300); /* #8facf2 */
+  --feedback-negative: var(--color-red-400);
+  --accent-typography: var(--color-teal-500);
+  --feedback-positive-typography: var(--color-green-400);
+}
+
+:root {
+
+  --typography-static: var(--color-blue-900);
+  --selection-disabled: var(--color-neutral-100); /* #e3e3e3 */
+
+  --feedback-positive: var(--color-green-600);
+}
+
+/* ===================================================================
+   5.1 ISLAS OSCURAS
+
+   Componentes cuya superficie es oscura en los DOS temas: su fondo es un
+   `color/blue/*` y no tienen variante clara en Figma. Una tabla sobre una
+   pantalla clara sigue siendo blue-800.
+
+   Los tokens que dependen del modo —el Scrollbar y el Action Icon— se
+   declaran acá con su juego oscuro, porque heredar el del tema de la
+   página les dejaba una barra clara y un ícono azul oscuro sobre fondo
+   azul. Es una sola lista en vez de repetir las mismas seis líneas en
+   cada hoja de componente.
+
+   No se resuelve poniéndoles `data-theme="dark"`: eso reapuntaría también
+   tipografía, bordes y superficies de todo su contenido, que ya está
+   aprobado con los valores del tema de la página.
+
+   Un descendiente que marque su propio `data-theme` gana, porque una
+   declaración sobre el elemento le gana a un valor heredado — así un
+   Access Panel claro adentro de un Panel sigue siendo claro.
+
+   Los componentes con variante clara y oscura reales (Access Panel,
+   Accordion) NO van acá: siguen al `data-theme` como el resto.
+
+   ⚠️ La lista quedó vacía. Sus últimos miembros —Combo Box, Dropdown y
+   Listbox— tienen variante clara real: la colección de variables trae
+   `listbox/*` con columna lightMode (fondo neutral-50, fila activa
+   lightBlue/200), y el Combo Box en modo claro (21723:1133) se dibuja
+   así. Como isla, en modo claro el panel salía azul oscuro con el
+   checkbox blue-900 encima (invisible) y el Chip del campo con texto
+   neutral-50 sobre su fondo claro (ilegible). Si vuelve a aparecer una
+   superficie oscura en los dos temas, el juego de tokens a fijar es el
+   de `[data-theme='dark']`: scrollbar, action-icon y los alias de texto
+   (`typography/*`, `selection/*`, `feedback/*`, `accent`).
+   =================================================================== */
+
+/* ===================================================================
+   5.2 ISLAS CLARAS
+
+   El reverso de la regla anterior: superficies que son CLARAS en los dos
+   temas. El Alert es el caso del kit — sus cuatro fondos son el tono /50
+   de la paleta también en modo oscuro, con el texto en
+   `typography/static` (blue-900).
+
+   Sus hijos necesitan el juego claro aunque el `<html>` esté en oscuro:
+   el ícono de cerrar es un Action Icon `base`, que en oscuro sería
+   neutral-50 — blanco sobre rosa claro.
+   =================================================================== */
+
+.alert {
+  --scrollbar-background: var(--color-neutral-100); /* #e3e3e3 */
+  --scrollbar-border: var(--color-blue-900); /* #061533 */
+
+  --action-icon-accent-default: var(--color-teal-600);
+  --action-icon-accent-hover: var(--color-teal-500);
+  --action-icon-accent-active: var(--color-teal-700);
+  --action-icon-base-default: var(--color-blue-900); /* = alert/typography/static */
+  --action-icon-base-active: var(--color-blue-500);
+
+  /* El reverso: adentro de una isla clara el contenido es oscuro aunque
+     la página esté en modo oscuro. */
+  --typography-primary: var(--color-blue-900);
+  --selection-default: var(--color-blue-900);
+  --selection-hover: var(--color-blue-900);
+  --typography-secondary: var(--color-neutral-600);
+  /* ⚠️ `selection/active` también necesita un valor por modo. La tabla da
+     blue/300 y eso funciona en oscuro —4,58:1 sobre el fondo activo
+     blue/600— pero en claro el fondo activo es lightBlue/200 y blue/300
+     encima da 1,61:1: el texto del ítem seleccionado quedaba lavado.
+     Medido sobre el frame del `_SectionItem` (21674:8468), ahí el texto
+     activo es azul oscuro; blue/700 da 9,7:1 y es el que más se acerca
+     al píxel. */
+  --selection-active: var(--color-blue-700);
+  --feedback-negative: var(--color-red-600);
+  --accent-typography: var(--color-teal-700);
+}
+
+/* ===================================================================
+   6. UTILIDADES
+   =================================================================== */
+
+/* Texto */
+.text-primary   { color: var(--text-primary); }
+.text-secondary { color: var(--text-secondary); }
+.text-tertiary  { color: var(--text-tertiary); }
+.text-brand     { color: var(--brand-primary); }
+.text-success   { color: var(--feedback-success); }
+.text-warning   { color: var(--feedback-warning); }
+.text-danger    { color: var(--feedback-danger); }
+.text-center    { text-align: center; }
+.text-nowrap    { white-space: nowrap; }
+
+/* Superficies */
+.surface-page   { background-color: var(--surface-page); }
+.surface-raised { background-color: var(--surface-raised); }
+.surface-sunken { background-color: var(--surface-sunken); }
+.surface-inverse {
+  background-color: var(--surface-inverse);
+  color: var(--text-on-inverse);
+}
+
+/* Radius */
+.radius-0    { border-radius: var(--radius-size-0); }
+.radius-4    { border-radius: var(--radius-size-4); }
+.radius-8    { border-radius: var(--radius-size-8); }
+.radius-12   { border-radius: var(--radius-size-12); }
+.radius-16   { border-radius: var(--radius-size-16); }
+.radius-20   { border-radius: var(--radius-size-20); }
+.radius-24   { border-radius: var(--radius-size-24); }
+.radius-full { border-radius: var(--radius-size-9999); }
+
+/* Elevación y glow */
+.elevation-1 { box-shadow: var(--elevation-1); }
+.elevation-2 { box-shadow: var(--elevation-2); }
+.elevation-3 { box-shadow: var(--elevation-3); }
+.glow-1 { box-shadow: var(--glow-level-1); }
+.glow-2 { box-shadow: var(--glow-level-2); }
+.glow-3 { box-shadow: var(--glow-level-3); }
+.glow-4 { box-shadow: var(--glow-level-4); }
+.glow-5 { box-shadow: var(--glow-level-5); }
+
+/* Blur */
+.blur-2  { backdrop-filter: blur(var(--blur-2)); }
+.blur-4  { backdrop-filter: blur(var(--blur-4)); }
+.blur-8  { backdrop-filter: blur(var(--blur-8)); }
+.blur-16 { backdrop-filter: blur(var(--blur-16)); }
+.blur-26 { backdrop-filter: blur(var(--blur-26)); }
+
+/* Espaciado (los pasos más usados de la escala) */
+.gap-4  { gap: var(--spacing-4); }
+.gap-8  { gap: var(--spacing-8); }
+.gap-12 { gap: var(--spacing-12); }
+.gap-16 { gap: var(--spacing-16); }
+.gap-24 { gap: var(--spacing-24); }
+.gap-32 { gap: var(--spacing-32); }
+
+.p-8  { padding: var(--spacing-8); }
+.p-12 { padding: var(--spacing-12); }
+.p-16 { padding: var(--spacing-16); }
+.p-24 { padding: var(--spacing-24); }
+.p-32 { padding: var(--spacing-32); }
+
+.mt-8  { margin-block-start: var(--spacing-8); }
+.mt-16 { margin-block-start: var(--spacing-16); }
+.mt-24 { margin-block-start: var(--spacing-24); }
+.mt-32 { margin-block-start: var(--spacing-32); }
+.mt-48 { margin-block-start: var(--spacing-48); }
+
+/* Accesibilidad */
+.visually-hidden {
+  position: absolute;
+  width: 0.0625rem;
+  height: 0.0625rem;
+  padding: 0;
+  margin: -0.0625rem;
+  overflow: hidden;
+  clip: rect(0, 0, 0, 0);
+  white-space: nowrap;
+  border: 0;
+}
+
+/* ===================================================================
+   LOGOS POR TEMA — ver LogoTema.jsx
+
+   Las dos versiones del logo se renderizan juntas y estas variables
+   eligen cuál se ve, según el `data-theme` MÁS CERCANO (las custom
+   properties se heredan del ancestro más próximo, así que un bloque
+   claro dentro de una página oscura muestra el logo de color).
+   =================================================================== */
+
+:root,
+[data-theme='light'] {
+  --logo-sobre-claro: inline-block;
+  --logo-sobre-oscuro: none;
+}
+
+[data-theme='dark'] {
+  --logo-sobre-claro: none;
+  --logo-sobre-oscuro: inline-block;
+}
+
+.logo-tema--claro {
+  display: var(--logo-sobre-claro);
+}
+
+.logo-tema--oscuro {
+  display: var(--logo-sobre-oscuro);
+}

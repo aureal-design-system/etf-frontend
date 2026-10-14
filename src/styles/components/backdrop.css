@@ -1,0 +1,79 @@
+/* ===================================================================
+   AUREAL — Backdrop
+   Spec: componentes/backdrop-especificacion.md (Figma 19317:43341)
+
+   La capa oscura detrás de Modal, Drawer y AvatarModal.
+
+   §2: tres variantes documentadas — 25% con blur, 25% sin blur y 50% sin
+   blur. La combinación 50% + blur no existe; si hace falta, hay que
+   definirla con diseño.
+   =================================================================== */
+
+/* ===================================================================
+   TOKENS — uno por modo, tal cual la tabla de variables del componente
+
+     Variable               darkMode        lightMode
+     backdrop/background    0F2144 · 25%    F8F8F8 · 25%
+     backdrop/background 2  0F2144 · 50%    F8F8F8 · 50%
+
+   §5.1: el token del 50% se llama literalmente "backdrop/background 2"
+   en Figma — un nombre autogenerado al duplicar la variable. Acá los dos
+   salen de un mismo color con dos alfas, porque es la misma capa.
+
+   ⚠️ Corregido: antes había un solo color, el oscuro, sobre `:root`. En
+   modo claro el velo debe ser claro (neutral-60), no azul.
+   =================================================================== */
+
+:root,
+[data-theme='light'] {
+  /* En RGB, sin envolver, para poder componer el alfa. */
+  --backdrop-background: 248, 248, 248; /* neutral-60 #f8f8f8 */
+}
+
+[data-theme='dark'] {
+  --backdrop-background: 15, 33, 68; /* blue-800 #0f2144 */
+}
+
+.backdrop {
+  position: fixed;
+  inset: 0;
+  /* §5.2: siempre detrás del elemento flotante y delante del resto. */
+  z-index: 40;
+  background-color: rgba(var(--backdrop-background), 0.25);
+}
+
+.backdrop--blur {
+  /* docs/Backdrop.md: verificado en vivo (nodo 5347:23261) — el blur real
+     es 7.5px, no 15px como decía el spec previo (nunca confirmado contra
+     Figma). Safari necesita el prefijo. */
+  -webkit-backdrop-filter: blur(0.46875rem); /* 7.5px */
+  backdrop-filter: blur(0.46875rem);
+}
+
+.backdrop--heavy {
+  background-color: rgba(var(--backdrop-background), 0.5);
+}
+
+/* Entrada: opacity 0→1 en motion.base (320ms) con ease.decelerate, al
+   mismo tiempo que el panel que cubre (checklist de conformidad). La
+   salida acompaña la del panel: motion.fast con ease.accelerate. */
+.backdrop {
+  animation: backdrop-entrar var(--duration-base) var(--ease-decelerate) both;
+}
+
+.backdrop--saliendo {
+  animation: backdrop-salir var(--duration-fast) var(--ease-accelerate) both;
+  pointer-events: none;
+}
+
+@keyframes backdrop-entrar {
+  from {
+    opacity: 0;
+  }
+}
+
+@keyframes backdrop-salir {
+  to {
+    opacity: 0;
+  }
+}

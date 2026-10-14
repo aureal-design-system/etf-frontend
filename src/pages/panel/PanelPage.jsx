@@ -1,0 +1,284 @@
+/**
+ * ETF Mercado Primario — Panel · arquetipo home / dashboard con lateral
+ *
+ * FUENTE
+ *   F01-panel.md (requerimiento en texto). Fidelidad visual: baja (ASCII).
+ *
+ * REQUERIMIENTO
+ *   «Que cada usuario, al entrar, sepa qué está pasando hoy y qué tiene que
+ *   hacer, sin buscar… cada bloque responde una pregunta concreta del rol
+ *   y lleva a la pantalla donde se actúa.»
+ *
+ * FICHA
+ *   Actor: Emisor / AP / Caja · Objetivo: orientarse y actuar ·
+ *   Bloques: estado del día, «Para hoy» (máx. 5), PCF de hoy por ETF,
+ *   contadores de órdenes · Acción primaria (AP): «Nueva orden».
+ *
+ * CHROME
+ *   AppShell (Header, barra de jornada, Sidebar active=Panel, Footer).
+ *
+ * LAYOUT
+ *   Principal span 8 («Para hoy», «PCF de hoy») + lateral span 4
+ *   («Órdenes de hoy»), columnas independientes (skill §6.10). En S la
+ *   lateral pasa debajo.
+ *
+ * CONTENIDO
+ *   Estado del día → subtítulo del PageHeader
+ *   Alertas críticas sin abrir (Caída, Falla total) → Alert error large (F09)
+ *   Para hoy → Panel M + filas con Icon + texto + Button tertiary
+ *   PCF de hoy → Panel M + Card S por ETF (estado primero, en el Tag)
+ *   Un único ETF → la tarjeta se completa con las 5 posiciones principales (Table estática)
+ *   Contadores → Panel S + Link por estado (abren Órdenes filtrado)
+ *   AP sin ETFs activos → Panel L + EmptyState M
+ *
+ * ESTADOS
+ *   Cada bloque carga independiente (Skeleton) y, si falla, muestra su
+ *   ErrorState con Reintentar; los demás bloques se siguen viendo.
+ *   Día no hábil → «Para hoy» lo dice y lleva al Cronograma.
+ *
+ * TRAZABILIDAD
+ *   «Para hoy: lista corta (máximo 5)» → getTareasPendientes().slice(0, 5)
+ *   «Si no hay nada: "No tenés tareas pendientes por ahora." con link a Órdenes» → Vacio
+ *   «tocar un contador abre Órdenes con ese filtro aplicado» → /ordenes?estado=…
+ *   «Los eventos danger… muestran un banner persistente en el Panel hasta que se abren» (F09) → Alert
+ *   «AP sin ETFs activos: explicación, quién la aprueba (Caja) y link a Cronograma» → EmptyState
+ *
+ * SUPUESTOS
+ *   - «Nueva orden ▾» es un ButtonDropdown (tertiary) con Creación /
+ *     Destrucción: el kit no tiene Button primary con opciones ← F01 «[Nueva orden ▾]».
+ *
+ * PENDIENTES FUNCIONALES ⚠️
+ *   - Qué métricas de cumplimiento de horarios T0/T1 quiere ver negocio (F01, puntos abiertos).
+ */
+import { useNavigate } from 'react-router-dom'
+import { Alert, Button, ButtonDropdown, Card, Link, Panel, Table } from '../../components/ui'
+import Icon from '../../components/Icon'
+import PageHeader from '../../components/PageHeader'
+import StatusBadge from '../../components/StatusBadge'
+import DisabledReason from '../../components/DisabledReason'
+import useCarga from '../../components/useCarga'
+import useIrA from '../../components/useIrA'
+import { Cargando, ErrorSeccion, Vacio } from '../../components/EstadoSeccion'
+import { useAuth } from '../../auth/AuthContext'
+import { etfApi } from '../../services/etfApi'
+import { useAhora } from '../../services/clock'
+import { REGLAS } from '../../config/businessRules'
+import { ESTADOS_PCF } from '../../domain/statusCatalog'
+import { fmtDiaLargoTitulo, fmtDuracion, fmtHora, fmtMonto, fmtNumero, fmtPct, isoFecha } from '../../domain/format'
+import { textoVentana, ventanaDe } from '../../domain/orderRules'
+
+const ICONO_TONO = { danger: 'error', warning: 'warning', info: 'info' }
+
+const CONTADORES = [
+  { id: 'registradas', label: 'Registradas', estados: 'REGISTRADA' },
+  { id: 'vinculantes', label: 'Vinculantes', estados: 'VINCULANTE' },
+  { id: 'enLiquidacion', label: 'En liquidación', estados: 'PENDIENTE_ENTREGA,CANASTA_MATCHEADA,ETF_EMITIDO,PENDIENTE_VERIFICACION,VERIFICADA,PENDIENTE_FONDEO' },
+  { id: 'liquidadas', label: 'Liquidadas o cerradas', estados: 'LIQUIDADA,CERRADA' },
+  { id: 'diferidas', label: 'Diferidas o reprogramadas', estados: 'DIFERIDA,REPROGRAMADA' },
+  { id: 'fallidas', label: 'Caídas o con falla total', estados: 'CAIDA,FALLA_TOTAL' },
+]
+
+export default function PanelPage() {
+  const { rol, can, scope, pendientes } = useAuth()
+  const navigate = useNavigate()
+  const irA = useIrA()
+  const ahora = useAhora(30000)
+  const v = ventanaDe(ahora)
+
+  const tareas = useCarga(() => etfApi.getTareasPendientes(), [rol], { vivo: true })
+  const pcfs = useCarga(() => etfApi.getPcfResumenHoy(), [rol], { vivo: true })
+  const contadores = useCarga(() => etfApi.getContadoresOrdenes(), [rol], { vivo: true })
+  const notificaciones = useCarga(() => etfApi.getNotificaciones(), [rol], { vivo: true })
+
+  const sinAlcance = rol === 'AP' && scope('pcf.ver').length === 0
+  const pendiente = pendientes()[0]
+  const criticas = (notificaciones.datos ?? []).filter((n) => n.severidad === 'danger' && !n.leida && n.tipo === 'ORDEN')
+
+  const subtitulo = `${fmtDiaLargoTitulo(isoFecha(ahora))} · ${textoVentana(v)}${v.fase === 'ABIERTA' ? ` (faltan ${fmtDuracion(v.restanteMs)})` : ''}`
+
+  const accionPrincipal =
+    rol === 'AP' && !sinAlcance ? (
+      v.abierta ? (
+        <ButtonDropdown
+          label="Nueva orden"
+          options={['Orden de creación', 'Orden de destrucción']}
+          onSelect={(o) => navigate(o === 'Orden de creación' ? '/ordenes/nueva/creacion' : '/ordenes/nueva/destruccion')}
+        />
+      ) : (
+        <DisabledReason type="primary" motivo={`Las órdenes se cargan de ${REGLAS.VENTANA_APERTURA} a ${REGLAS.VENTANA_CIERRE} de días hábiles.`}>
+          Nueva orden
+        </DisabledReason>
+      )
+    ) : null
+
+  if (sinAlcance) {
+    return (
+      <>
+        <PageHeader titulo="Panel" subtitulo={subtitulo} />
+        <Panel size="L" title="Todavía no podés operar">
+          <div className="etf-estado-centrado">
+            <Vacio
+              ilustracion="no event"
+              titulo={pendiente ? `Tu autorización como AP en ${pendiente.etfId} está pendiente` : 'No tenés ETFs activos como AP'}
+              descripcion={
+                pendiente
+                  ? `Tu autorización como AP en ${pendiente.etfId} está pendiente de aprobación de Caja. Cuando se apruebe vas a poder ver el PCF y cargar órdenes.`
+                  : 'Para operar, el Emisor de un ETF tiene que solicitar tu autorización y Caja aprobarla.'
+              }
+              accion="Ver cronograma"
+              onAccion={() => navigate('/cronograma')}
+            />
+          </div>
+        </Panel>
+      </>
+    )
+  }
+
+  return (
+    <>
+      <PageHeader titulo="Panel" subtitulo={subtitulo} acciones={accionPrincipal} />
+
+      {criticas.map((n) => (
+        <div className="layout-span-12" key={n.id}>
+          <Alert
+            feedback="error"
+            size="large"
+            title={n.titulo}
+            description={n.texto}
+            closeIcon={false}
+            actionLabel="Ver detalle"
+            onAction={() => etfApi.marcarLeida(n.id).then(() => navigate(n.destino))}
+          />
+        </div>
+      ))}
+
+      <div className="etf-columna etf-columna--principal">
+        <Panel size="M" title="Para hoy" subtitle="Lo que requiere tu acción, con el acceso directo para resolverlo.">
+          {tareas.cargando ? (
+            <Cargando lineas={3} />
+          ) : tareas.error ? (
+            <ErrorSeccion error={tareas.error} titulo="No pudimos cargar tus tareas." onReintentar={tareas.recargar} />
+          ) : tareas.datos.length === 0 ? (
+            <div className="etf-vacio-linea">
+              <Icon name="task_alt" size={24} />
+              <span>No tenés tareas pendientes por ahora.</span>
+              {can('ordenes.ver') && (
+                <Link type="accent" size="medium" href="/ordenes" onClick={irA('/ordenes')}>
+                  Ir a órdenes
+                </Link>
+              )}
+            </div>
+          ) : (
+            <ul className="etf-tareas">
+              {tareas.datos.map((t) => (
+                <li key={t.id} className={`etf-tareas__item etf-tareas__item--${t.tono}`}>
+                  <Icon name={ICONO_TONO[t.tono]} size={24} filled={t.tono === 'danger'} />
+                  <span className="etf-tareas__texto">{t.texto}</span>
+                  <Button
+                    type="tertiary"
+                    size="small"
+                    onClick={() => {
+                      if (t.autorizacionId) etfApi.marcarRechazoVisto(t.autorizacionId)
+                      navigate(t.destino)
+                    }}
+                  >
+                    {t.accion}
+                  </Button>
+                </li>
+              ))}
+            </ul>
+          )}
+        </Panel>
+
+        <Panel size="M" title="PCF de hoy" subtitle="El estado decide si se puede operar: sin PCF válido, la operatoria del ETF queda suspendida.">
+          {pcfs.cargando ? (
+            <Cargando lineas={4} label="Cargando el estado del PCF" />
+          ) : pcfs.error ? (
+            <ErrorSeccion error={pcfs.error} titulo="No pudimos cargar el estado del PCF." onReintentar={pcfs.recargar} />
+          ) : (
+            <>
+              <div className="etf-tarjetas">
+                {pcfs.datos.map((e) => (
+                  <TarjetaPcf key={e.id} etf={e} rol={rol} ahora={ahora} onVer={() => navigate(`/pcf/${e.id}`)} />
+                ))}
+              </div>
+              {pcfs.datos.length === 1 && pcfs.datos[0].pcfHoy.valuacion && <PosicionesPrincipales etf={pcfs.datos[0]} />}
+            </>
+          )}
+        </Panel>
+      </div>
+
+      <div className="etf-columna etf-columna--lateral">
+        <Panel size="S" title="Órdenes de hoy" subtitle="Cada contador abre Órdenes con ese filtro.">
+          {contadores.cargando ? (
+            <Cargando lineas={5} label="Cargando los contadores" />
+          ) : contadores.error ? (
+            <ErrorSeccion error={contadores.error} titulo="No pudimos cargar los contadores." onReintentar={contadores.recargar} />
+          ) : (
+            <ul className="etf-contadores">
+              {CONTADORES.map((c) => {
+                const ruta = `/ordenes?fecha=${isoFecha(ahora)}&estado=${c.estados}`
+                return (
+                  <li key={c.id}>
+                    <Link type="base" size="medium" href={ruta} onClick={irA(ruta)} trailingIcon={<Icon name="chevron_right" />}>
+                      <span className="etf-contadores__label">{c.label}</span>
+                      <span className="etf-contadores__numero">{contadores.datos[c.id]}</span>
+                    </Link>
+                  </li>
+                )
+              })}
+            </ul>
+          )}
+        </Panel>
+      </div>
+    </>
+  )
+}
+
+function TarjetaPcf({ etf, rol, ahora, onVer }) {
+  const p = etf.pcfHoy
+  const valido = p.estado === 'VALIDO'
+  const texto = valido
+    ? `NAV por unidad ${fmtNumero(p.valuacion.navUnidad)} · Cash component por UMC ${fmtMonto(p.valuacion.cashComponentPorUmc)} (${p.valuacion.cashComponentPorUmc >= 0 ? 'a cargo del AP' : 'a favor del AP'} en creación).`
+    : p.estado === 'RECHAZADO'
+      ? `Rechazado a las ${fmtHora(p.recibidoAt)}. Operatoria suspendida hoy.`
+      : ahora.getHours() * 60 + ahora.getMinutes() < 600
+        ? 'Todavía no se publicó: el Emisor lo publica antes de las 10:00.'
+        : 'No hay PCF válido hoy. Mientras tanto no se pueden cargar órdenes.'
+  return (
+    <Card
+      size="S"
+      tag={<StatusBadge catalogo={ESTADOS_PCF} estado={p.estado} detalle={p.recibidoAt ? fmtHora(p.recibidoAt) : null} />}
+      title={etf.id}
+      info={`${etf.nombre}${rol !== 'EMISOR' ? ` · ${etf.emisor}` : ''}`}
+      slot={texto}
+      showButtons
+      buttonContainer={
+        <Link type="accent" size="small" as="button" onClick={onVer} trailingIcon={<Icon name="chevron_right" />}>
+          {valido ? 'Ver PCF' : 'Ver detalle'}
+        </Link>
+      }
+    />
+  )
+}
+
+/** Visión §6.1: con un único ETF en alcance, las 5 posiciones principales. */
+function PosicionesPrincipales({ etf }) {
+  const top = [...etf.pcfHoy.valuacion.filas].sort((a, b) => (b.pct ?? 0) - (a.pct ?? 0)).slice(0, 5)
+  return (
+    <Table
+      title={`Posiciones principales de ${etf.id}`}
+      subtitle="Las 5 especies de mayor peso en el PCF de hoy."
+      interactive={false}
+      pagination={false}
+      columns={[
+        { id: 'ticker', header: 'Ticker' },
+        { id: 'descripcion', header: 'Descripción' },
+        { id: 'pct', header: '% del portfolio', type: 'number', cell: (r) => fmtPct(r.pct) },
+        { id: 'integrableCash', header: 'En cash', cell: (r) => (r.integrableCash ? 'Sí' : 'No, no sustituible') },
+      ]}
+      data={top}
+      getRowId={(r) => r.ticker}
+    />
+  )
+}

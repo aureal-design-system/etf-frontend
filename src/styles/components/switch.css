@@ -1,0 +1,169 @@
+/* ===================================================================
+   AUREAL — Switch
+   Spec: componentes/switch-especificacion.md · docs/Switch.md
+   Figma: `Switch`, nodo 926:927 — 4 symbols de 44×24px.
+
+   Toggle de dos estados. Sin sub-componentes: un track con un handle
+   que se desplaza de un extremo al otro.
+
+   Las 4 variantes del component set no son 4 props: `hover` es el
+   `:hover` de CSS y `active` es el estado ENCENDIDO (no el `:active` de
+   mousedown). En código son `checked` + `disabled`.
+
+   Geometría leída del auto-layout de Figma (`get_design_context` con
+   Code Connect deshabilitado, ver docs/Switch.md §3):
+
+     Switch (button)  max/min 44×24, radio 12
+     └── SwitchTrack  44×24, padding 2 en los 4 lados
+         └── SwitchHandle  20×20, radio 10
+
+   El DOM aplana SwitchTrack sobre el propio botón: los dos nodos tienen
+   las mismas medidas y el track no aporta ni fondo ni borde propios, así
+   que un solo elemento da el mismo píxel con un nodo menos.
+
+   Recorrido del handle: el symbol `State=active` no traslada nada, pone
+   `justify-content: flex-end` en el SwitchTrack. Con 44 − 2×2 = 40px de
+   caja de contenido y un handle de 20px, eso son 20px exactos — que es
+   lo que traslada este CSS.
+
+   Figma no vincula a variable ni el radio ni el padding de este nodo
+   (`get_variable_defs` no devuelve ningún `radius/*`, `spacing/*` ni
+   `border/*`). Igual se referencian los tokens del sistema en vez de
+   hardcodear rem, como pide Quick Start: los valores coinciden exacto
+   (`--radius-size-12` = 12px, `--spacing-44` = 44px, `--spacing-24` =
+   24px, `--spacing-20` = 20px, `--spacing-2` = 2px). El único que no
+   tiene token literal es el radio de 10px del handle, que se resuelve
+   con el token de píldora — en un cuadrado de 20px da los mismos 10px.
+
+   ⚠️ La clase `.switch` es de este componente y de ningún otro. El
+   toggle interno de ProfileMenu (28×16, handle 12px) vive bajo
+   `profile-menu__switch` en `profile-menu.css`.
+   =================================================================== */
+
+/* ===================================================================
+   TOKENS — uno por modo, tal cual la tabla de variables del componente
+
+     Variable                darkMode           lightMode
+     switch/track/default    color/neutral/100  color/neutral/200
+     switch/track/hover      color/neutral/100  color/neutral/200
+     switch/track/active     color/teal/500     color/teal/500
+     switch/track/disabled   color/neutral/100  color/neutral/200
+     switch/handle/default·hover·active color/neutral/50  igual
+     switch/handle/disabled  color/neutral/400  color/neutral/500
+
+   El riel sólo cambia de tono entre modos cuando NO está activo: prendido
+   es teal/500 en los dos. La perilla es siempre neutral/50 salvo
+   deshabilitada.
+   =================================================================== */
+
+:root,
+[data-theme='light'] {
+  --switch-track-default: var(--color-neutral-200);
+  --switch-track-hover: var(--color-neutral-200);
+  --switch-track-disabled: var(--color-neutral-200);
+  --switch-handle-disabled: var(--color-neutral-500);
+}
+
+[data-theme='dark'] {
+  --switch-track-default: var(--color-neutral-100);
+  --switch-track-hover: var(--color-neutral-100);
+  --switch-track-disabled: var(--color-neutral-100);
+  --switch-handle-disabled: var(--color-neutral-400);
+}
+
+:root {
+  --switch-track-active: var(--color-teal-500);
+  --switch-handle-default: var(--color-neutral-50);
+  --switch-handle-hover: var(--color-neutral-50);
+  --switch-handle-active: var(--color-neutral-50);
+}
+
+.switch {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  flex-shrink: 0;
+  width: var(--spacing-44); /* 44px */
+  height: var(--spacing-24); /* 24px */
+  padding: var(--spacing-2); /* 2px — el padding del SwitchTrack */
+  border: none;
+  border-radius: var(--radius-size-12); /* 12px, sin token en Figma */
+  background-color: var(--switch-track-default);
+  cursor: pointer;
+  transition: background-color var(--motion-fast), box-shadow var(--motion-fast);
+}
+
+/* El handle arranca pegado a la izquierda y se desplaza 20px al
+   encender — exactamente el ancho libre del track (44 − 2×2 − 20). */
+.switch__handle {
+  display: block;
+  width: var(--spacing-20); /* 20px */
+  height: var(--spacing-20); /* 20px */
+  border-radius: var(--radius-size-9999); /* 10px en un cuadrado de 20 */
+  background-color: var(--switch-handle-default);
+  transition: transform var(--motion-fast), background-color var(--motion-fast);
+}
+
+/* — Encendido — el symbol `State=active` de Figma. Track teal y handle
+   a la derecha; el color del handle no cambia. */
+.switch[aria-checked='true'] {
+  background-color: var(--switch-track-active);
+}
+
+.switch[aria-checked='true'] .switch__handle {
+  background-color: var(--switch-handle-active);
+  transform: translateX(var(--spacing-20)); /* 20px de recorrido */
+}
+
+/* — Hover — el track y el handle NO cambian de color: los tokens
+   `switch/…/hover` resuelven al mismo valor que los de `default`. Lo
+   único que lo distingue es el `Glow/Level 2`, confirmado en vivo.
+
+   Se usa box-shadow y no filter: drop-shadow porque el track es una caja
+   con border-radius y el halo tiene que seguir la píldora, que es
+   exactamente lo que ilumina box-shadow. */
+.switch:hover:not(:disabled) {
+  box-shadow: var(--glow-level-2);
+}
+
+/* — Disabled — el track queda igual que default; lo que cambia es el
+   handle, que pasa a neutral-400 (#9499A3). Figma no tiene symbol de
+   disabled + encendido: se replica el track apagado y se conserva la
+   posición del handle. */
+.switch:disabled,
+.switch:disabled[aria-checked='true'] {
+  background-color: var(--switch-track-disabled);
+  cursor: not-allowed;
+}
+
+.switch:disabled .switch__handle,
+.switch:disabled[aria-checked='true'] .switch__handle {
+  background-color: var(--switch-handle-disabled);
+}
+
+.switch:focus-visible {
+  outline: var(--focus-ring-width) var(--border-style-solid) var(--focus-ring-color);
+  outline-offset: var(--focus-ring-offset);
+}
+
+/* Respeta la preferencia del sistema: sin animación el handle salta de
+   posición en vez de deslizarse. Decisión de accesibilidad, no un dato
+   de Figma. */
+@media (prefers-reduced-motion: reduce) {
+  .switch,
+  .switch__handle {
+    transition: none;
+  }
+}
+
+
+/* `switch/track/hover` y `switch/handle/hover` estaban declarados sin
+   consumidor: el riel y la perilla no cambiaban al pasar el mouse. */
+/* El riel es el propio `.switch`: no hay un `__track` aparte. */
+.switch:hover:not(:disabled) {
+  background-color: var(--switch-track-hover);
+}
+
+.switch:hover .switch__handle {
+  background-color: var(--switch-handle-hover);
+}
