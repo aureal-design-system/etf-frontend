@@ -46,6 +46,8 @@ Variables en `.env` (ver `.env.example` y [doc 02 §10](./docs/02-arquitectura-f
 
 En el detalle de cada orden, el selector **Escenario** (rotulado «Simulación») define cómo termina al avanzar la hora: liquidación normal, falta de fondeo, faltante no sustituible, falla total o falla del Emisor.
 
+**Entrada directa (mock).** `?usuario=emisor.galicia` entra con ese usuario de prueba sin pasar por el login (`?usuario=ninguno` abre sin sesión; `&rol=AP` elige el rol del multi-rol) y `?tema=dark|light` fija el tema. Los usa la documentación del design system, que embebe esta app en «Pantallas › ETF Mercado Primario» (la levanta sola en el puerto 5175 con su `npm run dev`). Se quitan de la URL al entrar.
+
 Los datos de la demo (órdenes, autorizaciones, PCF cargados, notificaciones leídas) viven en `sessionStorage`: sobreviven al recargo y se reinician con «Reiniciar simulación» o en una pestaña nueva.
 
 ---

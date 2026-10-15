@@ -9,7 +9,8 @@
  */
 import { env } from '../config/env'
 import { registrarProveedorDeToken } from '../services/apiClient'
-import { mockAuthProvider } from './mockAuthProvider'
+import { construirSesion, mockAuthProvider } from './mockAuthProvider'
+import { usuarioPorUsername } from '../mocks'
 import { oktaAuthProvider } from './oktaAuthProvider'
 import { rolesDe } from './permissions'
 
@@ -97,6 +98,27 @@ export const authService = {
     if (JSON.stringify(nueva.assignments) === JSON.stringify(sesion.assignments)) return
     const roles = rolesDe(nueva)
     guardar({ ...nueva, activeRole: roles.includes(nueva.activeRole) ? nueva.activeRole : roles.length === 1 ? roles[0] : null })
+  },
+
+  /**
+   * MOCK: entra directo con un usuario de prueba, sin pasar por el login.
+   * Lo usa la documentación del design system para abrir cada pantalla
+   * con el usuario que la puede ver (`?usuario=emisor.galicia`). Sólo con
+   * `VITE_AUTH_MODE=mock`; se elimina al integrar Okta.
+   */
+  ingresarComoPrueba(username, rol) {
+    if (env.AUTH_MODE !== 'mock') return false
+    // `?usuario=ninguno`: abre sin sesión (la pantalla de login).
+    if (username === 'ninguno') {
+      guardar(null)
+      return true
+    }
+    const usuario = usuarioPorUsername(username)
+    if (!usuario) return false
+    const nueva = construirSesion(usuario)
+    const roles = rolesDe(nueva)
+    guardar({ ...nueva, activeRole: roles.includes(rol) ? rol : roles.length === 1 ? roles[0] : null })
+    return true
   },
 
   /** Sesión vencida (mock: 8 h; TODO-OKTA: vencimiento real del token). */
