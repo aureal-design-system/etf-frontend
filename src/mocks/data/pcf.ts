@@ -22,8 +22,24 @@ const ULTIMO_DIA_MOCK = '2026-10-16'
 
 const MARGENES = [2, 2.5, 3]
 
-/* [ticker, descripción, código CV, nominal por UMC, precio de cierre, integrable en cash] */
+/* [ticker, descripción, código CV, nominal por UMC, precio de cierre, integrable en cash, margen %?] */
 const BASE = {
+  // El maquetado en alta del PCF del AP (Figma 2102:15287): mismos títulos,
+  // nominales, cierres y márgenes. `exactoHoy`: el 14/10 sin variación de
+  // precio, para que la pantalla muestre los valores del diseño
+  // (canasta $ 242.630.500,00 · NAV/UMC $ 242.758.950,75).
+  ARGBL: {
+    cashComponentPorUmc: 128450.75,
+    exactoHoy: true,
+    especies: [
+      ['GGAL', 'Grupo Financiero Galicia', '02510', 7200, 8312.5, true, 5],
+      ['YPFD', 'YPF S.A.', '05614', 2400, 46180, true, 4],
+      ['PAMP', 'Pampa Energía', '04815', 4100, 5945, true, 5],
+      ['BMA', 'Banco Macro', '01180', 1800, 9740, true, 5],
+      ['VIST', 'Vista Energy (CEDEAR)', '09411', 900, 21640, false],
+      ['LOMA', 'Loma Negra', '03340', 3600, 2935, false],
+    ],
+  },
   ARGTR: {
     cashComponentPorUmc: 12430,
     especies: [
@@ -82,14 +98,16 @@ const BASE = {
 const factorDia = (indice, k) => 1 + 0.006 * Math.sin(indice * 1.7 + k * 0.9)
 
 function composicionDe(etfId, fecha, indiceDia) {
-  return BASE[etfId].especies.map(([ticker, descripcion, codigoCV, nominal, precio, integrable], k) => ({
+  const base = BASE[etfId]
+  const exacto = base.exactoHoy && fecha === HOY_MOCK
+  return base.especies.map(([ticker, descripcion, codigoCV, nominal, precio, integrable, margen], k) => ({
     ticker,
     descripcion,
     codigoCV,
     nominalPorUmc: nominal,
-    precioCierre: Math.round(precio * factorDia(indiceDia, k) * 100) / 100,
+    precioCierre: exacto ? precio : Math.round(precio * factorDia(indiceDia, k) * 100) / 100,
     integrableCash: integrable,
-    margen: integrable ? MARGENES[k % MARGENES.length] : null,
+    margen: integrable ? (margen ?? MARGENES[k % MARGENES.length]) : null,
     fechaVigencia: fecha,
   }))
 }
@@ -121,6 +139,7 @@ const ESPECIALES = {
     { version: 2, hora: '09:12', estado: 'VALIDO', distribucion: 'DISTRIBUIDO' },
   ],
   'ARGTR|2026-10-14': [{ version: 1, hora: '08:42', estado: 'VALIDO', distribucion: 'DISTRIBUIDO' }],
+  'ARGBL|2026-10-14': [{ version: 1, hora: '08:35', estado: 'VALIDO', distribucion: 'DISTRIBUIDO' }],
   // ARGBND — hoy rechazado: operatoria suspendida.
   'ARGBND|2026-10-14': [
     {
@@ -163,7 +182,7 @@ function diasHabilesHasta(hasta, cantidad) {
   return dias.reverse()
 }
 
-const HORAS_BASE = { ARGTR: '08:4', BLZCD: '08:5', ARGBND: '09:0' }
+const HORAS_BASE = { ARGBL: '08:3', ARGTR: '08:4', BLZCD: '08:5', ARGBND: '09:0' }
 
 function generar() {
   const lista = []

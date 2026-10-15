@@ -3,6 +3,15 @@
  * TODO-BACKEND: maestro de ETFs con su emisor y unidades por UMC.
  */
 export const ETFS = [
+  // El del maquetado en alta (Figma 2102:15287): PCF del día del AP.
+  {
+    id: 'ARGBL',
+    nombre: 'Argentina Blue Chip ETF',
+    emisorId: 'quinto',
+    unidadesPorUmc: 5000,
+    moneda: 'ARS',
+    depositaria: 'Banco de Valores (depositaria)',
+  },
   {
     id: 'ARGTR',
     nombre: 'Argentina Total Return',

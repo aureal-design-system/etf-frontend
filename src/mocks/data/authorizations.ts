@@ -8,6 +8,17 @@
  */
 export const AUTORIZACIONES_INICIALES = [
   {
+    id: 'AUT-011',
+    etfId: 'ARGBL',
+    entidadId: 'santander',
+    estado: 'ACTIVA',
+    solicitadaAt: '2026-10-01T10:05',
+    solicitadaPor: 'Quinto Asset Management',
+    resueltaAt: '2026-10-01T14:40',
+    resueltaPor: 'Valeria Sosa (Caja)',
+    motivo: null,
+  },
+  {
     id: 'AUT-001',
     etfId: 'ARGTR',
     entidadId: 'santander',

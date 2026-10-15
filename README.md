@@ -40,7 +40,7 @@ Variables en `.env` (ver `.env.example` y [doc 02 §10](./docs/02-arquitectura-f
 | Usuario | Qué permite probar |
 |---|---|
 | `emisor.galicia` | Emisor de ARGTR (PCF válido) y ARGBND (PCF rechazado: operatoria suspendida); gestión de APs; carga de PCF |
-| `ap.santander` | AP en ARGTR y BLZCD: alta, modificación y cancelación de órdenes |
+| `ap.santander` | AP en ARGBL, ARGTR y BLZCD: alta, modificación y cancelación de órdenes. ARGBL trae el contenido del maquetado del PCF del AP |
 | `ap.macro` | Segundo AP de ARGTR: no ve las órdenes de Santander |
 | `balanz.operador` | Multi-rol (Emisor de BLZCD · AP en ARGTR): selección y cambio de rol |
 | `ap.allaria` | AP pendiente de Caja: estado vacío guiado. Si Caja lo aprueba, en la próxima carga ya opera |

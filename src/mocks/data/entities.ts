@@ -4,6 +4,7 @@
  */
 export const ENTIDADES = [
   { id: 'galicia', nombre: 'Galicia Asset Management', codigo: 'GAM', tipo: 'EMISOR', cuenta: '70214' },
+  { id: 'quinto', nombre: 'Quinto Asset Management S.A.G.F.C.I.', codigo: 'QAM', tipo: 'EMISOR', cuenta: '70233' },
   { id: 'balanz', nombre: 'Balanz Capital', codigo: 'BAL', tipo: 'AGENTE', cuenta: '70188' },
   { id: 'santander', nombre: 'Santander Valores', codigo: 'SAN', tipo: 'AGENTE', cuenta: '70072' },
   { id: 'macro', nombre: 'Macro Securities', codigo: 'MAC', tipo: 'AGENTE', cuenta: '70045' },

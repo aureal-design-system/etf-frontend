@@ -24,8 +24,8 @@ export const USUARIOS = [
     displayName: 'Martín Gómez',
     email: 'mgomez@santander.demo',
     entityId: 'santander',
-    resumen: 'AP en ARGTR y BLZCD',
-    prueba: 'AP de dos ETFs de emisores distintos; alta de órdenes.',
+    resumen: 'AP en ARGBL, ARGTR y BLZCD',
+    prueba: 'AP de tres ETFs de emisores distintos (ARGBL es el PCF del maquetado); alta de órdenes.',
   },
   {
     id: 'u-ap-macro',

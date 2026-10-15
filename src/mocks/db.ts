@@ -28,7 +28,7 @@ import { derivarOrden } from './engine/liquidacion'
 import { relojSimulado } from './http/reloj'
 
 const CLAVE = 'etf.mock'
-const VERSION = 3
+const VERSION = 4
 
 const inicial = () => ({
   version: VERSION,
@@ -39,7 +39,7 @@ const inicial = () => ({
   leidas: {} as Record<string, string[]>, // { [userId]: [notifId] }
   /** MOCK: forzar errores para ver los estados de error en la demo. */
   fallas: { carga: false, accion: false },
-  contadores: { CREACION: 14, DESTRUCCION: 6, AUT: 10, NOTIF: 1 } as Record<string, number>,
+  contadores: { CREACION: 14, DESTRUCCION: 6, AUT: 11, NOTIF: 1 } as Record<string, number>,
 })
 
 type Estado = ReturnType<typeof inicial>
