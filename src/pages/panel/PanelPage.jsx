@@ -15,7 +15,7 @@
  *   contadores de órdenes · Acción primaria (AP): «Nueva orden».
  *
  * CHROME
- *   AppShell (Header, Sidebar active=Panel con la jornada al pie, Footer).
+ *   AppShell (Header, Sidebar active=Panel).
  *
  * LAYOUT
  *   Principal span 8 («Para hoy», «PCF de hoy») + lateral span 4

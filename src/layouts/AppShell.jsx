@@ -2,17 +2,19 @@
  * AppShell — el chrome invariante de todas las pantallas internas (doc 02 §5).
  *
  *   Header  → marca «ETF Mercado Primario» en texto · «Cambiar de rol»
- *             (ButtonDropdown, sólo multi-rol, S8) · campana con no
+ *             (ButtonDropdown, sólo multi-rol, S8) · hora simulada
+ *             (CircularButton, sólo mock) · campana con no
  *             leídas (F09) · Profile Chip con el nombre y el ROL activo
  *             («Mariana Gómez · AP»); su menú suma la entidad, «Modo
  *             oscuro» y «Cerrar sesión».
  *             `showHelp={false}`: no hay centro de ayuda propio.
  *             `showAvatar={false}`: el usuario opera por una entidad.
  *   Sidebar → menú por rol (doc 01 §4); los ítems que el rol no tiene no
- *             se renderizan. Al pie, la jornada (fecha, hora, estado de
- *             la ventana) y la versión del package.json.
- *   Simulación (sólo mock) → FloatingButton abajo a la derecha.
- *   Footer  → 3 grupos derivados de las pantallas (supuesto).
+ *             se renderizan. Versión del package.json al pie.
+ *   Sin Footer ni barra de jornada: pedido de diseño («sacá el footer de
+ *   las pantallas y lo de abierta, miércoles, ventana abierta y hora
+ *   simulada»). El estado de la ventana sigue en el subtítulo del Panel
+ *   y en el formulario de orden, que es donde se decide con él.
  *
  * Además resuelve lo transversal: sesión vencida (modal que conserva la
  * ruta), sin conexión (banner persistente), confirmación de cambios sin
@@ -25,18 +27,16 @@
  */
 import { useCallback, useEffect, useState } from 'react'
 import { Outlet, useLocation, useNavigate } from 'react-router'
-import { Alert, ButtonDropdown, Footer, Header, Modal, Sidebar } from '../components/ui'
+import { Alert, ButtonDropdown, Header, Modal, Sidebar } from '../components/ui'
 import Icon from '../components/Icon'
 import ConfirmDialog from '../components/ConfirmDialog'
 import useCarga from '../components/useCarga'
-import useIrA from '../components/useIrA'
 import { useToast } from '../components/Toaster'
 import { useAuth } from '../auth/AuthContext'
 import { MENU, seccionDeRuta } from '../config/navigation'
 import { env } from '../config/env'
 import { ROLES } from '../domain/statusCatalog'
 import { etfApi } from '../services/etfApi'
-import Jornada from './Jornada'
 import ClockControl from './ClockControl'
 import NotificacionesPopover from './NotificacionesPopover'
 
@@ -46,7 +46,6 @@ export default function AppShell() {
   const { sesion, rol, roles, can, vencida, logout, cambiarRol, cambiosSinGuardar, marcarCambiosSinGuardar } = useAuth()
   const navigate = useNavigate()
   const ubicacion = useLocation()
-  const irA = useIrA()
   const toast = useToast()
   const [popover, setPopover] = useState(false)
   const [confirmar, setConfirmar] = useState(null) // { titulo, texto, accion, etiqueta }
@@ -118,38 +117,6 @@ export default function AppShell() {
   const seccion = seccionDeRuta(ubicacion.pathname)
   const activo = items.find((i) => i.id === seccion)?.label
 
-  const footer = [
-    {
-      title: 'Operar',
-      links: [
-        { label: 'Panel', ruta: '/panel' },
-        can('pcf.ver') && { label: 'PCF del día', ruta: '/pcf' },
-        can('ordenes.ver') && { label: 'Órdenes', ruta: '/ordenes' },
-        can('ordenes.cargar') && { label: 'Nueva orden de creación', ruta: '/ordenes/nueva/creacion' },
-        can('ordenes.cargar') && { label: 'Nueva orden de destrucción', ruta: '/ordenes/nueva/destruccion' },
-      ],
-    },
-    {
-      title: 'Seguimiento',
-      links: [
-        can('liquidacion.ver') && { label: 'Monitor de liquidación', ruta: '/liquidacion' },
-        { label: 'Notificaciones', ruta: '/notificaciones' },
-        can('aps.gestionar') && { label: 'Gestión de APs', ruta: '/gestion-aps' },
-        can('aps.aprobar') && { label: 'Autorizaciones de AP', ruta: '/autorizaciones' },
-      ],
-    },
-    {
-      title: 'Referencia',
-      links: [
-        { label: 'Cronograma T0 → T1', ruta: '/cronograma' },
-        { label: 'Cuentas intervinientes', ruta: '/cronograma#cuentas' },
-      ],
-    },
-  ].map((g) => ({
-    ...g,
-    links: g.links.filter(Boolean).map((l) => ({ label: l.label, href: l.ruta, onClick: irA(l.ruta), icon: <Icon name="chevron_right" size={16} /> })),
-  }))
-
   const otrosRoles = roles.filter((r) => r !== rol)
   // El Profile Chip muestra quién es y con qué rol opera (pedido de diseño).
   const perfil = `${sesion.user.displayName} · ${ROLES[rol]?.label}`
@@ -163,14 +130,17 @@ export default function AppShell() {
         notifications={noLeidas}
         onNotifications={() => setPopover((p) => !p)}
         search={
-          otrosRoles.length > 0 && (
-            <ButtonDropdown
-              label="Cambiar de rol"
-              size="small"
-              options={otrosRoles.map((r) => `Operar como ${ROLES[r].label}`)}
-              onSelect={(o) => pasarARol(otrosRoles.find((r) => o === `Operar como ${ROLES[r].label}`))}
-            />
-          )
+          <>
+            {otrosRoles.length > 0 && (
+              <ButtonDropdown
+                label="Cambiar de rol"
+                size="small"
+                options={otrosRoles.map((r) => `Operar como ${ROLES[r].label}`)}
+                onSelect={(o) => pasarARol(otrosRoles.find((r) => o === `Operar como ${ROLES[r].label}`))}
+              />
+            )}
+            {env.USE_MOCKS && <ClockControl />}
+          </>
         }
         user={{ name: perfil, email: `${sesion.user.entityName} · ${sesion.user.email}`, onLogout: salir }}
       />
@@ -188,8 +158,7 @@ export default function AppShell() {
           <Sidebar
             items={items}
             active={activo}
-            systemTag={<Jornada />}
-            showVersion={false}
+            version={`Versión ${env.VERSION}`}
             onSelect={(item) => navigate(item.ruta)}
           />
         </div>
@@ -214,9 +183,6 @@ export default function AppShell() {
         </main>
       </div>
 
-      <Footer logo={<span className="etf__marca etf__marca--footer">{MARCA}</span>} groups={footer} copyright="© 2026 Bolsas y Mercados Argentinos S.A." rights="Todos los derechos reservados." />
-
-      {env.USE_MOCKS && <ClockControl />}
 
       {confirmar && (
         <ConfirmDialog

@@ -20,7 +20,7 @@
  *
  * TRAZABILIDAD
  *   «Línea de tiempo T0 → T1 con ventana, rol y acción» → Stepper por bloque
- *   «Glosario de cuentas (§1.6)» → KeyValue con id="cuentas" (link del Footer)
+ *   «Glosario de cuentas (§1.6)» → KeyValue con id="cuentas" (ancla «#cuentas»)
  *   «Saber dónde está la jornada» → Tag «Ahora · HH:mm»
  *
  * PENDIENTES FUNCIONALES ⚠️
