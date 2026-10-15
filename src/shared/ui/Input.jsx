@@ -57,6 +57,11 @@ import { ChevronDownIcon, ChevronUpIcon, CloseIcon, CopyIcon } from './icons'
  * `dropdownHeader` (el "Header del dropdown" del símbolo `Type=icon`) y
  * `onSelect`.
  *
+ * **Selector** (`options` + `inputProps.readOnly`): el campo no se
+ * escribe, se elige. Tocar el campo (o Enter / Espacio / flecha abajo)
+ * abre el panel, igual que el chevron — un select con label, como el
+ * «ETF activo» de las pantallas de ETF.
+ *
  * `inputProps` llega tal cual al control nativo (`<input>` o
  * `<textarea>`): `type="password"`, `name`, `autoComplete`, `inputMode`,
  * `onBlur`, `onKeyDown`, `readOnly`, `aria-*`… El resto de las props
@@ -120,6 +125,7 @@ export default function Input({
   const esChip = type === 'chip'
 
   const tieneOpciones = Array.isArray(options) && options.length > 0
+  const esSelector = tieneOpciones && Boolean(inputProps.readOnly)
 
   /* Selector de moneda: la bandera de la opción elegida va a la
      izquierda del valor, en el lugar del ícono líder. Sin opción
@@ -207,6 +213,17 @@ export default function Input({
             aria-invalid={state === 'error' || undefined}
             aria-describedby={feedback ? feedbackId : undefined}
             onChange={(e) => onChange?.(e.target.value)}
+            onClick={esSelector ? alternar : undefined}
+            onKeyDown={
+              esSelector
+                ? (e) => {
+                    if (['Enter', ' ', 'ArrowDown'].includes(e.key)) {
+                      e.preventDefault()
+                      alternar()
+                    }
+                  }
+                : undefined
+            }
             {...inputProps}
           />
         )}

@@ -379,6 +379,28 @@
   text-align: end;
 }
 
+/* — PCF del día (AP, Figma 2102:15287) — */
+.etf-pcf-ap__acciones {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  gap: var(--spacing-16);
+}
+
+/* El selector de ETF tiene el ancho del diseño; el texto largo trunca. */
+.etf-pcf-ap__etf {
+  width: 19rem;
+}
+
+.etf-pcf-ap__meta strong {
+  font-weight: var(--typography-weight-bold);
+}
+
+/* El Message va a todo el ancho, entre las migas y el título. */
+.etf-pcf-ap__aviso > .message {
+  width: 100%;
+}
+
 /* — KeyValue (<dl>) — */
 .etf-kv {
   display: grid;
@@ -389,6 +411,24 @@
 .etf-kv--2 {
   grid-template-columns: repeat(auto-fill, minmax(min(100%, 24rem), 1fr));
   gap: var(--spacing-16) var(--spacing-32);
+}
+
+.etf-kv--6 {
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 10rem), 1fr));
+  gap: var(--spacing-16) var(--spacing-24);
+}
+
+.etf-kv--6 .etf-kv__clave {
+  font-size: var(--typography-size-12);
+}
+
+.etf-kv--6 .etf-kv__valor {
+  font-weight: var(--typography-weight-semibold);
+}
+
+/* Un Tag como valor (p. ej. «Habilitado · 4 de 6 especies»). */
+.etf-kv__valor > .tag {
+  align-self: flex-start;
 }
 
 .etf-kv__fila {

@@ -28,9 +28,11 @@ interface Props {
   acciones?: ReactNode
   /** Título de la pestaña, si el `titulo` no es texto. */
   tituloDocumento?: string
+  /** Aviso entre las migas y el título (p. ej. un `Message` del kit). */
+  aviso?: ReactNode
 }
 
-export default function PageHeader({ migas = [], titulo, subtitulo, estados = null, acciones = null, tituloDocumento }: Props) {
+export default function PageHeader({ migas = [], titulo, subtitulo, estados = null, acciones = null, tituloDocumento, aviso = null }: Props) {
   const irA = useIrA()
 
   // WCAG 2.4.2: el título del documento se actualiza por ruta (doc 02 §9).
@@ -43,6 +45,7 @@ export default function PageHeader({ migas = [], titulo, subtitulo, estados = nu
   return (
     <header className="etf-page-header layout-span-12">
       {items.length > 1 && <Breadcrumb items={items} />}
+      {aviso}
       <div className="etf-page-header__fila">
         <div className="etf-page-header__textos">
           <h1 className="etf-page-header__titulo" tabIndex={-1}>

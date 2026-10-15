@@ -153,6 +153,8 @@ Hechos en el design system (`src/components/ui` del repo) y copiados acá (`src/
 | `NotificationModal` | `onSelect(item)` | Tocar una notificación la marca leída y navega (F09) |
 | `useOverlayEffects` | Pila de overlays | Con un Modal sobre un Drawer, Escape cerraba los dos |
 | `Drawer` | El contenido scrollea dentro del Drawer | En el Drawer fijo, lo que pasaba del alto del viewport quedaba inalcanzable |
+| `Input` | Modo selector: con `options` + `inputProps.readOnly`, tocar el campo (o Enter / Espacio / ↓) abre el panel | «ETF activo» del PCF del AP: un select con label |
+| `Table` | Con `pagination={false}` se muestran todas las filas | Antes ocultaba el paginador pero seguía cortando en `pageSize`: las filas de más se perdían |
 | `Accordion` | `inert` por la propiedad del DOM | Con React 19 la cadena vacía (el truco de React 18) dejaba de aplicarse; ahora anda igual en las dos versiones |
 
 ---

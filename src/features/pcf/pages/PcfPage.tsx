@@ -17,6 +17,7 @@
  *   Rutas: /pcf · /pcf/:etfId · /pcf/:etfId/version/:pcfId (modo lectura).
  *
  * CONTENIDO
+ *   AP → el diseño en alta (`components/PcfDelDiaAp`, Figma 2102:15287).
  *   Encabezado → PageHeader con StatusBadge de validación y de distribución
  *   ETF → ButtonDropdown con el estado de cada ETF (EtfSelector, doc 02 §6)
  *   Versión histórica → Alert informative «No es el vigente» + «Volver al PCF de hoy»
@@ -50,7 +51,9 @@
 import { useEffect, useState } from 'react'
 import { Navigate, useNavigate, useParams } from 'react-router'
 import { Alert, Button, ButtonDropdown, Panel, Table } from '../../../shared/ui'
+import { useEtfActivo } from '../../etf/hooks/useEtfActivo'
 import { useInstrumentos } from '../../etf/hooks/useInstrumentos'
+import PcfDelDiaAp from '../components/PcfDelDiaAp'
 import { useDescargarPcf, usePcfDelDia, usePcfVersion } from '../hooks/usePcf'
 import Icon from '../../../shared/components/Icon'
 import PageHeader from '../../../shared/components/PageHeader'
@@ -68,10 +71,15 @@ import { ventanaDe } from '../../../domain/jornada/ventana'
 
 export default function PcfPage() {
   const { etfId, pcfId } = useParams()
-  const { rol } = useAuth()
   const etfs = useInstrumentos('pcf.ver')
+  const [etfActivo, elegirEtfActivo] = useEtfActivo(etfs.data?.map((e) => e.id))
 
-  // /pcf sin ETF: con uno solo, va directo; con varios, abre el primero con PCF válido.
+  // El ETF que se mira pasa a ser el activo (lo retoman PCF y el alta de órdenes).
+  useEffect(() => {
+    if (etfId && etfs.data?.some((e) => e.id === etfId)) elegirEtfActivo(etfId)
+  }, [etfId, etfs.data, elegirEtfActivo])
+
+  // /pcf sin ETF: el ETF activo; si no hay, el primero con PCF válido.
   if (!etfId) {
     if (etfs.isLoading) return <PcfEsqueleto />
     if (etfs.error) {
@@ -96,8 +104,8 @@ export default function PcfPage() {
         </>
       )
     }
-    const primero = etfs.data.find((e) => e.pcfHoy.estado === 'VALIDO') ?? etfs.data[0]
-    return <Navigate to={`/pcf/${primero.id}`} replace />
+    const primero = etfActivo ?? (etfs.data.find((e) => e.pcfHoy.estado === 'VALIDO') ?? etfs.data[0]).id
+    return <Navigate to={`/pcf/${primero}`} replace />
   }
 
   return <PcfDetalle key={`${etfId}-${pcfId ?? 'hoy'}`} etfId={etfId} pcfId={pcfId} etfs={etfs.data ?? []} />
@@ -224,6 +232,49 @@ function PcfDetalle({ etfId, pcfId, etfs }) {
     </>
   )
 
+  const sinPcf = (
+    <Panel size="L" showHeader={false}>
+      <div className="etf-estado-centrado">
+        <Vacio
+          ilustracion="no data"
+          titulo={estado === 'SIN_PCF' && rol === 'AP' && d.versionesDelDia?.length === 0 && ahora.getHours() >= 10 ? `${etfId} no tiene PCF válido hoy` : `Todavía no hay PCF de ${etfId} para hoy (${fmtFechaCorta(fecha)})`}
+          descripcion={`Mientras no haya un PCF válido no se pueden cargar órdenes de ${etfId}: la operatoria queda suspendida. El Emisor lo publica antes de las ${REGLAS.PCF_LIMITE_PUBLICACION}.`}
+          accion="Ir al panel"
+          onAccion={() => navigate('/panel')}
+          secundaria={can('pcf.historial', etfId) ? 'Ver historial' : undefined}
+          onSecundaria={() => navigate(`/pcf/${etfId}/historial`)}
+        />
+      </div>
+    </Panel>
+  )
+
+  const avisoNuevaVersion = hayNuevaVersion && (
+      <div className="layout-span-12">
+        <Alert
+          feedback="informative"
+          size="large"
+          title="Hay una nueva versión del PCF."
+          description={`Recibimos la versión ${carga.data.pcf?.version ?? ''} de ${etfId}. Actualizá para ver la composición vigente.`}
+          closeIcon={false}
+          actionLabel="Actualizar"
+          onAction={() => setMostrado(carga.data)}
+        />
+      </div>
+  )
+
+  // AP: el diseño en alta del PCF del AP (Figma 2102:15287).
+  if (rol === 'AP' && !historico) {
+    return (
+      <PcfDelDiaAp
+        d={d}
+        etfId={etfId}
+        etfs={etfs}
+        avisos={avisoNuevaVersion}
+        sinPcf={!d.habil ? <NoHabil d={d} etfId={etfId} navigate={navigate} /> : sinPcf}
+      />
+    )
+  }
+
   const subtitulo = pcf
     ? `${fmtFecha(pcf.fecha)} · versión ${pcf.version} · recibido ${fmtHora(pcf.recibidoAt)}${verDetalleTecnico ? ` · ${pcf.origen}` : ''}`
     : `${fmtFecha(fecha)} · ${etf.emisor}`
@@ -253,36 +304,12 @@ function PcfDetalle({ etfId, pcfId, etfs }) {
         </div>
       )}
 
-      {hayNuevaVersion && (
-        <div className="layout-span-12">
-          <Alert
-            feedback="informative"
-            size="large"
-            title="Hay una nueva versión del PCF."
-            description={`Recibimos la versión ${carga.data.pcf?.version ?? ''} de ${etfId}. Actualizá para ver la composición vigente.`}
-            closeIcon={false}
-            actionLabel="Actualizar"
-            onAction={() => setMostrado(carga.data)}
-          />
-        </div>
-      )}
+      {avisoNuevaVersion}
 
       {!d.habil && !historico ? (
         <NoHabil d={d} etfId={etfId} navigate={navigate} />
       ) : !pcf ? (
-        <Panel size="L" showHeader={false}>
-          <div className="etf-estado-centrado">
-            <Vacio
-              ilustracion="no data"
-              titulo={estado === 'SIN_PCF' && rol === 'AP' && d.versionesDelDia?.length === 0 && ahora.getHours() >= 10 ? `${etfId} no tiene PCF válido hoy` : `Todavía no hay PCF de ${etfId} para hoy (${fmtFechaCorta(fecha)})`}
-              descripcion={`Mientras no haya un PCF válido no se pueden cargar órdenes de ${etfId}: la operatoria queda suspendida. El Emisor lo publica antes de las ${REGLAS.PCF_LIMITE_PUBLICACION}.`}
-              accion="Ir al panel"
-              onAccion={() => navigate('/panel')}
-              secundaria={can('pcf.historial', etfId) ? 'Ver historial' : undefined}
-              onSecundaria={() => navigate(`/pcf/${etfId}/historial`)}
-            />
-          </div>
-        </Panel>
+        sinPcf
       ) : (
         <ContenidoPcf d={d} pcf={pcf} estado={estado} etfId={etfId} verDetalleTecnico={verDetalleTecnico} historico={historico} />
       )}

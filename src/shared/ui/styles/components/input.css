@@ -154,6 +154,11 @@
      texto sigue accesible con el cursor. */
 }
 
+/* Selector (`options` + readOnly): se elige, no se escribe. */
+.input__mask[readonly][aria-haspopup='listbox'] {
+  cursor: pointer;
+}
+
 .input__mask::placeholder {
   color: var(--input-typography-secondary);
 }

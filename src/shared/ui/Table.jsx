@@ -266,7 +266,10 @@ export default function Table({
   const totalPaginas = Math.max(1, Math.ceil(total / tamano))
   const paginaActual = Math.min(Math.max(estado.page, 1), totalPaginas)
   const desde = (paginaActual - 1) * tamano
-  const filasPagina = paginaServidor ? procesadas : procesadas.slice(desde, desde + tamano)
+  // Sin paginación se muestran TODAS las filas: antes `pagination={false}`
+  // sólo ocultaba el paginador y la tabla seguía cortando en `pageSize`,
+  // así que las filas de más se perdían sin aviso.
+  const filasPagina = paginaServidor || !pagination ? procesadas : procesadas.slice(desde, desde + tamano)
 
   // Si la página actual dejó de existir (se filtró, se borraron
   // registros), se va a la última válida en vez de mostrar una vacía.
