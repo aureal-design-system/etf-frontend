@@ -21,7 +21,7 @@
  * (Quick start §11.10): ⚠️ doc 02 §5 pide drawer en mobile — pendiente.
  */
 import { useCallback, useEffect, useState } from 'react'
-import { Outlet, useLocation, useNavigate } from 'react-router-dom'
+import { Outlet, useLocation, useNavigate } from 'react-router'
 import { Alert, ButtonDropdown, Footer, Header, Modal, Sidebar } from '../components/ui'
 import Icon from '../components/Icon'
 import ConfirmDialog from '../components/ConfirmDialog'

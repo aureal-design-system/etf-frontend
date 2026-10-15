@@ -27,7 +27,7 @@
  *   - Horarios definitivos, idealmente servidos por configuración (TODO-BACKEND / TODO-NEGOCIO).
  */
 import { useEffect, useState } from 'react'
-import { useLocation } from 'react-router-dom'
+import { useLocation } from 'react-router'
 import { Panel, Switch, Tag } from '../../components/ui'
 import Icon from '../../components/Icon'
 import PageHeader from '../../components/PageHeader'

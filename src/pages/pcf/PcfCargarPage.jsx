@@ -37,7 +37,7 @@
  *     idempotencia y regla de versionado.
  */
 import { useEffect, useMemo, useState } from 'react'
-import { useNavigate, useSearchParams } from 'react-router-dom'
+import { useNavigate, useSearchParams } from 'react-router'
 import { Alert, Archive, Button, DragAndDrop, Input, Link, Panel, Radiobutton, Table } from '../../components/ui'
 import Icon from '../../components/Icon'
 import PageHeader from '../../components/PageHeader'

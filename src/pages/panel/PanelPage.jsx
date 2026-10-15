@@ -50,7 +50,7 @@
  * PENDIENTES FUNCIONALES ⚠️
  *   - Qué métricas de cumplimiento de horarios T0/T1 quiere ver negocio (F01, puntos abiertos).
  */
-import { useNavigate } from 'react-router-dom'
+import { useNavigate } from 'react-router'
 import { Alert, Button, ButtonDropdown, Card, Link, Panel, Table } from '../../components/ui'
 import Icon from '../../components/Icon'
 import PageHeader from '../../components/PageHeader'

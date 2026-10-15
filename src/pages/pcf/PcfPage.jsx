@@ -48,7 +48,7 @@
  *   - Si un error de distribución a BYMA debe bloquear la operatoria.
  */
 import { useEffect, useState } from 'react'
-import { Navigate, useNavigate, useParams } from 'react-router-dom'
+import { Navigate, useNavigate, useParams } from 'react-router'
 import { Alert, Button, ButtonDropdown, Panel, Table } from '../../components/ui'
 import Icon from '../../components/Icon'
 import PageHeader from '../../components/PageHeader'

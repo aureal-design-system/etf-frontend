@@ -40,7 +40,7 @@
  *     penalidades (HU-5.3), horario de corte DFOP (HU-5.1).
  */
 import { useEffect, useMemo, useRef, useState } from 'react'
-import { useNavigate, useSearchParams } from 'react-router-dom'
+import { useNavigate, useSearchParams } from 'react-router'
 import { Alert, Chip, DatePickerInput, Table, TextSwitch } from '../../components/ui'
 import Icon from '../../components/Icon'
 import PageHeader from '../../components/PageHeader'

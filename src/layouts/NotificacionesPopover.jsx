@@ -11,7 +11,7 @@
  * NotificationModal; vive en la página /notificaciones.
  */
 import { useEffect, useRef } from 'react'
-import { useNavigate } from 'react-router-dom'
+import { useNavigate } from 'react-router'
 import { NotificationModal } from '../components/ui'
 import Icon from '../components/Icon'
 import { SEVERIDADES } from '../domain/statusCatalog'

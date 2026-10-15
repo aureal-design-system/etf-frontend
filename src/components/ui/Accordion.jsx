@@ -136,8 +136,13 @@ export default function Accordion({
                 id={idPanel}
                 role="region"
                 aria-labelledby={idCabecera}
-                /* React 18 no conoce `inert` como booleano: va como cadena. */
-                inert={isOpen ? undefined : ''}
+                /* `inert` va por la propiedad del DOM, no como atributo de
+                   JSX: React 18 no lo conoce como booleano (pedía la cadena
+                   vacía) y React 19 sí, e ignora la cadena vacía. Así anda
+                   igual en los dos — mismo recurso que TableRow. */
+                ref={(el) => {
+                  if (el) el.inert = !isOpen
+                }}
               >
                 <div className="accordion__panel">
                   {item.description && (

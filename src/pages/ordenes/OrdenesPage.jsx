@@ -32,7 +32,7 @@
  *   - «Limpiar filtros» también quita la fecha (muestra todos los días).
  */
 import { useState } from 'react'
-import { useNavigate, useSearchParams } from 'react-router-dom'
+import { useNavigate, useSearchParams } from 'react-router'
 import { ButtonDropdown, Link, Table, Tabs, Tag } from '../../components/ui'
 import Icon from '../../components/Icon'
 import PageHeader from '../../components/PageHeader'

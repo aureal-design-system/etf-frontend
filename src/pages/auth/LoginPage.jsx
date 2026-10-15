@@ -44,7 +44,7 @@
  *   - Input con acción «mostrar / ocultar contraseña».
  */
 import { useEffect, useRef, useState } from 'react'
-import { Navigate, useLocation, useNavigate, useSearchParams } from 'react-router-dom'
+import { Navigate, useLocation, useNavigate, useSearchParams } from 'react-router'
 import { Alert, Button, Card, Checkbox, Input, Panel, Tag } from '../../components/ui'
 import Icon from '../../components/Icon'
 import KeyValue from '../../components/KeyValue'

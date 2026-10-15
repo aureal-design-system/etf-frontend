@@ -4,7 +4,7 @@
  * URL), manda a `/acceso-denegado`, que explica qué rol se necesita. El
  * texto no revela si el recurso existe.
  */
-import { Navigate, Outlet, useLocation, useParams } from 'react-router-dom'
+import { Navigate, Outlet, useLocation, useParams } from 'react-router'
 import { useAuth } from './AuthContext'
 
 export default function RequirePermission({ accion, conEtf = false, children }) {

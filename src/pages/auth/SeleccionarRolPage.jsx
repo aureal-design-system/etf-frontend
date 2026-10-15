@@ -28,7 +28,7 @@
  *     seleccionables (radio group accesible)».
  */
 import { useEffect, useState } from 'react'
-import { Navigate, useNavigate, useSearchParams } from 'react-router-dom'
+import { Navigate, useNavigate, useSearchParams } from 'react-router'
 import { Button, Checkbox, Panel, Radiobutton } from '../../components/ui'
 import AuthLayout from '../../layouts/AuthLayout'
 import { useAuth } from '../../auth/AuthContext'

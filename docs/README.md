@@ -1,6 +1,6 @@
 # ETF Mercado Primario — Documentación funcional de frontend
 
-Documentación para construir las pantallas del `etf-frontend` (React 18.3 + Vite 6 + React Router 6, componentes y CSS propios, Material Symbols). Consolida y optimiza los Casos de Uso CU-01 a CU-05, las Historias de Usuario (versión por rol: HU-0.x a HU-6.x), el documento de Roles y Permisos, la Visión de negocio del MVP y las respuestas de "Preguntas Ingesta PCF".
+Documentación para construir las pantallas del `etf-frontend` (React 19.3 + Vite 7.1 + React Router 7.9 + pnpm 9.15, componentes y CSS propios, Material Symbols). Consolida y optimiza los Casos de Uso CU-01 a CU-05, las Historias de Usuario (versión por rol: HU-0.x a HU-6.x), el documento de Roles y Permisos, la Visión de negocio del MVP y las respuestas de "Preguntas Ingesta PCF".
 
 Cada flujo tiene un **inicio y un final explícitos**, dice **qué puede y qué no puede hacer cada rol**, detalla **qué le ofrece la pantalla al usuario** y termina con una **tabla de verificación** contra lo que pidió el cliente.
 

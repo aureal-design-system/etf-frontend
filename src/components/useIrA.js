@@ -4,7 +4,7 @@
  * (clic del medio, «abrir en pestaña nueva») y el clic normal navega sin
  * recargar.
  */
-import { useNavigate } from 'react-router-dom'
+import { useNavigate } from 'react-router'
 
 export default function useIrA() {
   const navigate = useNavigate()

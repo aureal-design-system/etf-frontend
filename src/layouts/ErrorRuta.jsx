@@ -3,7 +3,7 @@
  * Doc 03 §7: «Ocurrió un error inesperado.» + id de referencia para
  * soporte · Reintentar / Ir al panel. Nadie queda atascado (README principio 1).
  */
-import { useRouteError } from 'react-router-dom'
+import { useRouteError } from 'react-router'
 import { ErrorState, Panel } from '../components/ui'
 
 export default function ErrorRuta({ enShell = false }) {

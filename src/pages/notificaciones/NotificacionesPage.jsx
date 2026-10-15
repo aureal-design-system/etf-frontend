@@ -25,7 +25,7 @@
  *   «El destino ya no está en el alcance» → el guard de la ruta lleva a Acceso denegado
  */
 import { useState } from 'react'
-import { useNavigate } from 'react-router-dom'
+import { useNavigate } from 'react-router'
 import { Table, Tabs, Tag } from '../../components/ui'
 import Icon from '../../components/Icon'
 import PageHeader from '../../components/PageHeader'

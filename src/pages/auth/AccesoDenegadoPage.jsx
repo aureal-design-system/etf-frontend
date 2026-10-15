@@ -15,7 +15,7 @@
  * CONTENIDO
  *   ErrorState del kit, ilustración `no access`, size M dentro de un Panel L.
  */
-import { useLocation, useNavigate } from 'react-router-dom'
+import { useLocation, useNavigate } from 'react-router'
 import { ErrorState, Panel } from '../../components/ui'
 import PageHeader from '../../components/PageHeader'
 import { useAuth } from '../../auth/AuthContext'

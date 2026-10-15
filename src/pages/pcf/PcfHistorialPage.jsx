@@ -25,7 +25,7 @@
  * PENDIENTES FUNCIONALES ⚠️
  *   - Retención del historial (TODO-NEGOCIO).
  */
-import { useNavigate, useParams } from 'react-router-dom'
+import { useNavigate, useParams } from 'react-router'
 import { ButtonDropdown, Table } from '../../components/ui'
 import Icon from '../../components/Icon'
 import PageHeader from '../../components/PageHeader'

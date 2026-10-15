@@ -53,7 +53,7 @@
  *   - TODO-BACKEND: clave de idempotencia para que el reintento no duplique.
  */
 import { useCallback, useEffect, useMemo, useState } from 'react'
-import { Navigate, useBlocker, useNavigate, useParams, useSearchParams } from 'react-router-dom'
+import { Navigate, useBlocker, useNavigate, useParams, useSearchParams } from 'react-router'
 import { Accordion, Alert, Button, Drawer, Link, Panel, Radiobutton, Table } from '../../components/ui'
 import Icon from '../../components/Icon'
 import PageHeader from '../../components/PageHeader'

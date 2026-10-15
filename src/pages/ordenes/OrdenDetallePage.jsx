@@ -48,7 +48,7 @@
  *     cash component negativo (HU-5.2).
  */
 import { useEffect, useRef, useState } from 'react'
-import { Navigate, useLocation, useNavigate, useParams } from 'react-router-dom'
+import { Navigate, useLocation, useNavigate, useParams } from 'react-router'
 import { Alert, Button, ButtonDropdown, Link, Panel, Table, Tag } from '../../components/ui'
 import Icon from '../../components/Icon'
 import PageHeader from '../../components/PageHeader'

@@ -4,7 +4,7 @@
  * login vuelve a donde iba. Con sesión y varios roles sin elegir →
  * `/seleccionar-rol`.
  */
-import { Navigate, Outlet, useLocation } from 'react-router-dom'
+import { Navigate, Outlet, useLocation } from 'react-router'
 import { useAuth } from './AuthContext'
 
 export default function RequireAuth() {

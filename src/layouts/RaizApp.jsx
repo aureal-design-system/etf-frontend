@@ -2,7 +2,7 @@
  * Raíz de la app: proveedores que necesitan estar dentro del router
  * (navegación desde toasts y diálogos).
  */
-import { Outlet, ScrollRestoration } from 'react-router-dom'
+import { Outlet, ScrollRestoration } from 'react-router'
 import { AuthProvider } from '../auth/AuthContext'
 import { ToastProvider } from '../components/Toaster'
 

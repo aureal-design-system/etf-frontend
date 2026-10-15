@@ -6,9 +6,10 @@ Alineada con el documento de Arquitectura Técnica (§8, arquitectura híbrida) 
 
 | Pieza | Versión / uso |
 | --- | --- |
-| React | 18.3, SPA |
-| Vite | 6 — dev server en `5173`, proxy `/api` → `http://localhost:8080` |
-| React Router | 6 — `createBrowserRouter` con rutas anidadas y guards |
+| React | 19.3.0, SPA |
+| Vite | 7.1.5 — dev server en `5173`, proxy `/api` → `http://localhost:8080` |
+| React Router | 7.9.3 (paquete `react-router`) — `createBrowserRouter` con rutas anidadas y guards |
+| Gestor de paquetes | pnpm 9.15.0 |
 | UI | Componentes propios + CSS propio con tokens (variables CSS) |
 | Íconos | Material Symbols Outlined (Google Fonts) |
 | Node | 20.19+ o 22.12+ |

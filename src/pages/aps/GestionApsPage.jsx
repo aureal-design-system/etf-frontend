@@ -45,7 +45,7 @@
  *   - Combobox de selección única con opciones deshabilitadas y su motivo.
  */
 import { useEffect, useState } from 'react'
-import { useSearchParams } from 'react-router-dom'
+import { useSearchParams } from 'react-router'
 import { Button, ButtonDropdown, Drawer, Radiobutton, Searchbar, Table, Tag } from '../../components/ui'
 import Icon from '../../components/Icon'
 import PageHeader from '../../components/PageHeader'

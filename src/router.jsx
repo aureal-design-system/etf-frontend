@@ -5,7 +5,7 @@
  *   Sin permiso (o ETF / orden fuera de alcance) → /acceso-denegado
  *   Ruta inexistente → 404 con «Ir al panel»
  */
-import { Navigate, createBrowserRouter } from 'react-router-dom'
+import { Navigate, createBrowserRouter } from 'react-router'
 import RequireAuth from './auth/RequireAuth'
 import RequirePermission from './auth/RequirePermission'
 import AppShell from './layouts/AppShell'

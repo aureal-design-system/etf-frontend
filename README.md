@@ -6,18 +6,24 @@ Es una app **autocontenida**: trae el kit AUREAL adentro (`src/components/ui`, `
 
 | Pieza | Versión |
 |---|---|
-| React | 18.3 (SPA) |
-| Vite | 6 — dev server en **5173**, proxy `/api` → `http://localhost:8080` |
-| React Router | 6 — `createBrowserRouter`, rutas anidadas, guards, `useBlocker` |
-| Node.js | 20.19+ o 22.12+ (`engines` en `package.json`, `.nvmrc`) |
+| React | **19.3.0** (SPA) |
+| Vite | **7.1.5** — dev server en **5173**, proxy `/api` → `http://localhost:8080` |
+| React Router | **7.9.3** (paquete `react-router`) — `createBrowserRouter`, rutas anidadas, guards, `useBlocker`, `ScrollRestoration` |
+| pnpm | **9.15.0** (`packageManager` en `package.json`, lockfile `pnpm-lock.yaml`) |
+| Node.js | 20.19+ o 22.12+ — lo pide Vite 7 (`engines`, `.nvmrc`) |
 | `@okta/okta-auth-js` | 7 — instalado, **no integrado** (esqueleto en `src/auth/oktaAuthProvider.js`) |
 
+Las versiones de React, Vite y React Router están fijadas exactas (sin `^`) para que todos instalen lo mismo.
+
 ```bash
-npm install
-npm run dev       # http://localhost:5173
-npm run build     # → dist/
-npm run preview
+corepack enable   # una vez: toma la versión de pnpm de `packageManager`
+pnpm install
+pnpm dev          # http://localhost:5173
+pnpm build        # → dist/
+pnpm preview
 ```
+
+Sin corepack: `npx pnpm@9.15.0 install`. Sólo `esbuild` corre su script de instalación (`pnpm.onlyBuiltDependencies`).
 
 Variables en `.env` (ver `.env.example` y [doc 02 §10](./docs/02-arquitectura-frontend.md)): `VITE_USE_MOCKS=true`, `VITE_AUTH_MODE=mock`, `VITE_FEATURE_PCF_UPLOAD=true`, `VITE_OKTA_*` vacías.
 
@@ -114,6 +120,7 @@ Hechos en el design system (`src/components/ui` del repo) y copiados acá. Opcio
 | `Modal` | `primaryLoading`, `primaryType` | «Registrar orden» con carga sin cerrar el diálogo; confirmaciones destructivas |
 | `NotificationModal` | `onSelect(item)` | Tocar una notificación la marca leída y navega (F09) |
 | `useOverlayEffects` | Pila de overlays | Con un Modal sobre un Drawer, Escape cerraba los dos |
+| `Accordion` | `inert` por la propiedad del DOM | Con React 19 la cadena vacía (el truco de React 18) dejaba de aplicarse; ahora anda igual en las dos versiones |
 
 ---
 
