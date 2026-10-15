@@ -22,6 +22,7 @@ import { clock } from './core/clock'
 import { env } from './core/env'
 import { createQueryClient } from './core/query/queryClient'
 import type { Rol } from './domain/access/roles'
+import { sesionStore } from './features/auth/session'
 
 async function iniciar() {
   if (env.USE_MOCKS) {
@@ -47,7 +48,7 @@ async function iniciar() {
 
   createRoot(document.getElementById('root') as HTMLElement).render(
     <StrictMode>
-      <App queryClient={createQueryClient()} dependencies={dependencies} tema={tema === 'dark' || tema === 'light' ? tema : null} />
+      <App queryClient={createQueryClient({ onNoAutenticado: () => sesionStore.forzarVencimiento() })} dependencies={dependencies} tema={tema === 'dark' || tema === 'light' ? tema : null} />
     </StrictMode>,
   )
 }

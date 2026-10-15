@@ -137,7 +137,7 @@ export default function LiquidacionPage() {
   return (
     <>
       <PageHeader
-        migas={[{ label: 'Panel', ruta: '/panel' }, { label: 'Liquidación' }]}
+        migas={[{ label: 'Inicio', ruta: '/panel' }, { label: 'Liquidación' }]}
         titulo="Liquidación"
         subtitulo={`Liquidación del ${fmtFecha(fecha)} (T1). ${rol === 'AP' ? 'Tus órdenes.' : rol === 'EMISOR' ? 'Las órdenes de tus ETFs.' : 'Todas las órdenes.'} Incluye las diferidas y reprogramadas que siguen abiertas.`}
         acciones={<DatePickerInput label="Fecha de liquidación" value={textoFecha} onChange={cambiarFecha} error={textoFecha && !aIso(textoFecha) && textoFecha.length >= 10 ? 'La fecha no existe.' : undefined} />}

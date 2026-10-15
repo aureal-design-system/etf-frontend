@@ -152,7 +152,7 @@ export default function OrdenesPage() {
   return (
     <>
       <PageHeader
-        migas={[{ label: 'Panel', ruta: '/panel' }, { label: 'Órdenes' }]}
+        migas={[{ label: 'Inicio', ruta: '/panel' }, { label: 'Órdenes' }]}
         titulo="Órdenes"
         subtitulo={
           rol === 'AP' ? 'Las órdenes que cargaste. Abrí una para ver en qué paso está y qué falta.' : rol === 'EMISOR' ? 'Las órdenes de los APs de tus ETFs, en modo lectura.' : 'Todas las órdenes de todos los ETFs, en modo lectura.'

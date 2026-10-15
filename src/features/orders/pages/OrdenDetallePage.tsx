@@ -101,7 +101,7 @@ export default function OrdenDetallePage() {
     anterior.current = { id: o.id, estado: o.derivada.estado }
   }, [carga.data])
 
-  const migas = [{ label: 'Panel', ruta: '/panel' }, { label: 'Órdenes', ruta: '/ordenes' }, { label: `#${id}` }]
+  const migas = [{ label: 'Inicio', ruta: '/panel' }, { label: 'Órdenes', ruta: '/ordenes' }, { label: `#${id}` }]
 
   if (carga.error?.code === 'ETF_FORBIDDEN') {
     return <Navigate to="/acceso-denegado" replace state={{ accion: 'ordenes.ver', desde: `/ordenes/${id}` }} />

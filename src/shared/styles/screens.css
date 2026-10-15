@@ -138,6 +138,12 @@
   min-width: 0;
 }
 
+/* El contenido (y su breadcrumb) arranca a 32px del Header en todas las
+   pantallas internas (diseño en alta). */
+.etf__main > .layout-content {
+  padding-block-start: var(--spacing-32);
+}
+
 .etf__aviso-global {
   margin-block-end: var(--grid-gutter);
 }

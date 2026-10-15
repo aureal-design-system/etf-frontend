@@ -51,7 +51,7 @@ export default function PcfHistorialPage() {
   return (
     <>
       <PageHeader
-        migas={[{ label: 'Panel', ruta: '/panel' }, { label: 'PCF del día', ruta: '/pcf' }, { label: etfId, ruta: `/pcf/${etfId}` }, { label: 'Historial' }]}
+        migas={[{ label: 'Inicio', ruta: '/panel' }, { label: 'PCF del día', ruta: '/pcf' }, { label: etfId, ruta: `/pcf/${etfId}` }, { label: 'Historial' }]}
         titulo={`Historial de PCF — ${etfId}`}
         subtitulo="Todas las versiones recibidas, con su estado de validación y de distribución a BYMA. Tocá una fila para ver esa versión."
         acciones={

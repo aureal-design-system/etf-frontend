@@ -45,7 +45,7 @@ export default function AccesoDenegadoPage() {
 
   return (
     <>
-      <PageHeader migas={[{ label: 'Panel', ruta: '/panel' }, { label: 'Acceso denegado' }]} titulo="Acceso denegado" />
+      <PageHeader migas={[{ label: 'Inicio', ruta: '/panel' }, { label: 'Acceso denegado' }]} titulo="Acceso denegado" />
       <Panel size="L" showHeader={false}>
         <div className="etf-estado-centrado">
           <ErrorState

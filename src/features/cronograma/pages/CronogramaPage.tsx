@@ -92,7 +92,7 @@ export default function CronogramaPage() {
   return (
     <>
       <PageHeader
-        migas={[{ label: 'Panel', ruta: '/panel' }, { label: 'Cronograma' }]}
+        migas={[{ label: 'Inicio', ruta: '/panel' }, { label: 'Cronograma' }]}
         titulo="Cronograma T0 → T1"
         subtitulo="Qué pasa en cada ventana, quién actúa y qué hace. T0 es el día de la orden; T1, el día hábil siguiente, en el que se liquida."
         acciones={<Switch label={`Solo mi rol (${ROLES[rol].label})`} checked={soloMiRol} onChange={() => setSoloMiRol((x) => !x)} />}

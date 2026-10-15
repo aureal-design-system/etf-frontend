@@ -185,7 +185,7 @@ function Formulario({ tipo, existente = null }) {
   if (registrada) return <Confirmacion orden={registrada} tipo={tipo} />
 
   const migas = [
-    { label: 'Panel', ruta: '/panel' },
+    { label: 'Inicio', ruta: '/panel' },
     { label: 'Órdenes', ruta: '/ordenes' },
     ...(editar ? [{ label: `#${existente.id}`, ruta: `/ordenes/${existente.id}` }, { label: 'Modificar' }] : [{ label: `Nueva orden de ${t.label.toLowerCase()}` }]),
   ]
@@ -605,7 +605,7 @@ function Confirmacion({ orden, tipo }) {
       ]
   return (
     <>
-      <PageHeader migas={[{ label: 'Panel', ruta: '/panel' }, { label: 'Órdenes', ruta: '/ordenes' }, { label: `#${orden.id}` }]} titulo={`Orden de ${creacion ? 'creación' : 'destrucción'} registrada`} tituloDocumento="Orden registrada" />
+      <PageHeader migas={[{ label: 'Inicio', ruta: '/panel' }, { label: 'Órdenes', ruta: '/ordenes' }, { label: `#${orden.id}` }]} titulo={`Orden de ${creacion ? 'creación' : 'destrucción'} registrada`} tituloDocumento="Orden registrada" />
       <Panel size="L" title={`Orden #${orden.id}`} subtitle={`${orden.etfId} · ${orden.umc} UMC (${fmtEntero(d.unidades)} unidades) · registrada a las ${fmtHora(orden.registradaAt)}`}>
         <div className="etf-confirmacion">
           <div className="etf-confirmacion__estado">

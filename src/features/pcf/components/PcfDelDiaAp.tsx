@@ -15,7 +15,7 @@
  *   Acciones: «Nueva orden» (primaria) · «ETF activo» (cambiar de ETF).
  *
  * CONTENIDO (en el orden del diseño)
- *   Migas «Panel › PCF»
+ *   Migas «Inicio › PCF»
  *   Régimen de cash in lieu → Message del kit (aviso permanente, sin cierre)
  *   «PCF del día» + ticker · nombre | Emisor | Fecha operativa T0 → PageHeader
  *   ETF activo → Input selector del kit (label + panel de opciones)
@@ -30,8 +30,6 @@
  *   F02 «Cargar orden con este PCF» → «Nueva orden» con el ETF activo
  *
  * SUPUESTOS
- *   - Las migas dicen «Panel» y no «Inicio»: es el nombre de la sección en
- *     el menú de la app.
  *   - «Nueva orden» abre la orden de creación del ETF activo (el formulario
  *     permite pasar a destrucción desde el menú «Nueva orden» de Órdenes).
  *   - Los montos van con «$» como en el diseño (el resto de la app usa «ARS»).
@@ -137,7 +135,7 @@ export default function PcfDelDiaAp({ d, etfId, etfs, avisos, sinPcf }: Props) {
   return (
     <>
       <PageHeader
-        migas={[{ label: 'Panel', ruta: '/panel' }, { label: 'PCF' }]}
+        migas={[{ label: 'Inicio', ruta: '/panel' }, { label: 'PCF' }]}
         aviso={aviso}
         titulo="PCF del día"
         tituloDocumento={`PCF ${d.etf.id}`}

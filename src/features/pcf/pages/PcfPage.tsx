@@ -85,7 +85,7 @@ export default function PcfPage() {
     if (etfs.error) {
       return (
         <>
-          <PageHeader migas={[{ label: 'Panel', ruta: '/panel' }, { label: 'PCF del día' }]} titulo="PCF del día" />
+          <PageHeader migas={[{ label: 'Inicio', ruta: '/panel' }, { label: 'PCF del día' }]} titulo="PCF del día" />
           <Panel size="L" showHeader={false}>
             <ErrorSeccion error={etfs.error} titulo="No pudimos cargar tus ETFs." onReintentar={etfs.refetch} />
           </Panel>
@@ -95,7 +95,7 @@ export default function PcfPage() {
     if (!etfs.data.length) {
       return (
         <>
-          <PageHeader migas={[{ label: 'Panel', ruta: '/panel' }, { label: 'PCF del día' }]} titulo="PCF del día" />
+          <PageHeader migas={[{ label: 'Inicio', ruta: '/panel' }, { label: 'PCF del día' }]} titulo="PCF del día" />
           <Panel size="L" showHeader={false}>
             <div className="etf-estado-centrado">
               <Vacio ilustracion="no data" titulo="No tenés ETFs activos" descripcion="Cuando Caja apruebe tu autorización como AP vas a ver acá el PCF del día." />
@@ -114,7 +114,7 @@ export default function PcfPage() {
 function PcfEsqueleto() {
   return (
     <>
-      <PageHeader migas={[{ label: 'Panel', ruta: '/panel' }, { label: 'PCF del día' }]} titulo="PCF del día" />
+      <PageHeader migas={[{ label: 'Inicio', ruta: '/panel' }, { label: 'PCF del día' }]} titulo="PCF del día" />
       <Panel size="L" showHeader={false}>
         <Cargando lineas={6} label="Cargando el PCF" />
       </Panel>
@@ -144,7 +144,7 @@ function PcfDetalle({ etfId, pcfId, etfs }) {
   const hayNuevaVersion = !historico && d && carga.data && carga.data.pcf?.id !== d.pcf?.id
 
   const migas = [
-    { label: 'Panel', ruta: '/panel' },
+    { label: 'Inicio', ruta: '/panel' },
     { label: 'PCF del día', ruta: '/pcf' },
     ...(historico ? [{ label: etfId, ruta: `/pcf/${etfId}` }, { label: 'Historial', ruta: `/pcf/${etfId}/historial` }, { label: 'Versión' }] : [{ label: etfId }]),
   ]

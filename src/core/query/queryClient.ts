@@ -9,12 +9,24 @@
  *    todas las pantallas sin coordinar claves a mano.
  *  - Los datos «en vivo» (estado de órdenes, PCF del día) los refresca
  *    cada hook con `refetchInterval`.
+ *  - Un 401 en cualquier consulta avisa (`onNoAutenticado`): la sesión
+ *    venció o no vale, y la app lo dice en vez de mostrar pantallas vacías.
  */
-import { MutationCache, QueryClient } from '@tanstack/react-query'
+import { MutationCache, QueryCache, QueryClient } from '@tanstack/react-query'
 import type { EtfError } from '../http/errors'
 
-export function createQueryClient(): QueryClient {
+interface Opciones {
+  /** Un pedido respondió 401: la sesión ya no vale (la app pide ingresar de nuevo). */
+  onNoAutenticado?: () => void
+}
+
+export function createQueryClient({ onNoAutenticado }: Opciones = {}): QueryClient {
   const queryClient: QueryClient = new QueryClient({
+    queryCache: new QueryCache({
+      onError: (error) => {
+        if (error.httpStatus === 401) onNoAutenticado?.()
+      },
+    }),
     defaultOptions: {
       queries: {
         retry: false,

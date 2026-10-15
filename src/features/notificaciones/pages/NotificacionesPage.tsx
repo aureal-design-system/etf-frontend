@@ -60,7 +60,7 @@ export default function NotificacionesPage() {
   return (
     <>
       <PageHeader
-        migas={[{ label: 'Panel', ruta: '/panel' }, { label: 'Notificaciones' }]}
+        migas={[{ label: 'Inicio', ruta: '/panel' }, { label: 'Notificaciones' }]}
         titulo="Notificaciones"
         subtitulo="Eventos que necesitan tu atención: PCF rechazado, órdenes diferidas, caídas o en falla y resultado de las autorizaciones."
       />

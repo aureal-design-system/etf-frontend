@@ -187,7 +187,7 @@ export default function PcfCargarPage() {
   return (
     <>
       <PageHeader
-        migas={[{ label: 'Panel', ruta: '/panel' }, { label: 'PCF del día', ruta: '/pcf' }, { label: 'Cargar PCF' }]}
+        migas={[{ label: 'Inicio', ruta: '/panel' }, { label: 'PCF del día', ruta: '/pcf' }, { label: 'Cargar PCF' }]}
         titulo="Cargar PCF"
         subtitulo="Carga manual del Emisor. Una vez confirmado, el PCF no se puede modificar desde la plataforma."
       />

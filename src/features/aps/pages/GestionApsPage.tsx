@@ -95,7 +95,7 @@ export default function GestionApsPage() {
   return (
     <>
       <PageHeader
-        migas={[{ label: 'Panel', ruta: '/panel' }, { label: 'Gestión de APs' }]}
+        migas={[{ label: 'Inicio', ruta: '/panel' }, { label: 'Gestión de APs' }]}
         titulo="Gestión de APs"
         subtitulo={`APs que pueden operar tus ETFs. Cada autorización necesita la aprobación de Caja.${etfs.length === 1 ? ` ETF: ${etfId}.` : ''}`}
         acciones={

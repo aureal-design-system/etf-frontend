@@ -12,7 +12,7 @@ export default function NotFoundPage() {
   const navigate = useNavigate()
   return (
     <>
-      <PageHeader migas={[{ label: 'Panel', ruta: '/panel' }, { label: 'No encontrado' }]} titulo="Página no encontrada" />
+      <PageHeader migas={[{ label: 'Inicio', ruta: '/panel' }, { label: 'No encontrado' }]} titulo="Página no encontrada" />
       <Panel size="L" showHeader={false}>
         <div className="etf-estado-centrado">
           <ErrorState

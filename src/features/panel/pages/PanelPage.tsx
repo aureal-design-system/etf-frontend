@@ -119,7 +119,7 @@ export default function PanelPage() {
   if (sinAlcance) {
     return (
       <>
-        <PageHeader titulo="Panel" subtitulo={subtitulo} />
+        <PageHeader titulo="Inicio" subtitulo={subtitulo} />
         <Panel size="L" title="Todavía no podés operar">
           <div className="etf-estado-centrado">
             <Vacio
@@ -141,7 +141,7 @@ export default function PanelPage() {
 
   return (
     <>
-      <PageHeader titulo="Panel" subtitulo={subtitulo} acciones={accionPrincipal} />
+      <PageHeader titulo="Inicio" subtitulo={subtitulo} acciones={accionPrincipal} />
 
       {criticas.map((n) => (
         <div className="layout-span-12" key={n.id}>

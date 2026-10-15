@@ -132,7 +132,7 @@ export default function AutorizacionesPage() {
   return (
     <>
       <PageHeader
-        migas={[{ label: 'Panel', ruta: '/panel' }, { label: 'Autorizaciones' }]}
+        migas={[{ label: 'Inicio', ruta: '/panel' }, { label: 'Autorizaciones' }]}
         titulo="Autorizaciones de AP"
         subtitulo="Los Emisores solicitan autorizar APs en sus ETFs. Hasta que Caja aprueba, el AP no ve el PCF ni carga órdenes."
       />

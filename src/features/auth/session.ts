@@ -22,7 +22,10 @@ const claveRol = (username: string) => `etf.rolPreferido.${username}`
 
 function leer(): Sesion | null {
   try {
-    return JSON.parse(sessionStorage.getItem(CLAVE) ?? 'null')
+    const guardada = JSON.parse(sessionStorage.getItem(CLAVE) ?? 'null')
+    // Una sesión sin token (guardada por una versión anterior de la app)
+    // no autentica nada: cada pedido daría 401. Se descarta.
+    return guardada?.token ? guardada : null
   } catch {
     return null
   }
