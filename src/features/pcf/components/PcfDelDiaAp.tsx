@@ -19,7 +19,9 @@
  *   Régimen de cash in lieu → Message del kit (aviso permanente, sin cierre)
  *   «PCF del día» + ticker · nombre | Emisor | Fecha operativa T0 → PageHeader
  *   ETF activo → Input selector del kit (label + panel de opciones)
- *   Nueva orden → Button primary (DisabledReason fuera de la ventana)
+ *   Nueva orden → Button primary: abre el modal «Nueva orden» (no sale del
+ *     PCF). Deshabilitado sin PCF vigente o fuera de la ventana; el motivo
+ *     lo dice el aviso de la página (Alert), no un texto bajo el botón.
  *   Valuación por UMC → Panel L + KeyValue en 6 columnas; cash in lieu → Tag
  *   Composición de la canasta · por UMC → Table estática con fila de total
  *
@@ -33,18 +35,16 @@
  *   HU-1.4 resumen (NAV, cash component, régimen) → Panel «Valuación por UMC» + Message
  *   HU-1.4 composición completa → columnas de la Table
  *   «Las filas no sustituibles se distinguen con texto, no sólo con color» → Tag «Sí» / «No»
- *   F02 «Cargar orden con este PCF» → «Nueva orden» con el ETF activo
+ *   F02 «Cargar orden con este PCF» → «Nueva orden» con el ETF activo (modal)
  *
  * SUPUESTOS
- *   - «Nueva orden» abre la orden de creación del ETF activo (el formulario
- *     permite pasar a destrucción desde el menú «Nueva orden» de Órdenes).
  *   - Los montos van con «$» como en el diseño (el resto de la app usa «ARS»).
  *
  * PENDIENTES ⚠️
  *   - Descarga del PCF: no está en el diseño del AP; sigue disponible para
  *     Emisor y Caja.
  */
-import type { ReactNode } from 'react'
+import { useState, type ReactNode } from 'react'
 import { useNavigate } from 'react-router'
 import { useAhora } from '../../../core/clock'
 import type { EtfConPcfHoy } from '../../../domain/etf/types'
@@ -52,12 +52,12 @@ import { REGLAS } from '../../../domain/jornada/reglas'
 import { ventanaDe } from '../../../domain/jornada/ventana'
 import { valuarPcf } from '../../../domain/pcf/pcfRules'
 import type { EspecieValuada, PcfDelDia } from '../../../domain/pcf/types'
-import DisabledReason from '../../../shared/components/DisabledReason'
 import KeyValue from '../../../shared/components/KeyValue'
 import PageHeader from '../../../shared/components/PageHeader'
 import { fmtEntero, fmtFecha, fmtNumero, minutosDe } from '../../../shared/format/format'
 import { Alert, Button, Input, Message, Panel, Table, Tag } from '../../../shared/ui'
 import { useEtfActivo } from '../../etf/hooks/useEtfActivo'
+import NuevaOrdenModal from '../../orders/components/NuevaOrdenModal'
 
 const pesos = (n: number | null | undefined) => (n == null ? '—' : `${n < 0 ? '-' : ''}$ ${fmtNumero(Math.abs(n))}`)
 const porcentaje = (n: number | null | undefined) => (n == null ? '—' : `${fmtNumero(n)} %`)
@@ -80,6 +80,7 @@ export default function PcfDelDiaAp({ d, etfId, etfs, avisos, sinPcf }: Props) {
   const navigate = useNavigate()
   const ahora = useAhora(30000)
   const [, elegirEtfActivo] = useEtfActivo()
+  const [nuevaOrdenAbierta, setNuevaOrden] = useState(false)
   const v = ventanaDe(ahora)
   const vigente = Boolean(d.pcf && d.valuacion && d.estado === 'VALIDO')
   // Sin PCF válido hoy: el último publicado, como referencia (no vigente).
@@ -99,19 +100,12 @@ export default function PcfDelDiaAp({ d, etfId, etfs, avisos, sinPcf }: Props) {
     navigate(`/pcf/${elegido.id}`)
   }
 
-  const nuevaOrden = !vigente ? (
-    // El porqué completo lo dice el Alert (o el estado vacío): acá, corto.
-    <DisabledReason type="primary" motivo="Hoy no hay PCF vigente.">
-      Nueva orden
-    </DisabledReason>
-  ) : v.abierta ? (
-    <Button type="primary" onClick={() => navigate(`/ordenes/nueva/creacion?etf=${etfId}`)}>
+  // Deshabilitado sin texto debajo: el porqué lo dice el aviso de la página.
+  const puedeCargar = vigente && v.abierta
+  const nuevaOrden = (
+    <Button type="primary" disabled={!puedeCargar} onClick={() => setNuevaOrden(true)}>
       Nueva orden
     </Button>
-  ) : (
-    <DisabledReason type="primary" motivo={`Fuera de horario: las órdenes se cargan de ${REGLAS.VENTANA_APERTURA} a ${REGLAS.VENTANA_CIERRE}.`}>
-      Nueva orden
-    </DisabledReason>
   )
 
   const acciones = (
@@ -160,6 +154,22 @@ export default function PcfDelDiaAp({ d, etfId, etfs, avisos, sinPcf }: Props) {
       />
 
       {avisos}
+
+      {vigente && !v.abierta && (
+        <div className="layout-span-12">
+          <Alert
+            feedback="informative"
+            size="large"
+            title={v.fase === 'PRE_APERTURA' ? `Las órdenes se habilitan a las ${REGLAS.VENTANA_APERTURA}.` : 'Fuera de horario: la ventana de órdenes de hoy cerró.'}
+            description={`Las órdenes se cargan de ${REGLAS.VENTANA_APERTURA} a ${REGLAS.VENTANA_CIERRE} de días hábiles. El PCF sigue disponible para consultar.`}
+            closeIcon={false}
+          />
+        </div>
+      )}
+
+      {nuevaOrdenAbierta && vigente && (
+        <NuevaOrdenModal etf={d.etf} fecha={d.fecha} pcf={d.pcf} valuacion={d.valuacion} onCerrar={() => setNuevaOrden(false)} />
+      )}
 
       {!vigente && pcf && (
         <div className="layout-span-12">

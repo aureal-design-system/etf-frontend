@@ -407,6 +407,66 @@
   width: 100%;
 }
 
+/* — Nueva orden (modal L) — */
+/* El body del Modal L reserva el lado derecho para el scrollbar (sin
+   padding): el contenido pone el suyo. */
+.etf-nueva-orden {
+  display: flex;
+  flex-direction: column;
+  gap: var(--spacing-20);
+  padding-inline-end: var(--spacing-32);
+}
+
+.etf-nueva-orden__tipo {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: var(--spacing-8);
+}
+
+.etf-nueva-orden__etiqueta {
+  font-size: var(--typography-size-14);
+  line-height: var(--typography-line-height-1-5);
+}
+
+.etf-nueva-orden__fila {
+  display: grid;
+  gap: var(--spacing-20);
+  align-items: start;
+}
+
+.etf-nueva-orden__fila--2 {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+
+.etf-nueva-orden__fila--3 {
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+}
+
+.etf-nueva-orden__cil {
+  display: flex;
+  flex-direction: column;
+  gap: var(--spacing-8);
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+
+.etf-nueva-orden__titulo {
+  padding: 0;
+  font-family: var(--typography-family-montserrat);
+  font-size: var(--typography-size-16);
+  font-weight: var(--typography-weight-semibold);
+  line-height: var(--typography-line-height-1-5);
+}
+
+.etf-nueva-orden__especies {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--spacing-12) var(--spacing-24);
+  padding-block-start: var(--spacing-4);
+}
+
 /* — KeyValue (<dl>) — */
 .etf-kv {
   display: grid;

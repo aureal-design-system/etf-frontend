@@ -91,6 +91,12 @@ export function registrarOrden(session, datos) {
     const tipoTxt = datos.tipo === 'CREACION' ? 'creación' : 'destrucción'
     throw reglaDeNegocio('ETF_DUPLICATE', `Ya tenés una orden de ${tipoTxt} de ${datos.etfId} para hoy. Modificala en lugar de cargar otra.`, 409)
   }
+  // HU-5.1: el cash in lieu sólo vale en creación y sobre especies sustituibles del PCF.
+  const cashInLieu: string[] = datos.tipo === 'CREACION' ? (datos.cashInLieu ?? []) : []
+  const noSustituibles = cashInLieu.filter((t) => !pcf.composicion.some((e) => e.ticker === t && e.integrableCash))
+  if (noSustituibles.length) {
+    throw reglaDeNegocio('ETF_CASH_IN_LIEU', `${noSustituibles.join(', ')} no se puede integrar en $: no es sustituible según el PCF de T0.`)
+  }
   const prefijo = datos.tipo === 'CREACION' ? 'C' : 'D'
   const numero = db.siguienteId(datos.tipo)
   const orden = {
@@ -103,6 +109,7 @@ export function registrarOrden(session, datos) {
     registradaAt: ahoraIso(),
     registradaPor: session.user.displayName,
     pcfId: pcf.id,
+    cashInLieu, // TODO-BACKEND: contrato del cash in lieu elegido por el AP.
     escenario: 'NORMAL',
   }
   db.mutar((s) => s.ordenes.push(orden))

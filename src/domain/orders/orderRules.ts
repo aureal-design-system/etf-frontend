@@ -66,3 +66,22 @@ export function estimarOrden(valuacion, tipo, umc) {
     })),
   }
 }
+
+/**
+ * Cash a integrar en una creación con cash in lieu (HU-5.1): el cash
+ * component más el valor de integración en cash (cierre T0 + margen) de
+ * las especies sustituibles que el AP elige integrar en $ en lugar de en
+ * especie. En destrucción no aplica cash in lieu.
+ */
+export function estimarCashConCashInLieu(
+  valuacion: { cashComponentPorUmc: number; filas: { ticker: string; integrableCash: boolean; valorCash: number | null }[] },
+  umc: number,
+  tickers: string[],
+): { cashComponent: number; cashInLieu: number; total: number } {
+  const n = Number(umc) || 0
+  const cashComponent = valuacion.cashComponentPorUmc * n
+  const cashInLieu = valuacion.filas
+    .filter((e) => e.integrableCash && tickers.includes(e.ticker))
+    .reduce((s, e) => s + (e.valorCash ?? 0) * n, 0)
+  return { cashComponent, cashInLieu, total: Math.round((cashComponent + cashInLieu) * 100) / 100 }
+}

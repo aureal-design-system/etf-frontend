@@ -27,7 +27,9 @@ interface EstadoReloj {
 function leer(): EstadoReloj {
   try {
     const guardado = JSON.parse(sessionStorage.getItem(CLAVE) ?? 'null')
-    if (guardado?.base && guardado?.ancla) return guardado
+    // Pasadas 4 horas reales, la hora simulada ya se fue de la jornada
+    // (ventana cerrada, otro día): la demo vuelve a arrancar a las 11:05.
+    if (guardado?.base && guardado?.ancla && Date.now() - guardado.ancla < 4 * 3600000) return guardado
   } catch {
     /* sin storage: arranca de cero */
   }

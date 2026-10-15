@@ -87,6 +87,7 @@ export interface Orden {
   registradaPor: string
   pcfId: string
   escenario?: string
+  cashInLieu?: string[]
   canceladaAt?: string
   canceladaPor?: string
   modificaciones?: { at: string; por: string; antes: number; despues: number }[]
@@ -100,6 +101,8 @@ export interface NuevaOrden {
   etfId: string
   umc: number
   pcfId: string | null
+  /** Creación: tickers sustituibles que el AP integra en $ (cash in lieu, opcional). */
+  cashInLieu?: string[]
 }
 
 export interface ContadoresOrdenes {
