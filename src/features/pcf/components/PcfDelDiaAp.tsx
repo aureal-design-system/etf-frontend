@@ -23,7 +23,12 @@
  *     PCF). Deshabilitado sin PCF vigente o fuera de la ventana; el motivo
  *     lo dice el aviso de la página (Alert), no un texto bajo el botón.
  *   Valuación por UMC → Panel L + KeyValue en 6 columnas; cash in lieu → Tag
- *   Composición de la canasta · por UMC → Table estática con fila de total
+ *   Composición de la canasta · por UMC → Table del kit completa: búsqueda,
+ *     filtros (especie, integrable en $, margen), orden por columna (por
+ *     defecto % del portfolio, mayor primero), paginación con filas por
+ *     página, configuración y arrastre de columnas. El total de la canasta
+ *     va en la nota de la tabla: una fila de total no puede ordenarse ni
+ *     paginarse con el resto.
  *
  * SIN PCF VÁLIDO HOY (antes de la publicación, día no hábil, rechazado)
  *   La pantalla no queda vacía: muestra el último PCF publicado con un
@@ -64,7 +69,7 @@ const porcentaje = (n: number | null | undefined) => (n == null ? '—' : `${fmt
 const margen = (n: number | null | undefined) => (n == null ? '—' : `${String(n).replace('.', ',')} %`)
 const opcionEtf = (e: { id: string; nombre: string }) => `${e.id} - ${e.nombre}`
 
-type Fila = EspecieValuada & { total?: boolean }
+type Fila = EspecieValuada
 
 interface Props {
   d: PcfDelDia
@@ -138,9 +143,7 @@ export default function PcfDelDiaAp({ d, etfId, etfs, avisos, sinPcf }: Props) {
     </div>
   )
 
-  const filas: Fila[] = pcf
-    ? [...val.filas, { ...({} as EspecieValuada), ticker: '', descripcion: 'Total', valor: val.valorCanasta, pct: 100, total: true }]
-    : []
+  const filas: Fila[] = pcf ? val.filas : []
 
   return (
     <>
@@ -219,21 +222,40 @@ export default function PcfDelDiaAp({ d, etfId, etfs, avisos, sinPcf }: Props) {
           <Table
             title="Composición de la canasta · por UMC"
             subtitle={`${val.especies} especies · ${val.sustituibles} integrables en $ · vigencia ${fmtFecha(pcf.fecha)}${vigente ? '' : ' (no vigente)'} · sin acciones de edición`}
-            interactive={false}
-            pagination={false}
+            searchable
+            filters={[
+              { id: 'especie', columnId: 'ticker', label: 'Especie', type: 'multiselect', options: val.filas.map((e) => ({ value: e.ticker, label: `${e.ticker} · ${e.descripcion}` })) },
+              {
+                id: 'integrable',
+                columnId: 'integrableCash',
+                label: 'Integrable en $',
+                type: 'select',
+                options: ['Sí', 'No'],
+                match: (r: Fila, valor: string) => (valor === 'Sí' ? r.integrableCash : valor === 'No' ? !r.integrableCash : true),
+              },
+              {
+                id: 'margen',
+                columnId: 'margen',
+                label: 'Margen',
+                type: 'select',
+                options: [...new Set(val.filas.filter((e) => e.integrableCash).map((e) => margen(e.margen)))],
+                match: (r: Fila, valor: string) => r.integrableCash && margen(r.margen) === valor,
+              },
+            ]}
             columns={[
               { id: 'ticker', header: 'Ticker', nowrap: true },
-              { id: 'descripcion', header: 'Especie', cell: (r: Fila) => (r.total ? <strong>Total</strong> : r.descripcion) },
+              { id: 'descripcion', header: 'Especie' },
               { id: 'codigoCV', header: 'Cód. CVSA', nowrap: true },
-              { id: 'nominalPorUmc', header: 'Nominal / UMC', type: 'number', cell: (r: Fila) => (r.total ? '' : fmtEntero(r.nominalPorUmc)) },
-              { id: 'precioCierre', header: 'Cierre T0', type: 'number', cell: (r: Fila) => (r.total ? '' : pesos(r.precioCierre)) },
-              { id: 'valor', header: 'Valor / UMC', type: 'number', cell: (r: Fila) => (r.total ? <strong>{pesos(r.valor)}</strong> : pesos(r.valor)) },
-              { id: 'pct', header: '% Portfolio', type: 'number', cell: (r: Fila) => (r.total ? <strong>{porcentaje(r.pct)}</strong> : porcentaje(r.pct)) },
+              { id: 'nominalPorUmc', header: 'Nominal / UMC', type: 'number', cell: (r: Fila) => fmtEntero(r.nominalPorUmc) },
+              { id: 'precioCierre', header: 'Cierre T0', type: 'number', cell: (r: Fila) => pesos(r.precioCierre) },
+              { id: 'valor', header: 'Valor / UMC', type: 'number', cell: (r: Fila) => pesos(r.valor) },
+              { id: 'pct', header: '% Portfolio', type: 'number', cell: (r: Fila) => porcentaje(r.pct) },
               {
                 id: 'integrableCash',
                 header: 'Integrable en $',
+                accessor: (r: Fila) => (r.integrableCash ? 'Sí' : 'No'),
                 cell: (r: Fila) =>
-                  r.total ? null : r.integrableCash ? (
+                  r.integrableCash ? (
                     <Tag color="teal" showIcon={false}>
                       Sí
                     </Tag>
@@ -243,12 +265,23 @@ export default function PcfDelDiaAp({ d, etfId, etfs, avisos, sinPcf }: Props) {
                     </Tag>
                   ),
               },
-              { id: 'margen', header: 'Margen', type: 'number', cell: (r: Fila) => (r.total ? '' : r.integrableCash ? margen(r.margen) : '—') },
-              { id: 'fechaVigencia', header: 'Vigencia', type: 'date', cell: (r: Fila) => (r.total ? '' : fmtFecha(r.fechaVigencia)) },
+              {
+                id: 'margen',
+                header: 'Margen',
+                type: 'number',
+                sortValue: (r: Fila) => (r.integrableCash ? r.margen : -1),
+                cell: (r: Fila) => (r.integrableCash ? margen(r.margen) : '—'),
+              },
+              { id: 'fechaVigencia', header: 'Vigencia', type: 'date', cell: (r: Fila) => fmtFecha(r.fechaVigencia) },
             ]}
             data={filas}
-            getRowId={(r: Fila) => (r.total ? 'total' : r.ticker)}
-            getRowLabel={(r: Fila) => (r.total ? 'Total' : r.ticker)}
+            getRowId={(r: Fila) => r.ticker}
+            getRowLabel={(r: Fila) => `${r.ticker} · ${r.descripcion}`}
+            initialSort={{ columnId: 'pct', direction: 'desc' }}
+            pageSize={5}
+            pageSizeOptions={[5, 10, 20]}
+            note={`Total de la canasta por UMC: ${pesos(val.valorCanasta)} · 100,00 % del portfolio.`}
+            emptyState={{ filteredTitle: 'Ninguna especie coincide con los filtros.', filteredDescription: 'Probá con otra especie o limpiá los filtros.' }}
           />
         </>
       )}
