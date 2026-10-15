@@ -42,7 +42,7 @@ export const etfApi = {
   },
 
   async getCronograma() {
-    // TODO-BACKEND: horarios configurables (F08), misma fuente que la barra de jornada.
+    // TODO-BACKEND: horarios configurables (F08), misma fuente que la jornada del Sidebar.
     if (env.USE_MOCKS) return conMock(() => mock.getCronograma(), 150)
     return pendiente('getCronograma')
   },

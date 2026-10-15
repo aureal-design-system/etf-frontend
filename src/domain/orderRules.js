@@ -51,7 +51,7 @@ export function cicloDe(ahora) {
   return { fase: 'TERMINADO', fecha, t0 }
 }
 
-/** Texto de la barra de jornada (doc 03 §6). */
+/** Texto de la jornada, al pie del Sidebar (doc 03 §6). */
 export function textoVentana(v) {
   switch (v.fase) {
     case 'NO_HABIL':

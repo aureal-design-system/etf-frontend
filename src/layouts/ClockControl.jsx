@@ -3,12 +3,14 @@
  * Sólo existe con `VITE_USE_MOCKS=true`, rotulado «Hora simulada» para que
  * nadie lo confunda con la hora real. Se elimina al integrar.
  *
- * Usa el `CircularButton` del kit con su panel de opciones (Listbox).
+ * Es un `FloatingButton` del kit (abajo a la derecha, fuera del flujo de la
+ * pantalla) con su panel de opciones (Listbox), que abre hacia arriba.
+ * Antes vivía en la barra de jornada, que salió de arriba de la pantalla.
  * Además de los atajos de hora: reiniciar la simulación, forzar errores
  * de carga y de acción (para ver los estados de error) y vencer la sesión.
  */
 import { useSyncExternalStore } from 'react'
-import { CircularButton } from '../components/ui'
+import { FloatingButton } from '../components/ui'
 import Icon from '../components/Icon'
 import { ATAJOS_RELOJ, clock } from '../services/clock'
 import { store } from '../mocks/store'
@@ -42,13 +44,14 @@ export default function ClockControl() {
   }
 
   return (
-    <CircularButton
-      type="tertiary"
-      size="small"
-      icon={<Icon name="more_time" />}
-      label="Simulación: cambiar la hora operativa"
-      options={Object.keys(acciones)}
-      onSelect={(opcion) => acciones[opcion]?.()}
-    />
+    <div className="etf-simulacion-flotante">
+      <FloatingButton
+        icon={<Icon name="more_time" />}
+        label="Hora simulada: cambiar la hora operativa y simular errores"
+        title="Hora simulada"
+        options={Object.keys(acciones)}
+        onSelect={(opcion) => acciones[opcion]?.()}
+      />
+    </div>
   )
 }

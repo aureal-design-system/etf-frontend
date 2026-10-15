@@ -8,9 +8,10 @@
  *             oscuro» y «Cerrar sesión».
  *             `showHelp={false}`: no hay centro de ayuda propio.
  *             `showAvatar={false}`: el usuario opera por una entidad.
- *   Barra de jornada (sticky bajo el Header): fecha, hora, ventana.
  *   Sidebar → menú por rol (doc 01 §4); los ítems que el rol no tiene no
- *             se renderizan. Versión del package.json al pie.
+ *             se renderizan. Al pie, la jornada (fecha, hora, estado de
+ *             la ventana) y la versión del package.json.
+ *   Simulación (sólo mock) → FloatingButton abajo a la derecha.
  *   Footer  → 3 grupos derivados de las pantallas (supuesto).
  *
  * Además resuelve lo transversal: sesión vencida (modal que conserva la
@@ -35,7 +36,8 @@ import { MENU, seccionDeRuta } from '../config/navigation'
 import { env } from '../config/env'
 import { ROLES } from '../domain/statusCatalog'
 import { etfApi } from '../services/etfApi'
-import JornadaBar from './JornadaBar'
+import Jornada from './Jornada'
+import ClockControl from './ClockControl'
 import NotificacionesPopover from './NotificacionesPopover'
 
 const MARCA = 'ETF Mercado Primario'
@@ -186,13 +188,13 @@ export default function AppShell() {
           <Sidebar
             items={items}
             active={activo}
-            version={`Versión ${env.VERSION}`}
+            systemTag={<Jornada />}
+            showVersion={false}
             onSelect={(item) => navigate(item.ruta)}
           />
         </div>
 
         <main className="etf__main" id="contenido">
-          <JornadaBar />
           <div className="layout-content">
             {offline && (
               <div className="etf__aviso-global">
@@ -213,6 +215,8 @@ export default function AppShell() {
       </div>
 
       <Footer logo={<span className="etf__marca etf__marca--footer">{MARCA}</span>} groups={footer} copyright="© 2026 Bolsas y Mercados Argentinos S.A." rights="Todos los derechos reservados." />
+
+      {env.USE_MOCKS && <ClockControl />}
 
       {confirmar && (
         <ConfirmDialog

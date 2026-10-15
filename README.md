@@ -42,7 +42,7 @@ Variables en `.env` (ver `.env.example` y [doc 02 §10](./docs/02-arquitectura-f
 | `ap.allaria` | AP pendiente de Caja: estado vacío guiado. Si Caja lo aprueba, en la próxima carga ya opera |
 | `caja.operador` | Lectura total y aprobación / rechazo de autorizaciones |
 
-**Hora simulada.** Con mocks, la jornada arranca el **mié 14/10/2026 a las 11:05** y avanza en tiempo real. El botón con el reloj de la barra de jornada (rotulada «Hora simulada») lleva a cada fase: 09:00 pre-apertura · 11:00 ventana abierta · 17:50 por cerrar · 18:30 vinculante · **T1 19:00 ciclo de liquidación** · T1 21:00 post-ciclo · sábado (día no hábil). Ahí también: avanzar 15 min / 1 h, **reiniciar la simulación**, forzar un error de carga o de acción (para ver los estados de error) y vencer la sesión.
+**Hora simulada.** Con mocks, la jornada arranca el **mié 14/10/2026 a las 11:05** y avanza en tiempo real. El botón flotante con el reloj, abajo a la derecha («Hora simulada»), lleva a cada fase: 09:00 pre-apertura · 11:00 ventana abierta · 17:50 por cerrar · 18:30 vinculante · **T1 19:00 ciclo de liquidación** · T1 21:00 post-ciclo · sábado (día no hábil). Ahí también: avanzar 15 min / 1 h, **reiniciar la simulación**, forzar un error de carga o de acción (para ver los estados de error) y vencer la sesión.
 
 En el detalle de cada orden, el selector **Escenario** (rotulado «Simulación») define cómo termina al avanzar la hora: liquidación normal, falta de fondeo, faltante no sustituible, falla total o falla del Emisor.
 
@@ -74,7 +74,7 @@ Los datos de la demo (órdenes, autorizaciones, PCF cargados, notificaciones le�
 | F08 | `/cronograma` | Cronograma T0 → T1 + cuentas | Panel, Switch, Tag |
 | F09 | `/notificaciones` + campana | Centro de notificaciones | NotificationModal (popover), Tabs, Table |
 
-Chrome en todas las pantallas internas: **Header** (marca en texto, selector de rol, campana, Profile Chip con «Modo oscuro» y «Cerrar sesión») → barra de jornada → **Sidebar** por rol (con contador de pendientes para Caja) → **Footer** de 3 grupos. Funciona en modo claro y oscuro.
+Chrome en todas las pantallas internas: **Header** (marca en texto, «Cambiar de rol» para multi-rol, campana, Profile Chip con el nombre y el rol activo, «Modo oscuro» y «Cerrar sesión») → **Sidebar** por rol (con contador de pendientes para Caja y, al pie, la jornada: fecha, hora y estado de la ventana) → **Footer** de 3 grupos. Funciona en modo claro y oscuro.
 
 Cada pantalla trae en su cabecera la ficha de la skill `aureal-front-generate`: requerimiento textual, trazabilidad, supuestos con su origen, piezas sin componente y pendientes.
 
@@ -97,7 +97,7 @@ src/
 ├── components/  piezas de la app sobre el kit: Icon (Material Symbols), StatusBadge, PageHeader,
 │                KeyValue, ConfirmDialog, DisabledReason, Stepper, NumberStepper, Toaster, useCarga
 │   └── ui/      el design system AUREAL (copia del kit)
-├── layouts/     AppShell · AuthLayout · JornadaBar · ClockControl · NotificacionesPopover · ErrorRuta
+├── layouts/     AppShell · AuthLayout · Jornada · ClockControl · NotificacionesPopover · ErrorRuta
 ├── pages/       una carpeta por flujo (auth, panel, pcf, aps, ordenes, liquidacion, cronograma, notificaciones)
 └── styles/      el kit (tokens, typography, style, components) + screens.css (sólo esta app)
 ```

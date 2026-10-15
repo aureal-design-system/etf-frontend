@@ -138,12 +138,6 @@
   min-width: 0;
 }
 
-/* La barra de jornada ocupa el lugar de la separación con el Header:
-   el contenido arranca con la mitad del aire de arriba. */
-.etf__main > .layout-content {
-  padding-block-start: var(--spacing-32);
-}
-
 .etf__aviso-global {
   margin-block-end: var(--grid-gutter);
 }
@@ -166,32 +160,26 @@
   font-size: var(--typography-size-16);
 }
 
-/* — Barra de jornada — */
+/* — Jornada, al pie del Sidebar (slot `systemTag`) — */
 .etf-jornada {
-  position: sticky;
-  top: var(--layout-header-height);
-  z-index: 15;
   display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: var(--spacing-12) var(--spacing-24);
-  padding: var(--spacing-12) var(--grid-margin);
-  background-color: var(--pantalla-superficie);
-  border-block-end: var(--border-weight-1) solid var(--etf-borde);
-  font-size: var(--typography-size-14);
-  line-height: var(--typography-line-height-1-5);
-}
-
-.etf-jornada__dato,
-.etf-jornada__estado,
-.etf-jornada__simulacion {
-  display: flex;
-  flex-wrap: wrap;
+  flex-direction: column;
   align-items: center;
   gap: var(--spacing-8);
+  min-width: 0;
+  color: var(--sidebar-footer-typography);
+  font-size: var(--typography-size-12);
+  line-height: var(--typography-line-height-1-5);
+  text-align: center;
+}
+
+/* El Tag del kit se alinea al inicio por defecto: en el riel va centrado. */
+.etf-jornada > .tag {
+  align-self: center;
 }
 
 .etf-jornada__dato {
+  font-size: var(--typography-size-14);
   font-weight: var(--typography-weight-bold);
 }
 
@@ -199,8 +187,28 @@
   font-variant-numeric: tabular-nums;
 }
 
-.etf-jornada__simulacion {
-  margin-inline-start: auto;
+.etf-jornada__simulada {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--spacing-4);
+}
+
+/* — Simulación (sólo mock): FloatingButton abajo a la derecha — */
+.etf-simulacion-flotante {
+  position: fixed;
+  inset-block-end: var(--spacing-24);
+  inset-inline-end: var(--grid-margin);
+  z-index: 30;
+}
+
+/* Pegado al borde inferior: el panel de opciones abre hacia arriba. Y
+   toma el ancho de sus opciones (hasta el máximo del kit): anclado a un
+   botón de 40px, el ancho automático lo dejaba en el mínimo y recortaba
+   los textos. */
+.etf-simulacion-flotante .listbox {
+  top: auto;
+  bottom: calc(100% + var(--spacing-8));
+  width: max-content;
 }
 
 /* — Popover de notificaciones, anclado bajo la campana — */
