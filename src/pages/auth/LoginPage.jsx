@@ -1,32 +1,36 @@
 /**
- * ETF Mercado Primario — Login temporal · arquetipo formulario
+ * ETF Mercado Primario — Login · arquetipo formulario
  *
  * FUENTE
- *   F00-login-y-sesion.md (requerimiento en texto).
+ *   Figma «ETF — Wireframes en alta», login (nodo 2050:6149), y
+ *   F00-login-y-sesion.md (comportamiento).
  *
  * REQUERIMIENTO
- *   «Permitir entrar a la plataforma con usuarios de prueba que representan
- *   cada rol (y combinaciones de roles)… La pieza está aislada para que
- *   reemplazarla por Okta no toque las pantallas.»
+ *   «Copiá este diseño de login para las pantallas de ETF… dejá el espacio
+ *   para la imagen, todavía no está creada; el logo tampoco existe por el
+ *   momento: poné ETF nada más.» + F00: «Permitir entrar a la plataforma
+ *   con usuarios de prueba que representan cada rol…».
  *
  * FICHA
  *   Actor: cualquier usuario · Objetivo: ingresar · Entidad: sesión ·
- *   Acciones: primaria «Ingresar»; tocar una tarjeta de prueba completa los
- *   campos y enfoca «Ingresar» (no ingresa sola) · Estados: credenciales
- *   incorrectas, campos vacíos, «Cerraste sesión.».
+ *   Acciones: primaria «Ingresar» · Links «¿Olvidaste la contraseña?» y
+ *   «Usuarios de prueba» (sólo mock) · Estados: credenciales incorrectas,
+ *   campos vacíos, «Cerraste sesión.».
  *
  * CHROME
- *   AuthLayout: Header con la marca. Sin Sidebar ni Footer (sin sesión).
+ *   AuthLayout: imagen + panel de acceso (sin Header, Sidebar ni Footer).
  *
- * CONTENIDO
- *   Contexto del producto y de la jornada → Panel S (blue-800)
- *   Formulario → Panel M: Input usuario · Input contraseña (inputProps
- *     type=password) · Checkbox «Mostrar contraseña» · Button primary
- *   Usuarios de prueba → Card S clickeables (rol en un Tag)
- *   Error de credenciales → Alert error large (inline, arriba del form)
+ * CONTENIDO (en el orden del diseño)
+ *   «Bienvenido» + «Accedé con tu usuario y contraseña» → h1 + texto
+ *   Usuario → Input con ícono person · Contraseña → Input con ícono lock
+ *     (inputProps type=password)
+ *   «Ingresar» → Button primary large, a todo el ancho
+ *   «¿Olvidaste la contraseña?» → Link centrado → Modal S informative
+ *   Usuarios de prueba → Link → Drawer con Cards S clickeables
+ *   Error de credenciales / «Cerraste sesión.» → Alert large sobre el título
  *
  * TRAZABILIDAD
- *   «Contraseña de todos: etf2026» → nota bajo «Usuarios de prueba»
+ *   «Contraseña de todos: etf2026» → texto del Drawer de usuarios de prueba
  *   «completa los campos y enfoca el botón Ingresar» → onClick de la Card
  *   «Usuario o contraseña incorrectos.» → Alert; se vacía sólo la contraseña y el foco va a ella
  *   «Enter envía. El foco inicial está en Usuario» → onKeyDown + autoFocus
@@ -34,29 +38,31 @@
  *   «Se oculta automáticamente si VITE_AUTH_MODE !== 'mock'» → env.AUTH_MODE
  *
  * SUPUESTOS
- *   - «Mostrar contraseña» es un Checkbox y no un botón con aria-pressed
- *     dentro del campo: el Input del kit no tiene acción de mostrar
- *     contraseña (sus íconos derechos son limpiar y desplegar) ← doc F00 «botón accesible (aria-pressed)».
+ *   - Los usuarios de prueba no están en el diseño: van en un Drawer que
+ *     abre un Link bajo «¿Olvidaste la contraseña?», para no tocar la
+ *     composición del panel ← F00 (login temporal).
+ *   - «¿Olvidaste la contraseña?» abre un Modal S informativo: la
+ *     recuperación la resuelve Okta y todavía no está integrado.
  *   - El botón en carga muestra el Spinner del kit (conserva el ancho) en
  *     lugar del texto «Ingresando…» ← spec del Button del kit.
  *
+ * PENDIENTES ⚠️
+ *   - «Mostrar contraseña» (F00 pide un botón accesible con aria-pressed)
+ *     no está en el diseño ni en el kit: salió del formulario.
+ *
  * PEDIDOS AL KIT ⚠️
- *   - Input con acción «mostrar / ocultar contraseña».
+ *   - Input con acción «mostrar / ocultar contraseña» (el ícono derecho
+ *     del Input se anuncia siempre «Desplegar opciones»).
  */
 import { useEffect, useRef, useState } from 'react'
 import { Navigate, useLocation, useNavigate, useSearchParams } from 'react-router'
-import { Alert, Button, Card, Checkbox, Input, Panel, Tag } from '../../components/ui'
+import { Alert, Button, Card, Drawer, Input, Link, Modal, Tag } from '../../components/ui'
 import Icon from '../../components/Icon'
-import KeyValue from '../../components/KeyValue'
 import AuthLayout from '../../layouts/AuthLayout'
 import { useAuth } from '../../auth/AuthContext'
 import { env } from '../../config/env'
-import { REGLAS } from '../../config/businessRules'
-// MOCK: el bloque «Usuarios de prueba» es el login temporal mismo (F00); se elimina con Okta.
+// MOCK: los «Usuarios de prueba» son el login temporal mismo (F00); se eliminan con Okta.
 import { USUARIOS, PASSWORD_MOCK } from '../../mocks/users'
-import { fmtDiaLargoTitulo, isoFecha } from '../../domain/format'
-import { textoVentana, ventanaDe } from '../../domain/orderRules'
-import { useAhora } from '../../services/clock'
 import { textoDeError } from '../../services/errors'
 
 const TAG_ROL = (u) => (u.username.startsWith('caja') ? 'Caja' : u.username.startsWith('emisor') ? 'Emisor' : u.username.startsWith('balanz') ? 'Multi-rol' : 'AP')
@@ -67,15 +73,16 @@ export default function LoginPage() {
   const navigate = useNavigate()
   const ubicacion = useLocation()
   const [params] = useSearchParams()
-  const ahora = useAhora(30000)
   const [usuario, setUsuario] = useState('')
   const [clave, setClave] = useState('')
-  const [ver, setVer] = useState(false)
   const [errores, setErrores] = useState({})
   const [error, setError] = useState(null)
   const [cargando, setCargando] = useState(false)
+  const [olvido, setOlvido] = useState(false)
+  const [prueba, setPrueba] = useState(false)
   const formRef = useRef(null)
   const redirect = params.get('redirect') || '/panel'
+  const conPrueba = env.AUTH_MODE === 'mock'
 
   useEffect(() => {
     document.title = 'Ingresar · ETF Mercado Primario'
@@ -121,91 +128,106 @@ export default function LoginPage() {
     setClave(PASSWORD_MOCK)
     setErrores({})
     setError(null)
+    setPrueba(false)
     enfocar('.etf-login__ingresar')
   }
 
-  const v = ventanaDe(ahora)
-
   return (
     <AuthLayout>
-      <div className="layout-grid">
-        <Panel size="S" title="ETF Mercado Primario" subtitle="Creación y destrucción de unidades de ETF.">
-          <div className="etf-login__contexto">
-            <p>Registrá órdenes de creación y destrucción, consultá el PCF del día y seguí la liquidación de cada operación.</p>
-            <KeyValue
-              items={[
-                { label: 'Jornada', valor: fmtDiaLargoTitulo(isoFecha(ahora)) },
-                { label: 'Órdenes', valor: `De ${REGLAS.VENTANA_APERTURA} a ${REGLAS.VENTANA_CIERRE}` },
-                { label: 'Hoy', valor: textoVentana(v) },
-              ]}
-            />
-          </div>
-        </Panel>
+      {/* Sin <form>: el Button del kit no fija `type` y adentro de un form
+          sería submit (ingresaría dos veces). Enter lo maneja cada Input. */}
+      <div className="etf-login" ref={formRef}>
+        {ubicacion.state?.aviso && !error && (
+          <Alert feedback="informative" size="large" title={ubicacion.state.aviso} description="Para volver a operar, ingresá con tu usuario." closeIcon={false} />
+        )}
+        {error && <Alert feedback="error" size="large" title="No pudimos ingresar" description={textoDeError(error)} closeIcon={false} />}
 
-        <Panel size="M" title="Ingresar">
-          <div className="etf-login" ref={formRef}>
-            {ubicacion.state?.aviso && !error && (
-              <Alert feedback="informative" size="large" title={ubicacion.state.aviso} description="Para volver a operar, ingresá con tu usuario." closeIcon={false} />
-            )}
-            {error && <Alert feedback="error" size="large" title="No pudimos ingresar" description={textoDeError(error)} closeIcon={false} />}
+        <div className="etf-login__titulo">
+          <h1>Bienvenido</h1>
+          <p>Accedé con tu usuario y contraseña</p>
+        </div>
 
-            <div className="etf-login__campos">
-              <Input
-                label="Usuario"
-                value={usuario}
-                onChange={setUsuario}
-                state={errores.usuario ? 'error' : 'default'}
-                feedback={errores.usuario}
-                placeholder="usuario"
-                leadingIcon={<Icon name="person" />}
-                inputProps={{ name: 'usuario', autoComplete: 'username', autoFocus: true, onKeyDown: alEnter, autoCapitalize: 'none', spellCheck: false }}
-              />
-              <Input
-                label="Contraseña"
-                value={clave}
-                onChange={setClave}
-                state={errores.clave ? 'error' : 'default'}
-                feedback={errores.clave}
-                placeholder="contraseña"
-                leadingIcon={<Icon name="lock" />}
-                inputProps={{ name: 'clave', type: ver ? 'text' : 'password', autoComplete: 'current-password', onKeyDown: alEnter }}
-              />
-              <Checkbox label="Mostrar contraseña" checked={ver} onChange={(e) => setVer(e.target.checked)} />
-            </div>
+        <div className="etf-login__campos">
+          <Input
+            label="Usuario"
+            value={usuario}
+            onChange={setUsuario}
+            state={errores.usuario ? 'error' : 'default'}
+            feedback={errores.usuario}
+            placeholder="Usuario"
+            leadingIcon={<Icon name="person" />}
+            inputProps={{ name: 'usuario', autoComplete: 'username', autoFocus: true, onKeyDown: alEnter, autoCapitalize: 'none', spellCheck: false }}
+          />
+          <Input
+            label="Contraseña"
+            value={clave}
+            onChange={setClave}
+            state={errores.clave ? 'error' : 'default'}
+            feedback={errores.clave}
+            placeholder="Contraseña"
+            leadingIcon={<Icon name="lock" />}
+            inputProps={{ name: 'clave', type: 'password', autoComplete: 'current-password', onKeyDown: alEnter }}
+          />
+        </div>
 
-            <Button type="primary" size="large" className="etf-login__ingresar" loading={cargando} onClick={ingresar}>
-              Ingresar
-            </Button>
-          </div>
+        <Button type="primary" size="large" className="etf-login__ingresar" loading={cargando} onClick={ingresar}>
+          Ingresar
+        </Button>
 
-          {env.AUTH_MODE === 'mock' && (
-            <section className="etf-login__prueba" aria-labelledby="usuarios-prueba">
-              <div className="etf-login__prueba-encabezado">
-                <h2 id="usuarios-prueba" className="etf-seccion__titulo">
-                  Usuarios de prueba
-                </h2>
-                <p className="etf-nota">
-                  Acceso temporal hasta integrar Okta. Contraseña de todos: <strong>{PASSWORD_MOCK}</strong>. Tocá una tarjeta para completar los campos.
-                </p>
-              </div>
-              <div className="etf-login__tarjetas">
-                {USUARIOS.map((u) => (
-                  <Card
-                    key={u.username}
-                    size="S"
-                    tag={<Tag color={COLOR_ROL[TAG_ROL(u)]} showIcon={false}>{TAG_ROL(u)}</Tag>}
-                    title={u.resumen}
-                    info={`${u.displayName} · ${u.username}`}
-                    slot={u.prueba}
-                    cardLabel={`Usar el usuario de prueba ${u.username}: ${u.resumen}`}
-                    onClick={() => elegirPrueba(u)}
-                  />
-                ))}
-              </div>
-            </section>
+        <div className="etf-login__links">
+          <Link as="button" size="medium" onClick={() => setOlvido(true)}>
+            ¿Olvidaste la contraseña?
+          </Link>
+          {conPrueba && (
+            <Link as="button" size="medium" leadingIcon={<Icon name="group" />} onClick={() => setPrueba(true)}>
+              Usuarios de prueba
+            </Link>
           )}
-        </Panel>
+        </div>
       </div>
+
+      {olvido && (
+        <Modal
+          size="S"
+          type="informative"
+          title="Recuperar la contraseña"
+          primaryAction="Entendido"
+          onPrimary={() => setOlvido(false)}
+          secondaryAction={conPrueba ? 'Ver usuarios de prueba' : undefined}
+          onSecondary={() => {
+            setOlvido(false)
+            setPrueba(true)
+          }}
+          onClose={() => setOlvido(false)}
+        >
+          <p className="etf-dialogo__texto">
+            La recuperación de la contraseña se hace desde el acceso único de BYMA (Okta), que todavía no está integrado.
+            {conPrueba && ' Mientras tanto, ingresá con un usuario de prueba.'}
+          </p>
+        </Modal>
+      )}
+
+      {prueba && (
+        <Drawer fixed title="Usuarios de prueba" onClose={() => setPrueba(false)} className="etf-login__drawer">
+          <div className="etf-login__prueba">
+            <p className="etf-nota">
+              Acceso temporal hasta integrar Okta. Contraseña de todos: <strong>{PASSWORD_MOCK}</strong>. Elegí uno para completar los campos.
+            </p>
+            {USUARIOS.map((u) => (
+              <Card
+                key={u.username}
+                size="S"
+                tag={<Tag color={COLOR_ROL[TAG_ROL(u)]} showIcon={false}>{TAG_ROL(u)}</Tag>}
+                title={u.resumen}
+                info={`${u.displayName} · ${u.username}`}
+                slot={u.prueba}
+                cardLabel={`Usar el usuario de prueba ${u.username}: ${u.resumen}`}
+                onClick={() => elegirPrueba(u)}
+              />
+            ))}
+          </div>
+        </Drawer>
+      )}
     </AuthLayout>
   )
 }

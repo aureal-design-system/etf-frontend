@@ -1,9 +1,11 @@
 /**
  * AppShell — el chrome invariante de todas las pantallas internas (doc 02 §5).
  *
- *   Header  → marca «ETF Mercado Primario» en texto · selector de rol
- *             (sólo multi-rol, S8) · campana con no leídas (F09) ·
- *             Profile Chip con «Modo oscuro» y «Cerrar sesión».
+ *   Header  → marca «ETF Mercado Primario» en texto · «Cambiar de rol»
+ *             (ButtonDropdown, sólo multi-rol, S8) · campana con no
+ *             leídas (F09) · Profile Chip con el nombre y el ROL activo
+ *             («Mariana Gómez · AP»); su menú suma la entidad, «Modo
+ *             oscuro» y «Cerrar sesión».
  *             `showHelp={false}`: no hay centro de ayuda propio.
  *             `showAvatar={false}`: el usuario opera por una entidad.
  *   Barra de jornada (sticky bajo el Header): fecha, hora, ventana.
@@ -147,7 +149,8 @@ export default function AppShell() {
   }))
 
   const otrosRoles = roles.filter((r) => r !== rol)
-  const rolTexto = `Operando como ${ROLES[rol]?.label} · ${sesion.user.entityName}`
+  // El Profile Chip muestra quién es y con qué rol opera (pedido de diseño).
+  const perfil = `${sesion.user.displayName} · ${ROLES[rol]?.label}`
 
   return (
     <div className="screen-shell etf">
@@ -158,18 +161,16 @@ export default function AppShell() {
         notifications={noLeidas}
         onNotifications={() => setPopover((p) => !p)}
         search={
-          otrosRoles.length ? (
+          otrosRoles.length > 0 && (
             <ButtonDropdown
-              label={rolTexto}
+              label="Cambiar de rol"
               size="small"
-              options={otrosRoles.map((r) => `Cambiar a ${ROLES[r].label}`)}
-              onSelect={(o) => pasarARol(otrosRoles.find((r) => o === `Cambiar a ${ROLES[r].label}`))}
+              options={otrosRoles.map((r) => `Operar como ${ROLES[r].label}`)}
+              onSelect={(o) => pasarARol(otrosRoles.find((r) => o === `Operar como ${ROLES[r].label}`))}
             />
-          ) : (
-            <span className="etf__rol">{rolTexto}</span>
           )
         }
-        user={{ name: sesion.user.displayName, email: sesion.user.email, onLogout: salir }}
+        user={{ name: perfil, email: `${sesion.user.entityName} · ${sesion.user.email}`, onLogout: salir }}
       />
 
       {popover && (

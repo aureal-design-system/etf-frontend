@@ -134,6 +134,10 @@
   padding-inline-start: var(--spacing-20);
   padding-inline-end: var(--spacing-12); /* + los 8px del gutter = 20 */
   padding-block-end: var(--spacing-32);
+  /* El contenido largo scrollea DENTRO del Drawer: sin esto, en el
+     Drawer fijo lo que pasa del alto del viewport quedaba inalcanzable
+     (el `.scrollbar` sólo pinta la barra, no habilita el scroll). */
+  overflow-y: auto;
   scrollbar-gutter: stable;
   font-size: var(--typography-size-14);
   line-height: var(--typography-line-height-1-5);
@@ -143,6 +147,8 @@
 
 .drawer__content > * {
   min-width: 0;
+  /* Con scroll, los hijos conservan su alto en vez de achicarse. */
+  flex-shrink: 0;
 }
 
 /* — Botones — §5 */

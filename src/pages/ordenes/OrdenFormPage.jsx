@@ -54,7 +54,7 @@
  */
 import { useCallback, useEffect, useMemo, useState } from 'react'
 import { Navigate, useBlocker, useNavigate, useParams, useSearchParams } from 'react-router'
-import { Accordion, Alert, Button, Drawer, Link, Panel, Radiobutton, Table } from '../../components/ui'
+import { Accordion, Alert, Button, Drawer, Link, Panel, Radiobutton, Table, Tag } from '../../components/ui'
 import Icon from '../../components/Icon'
 import PageHeader from '../../components/PageHeader'
 import StatusBadge from '../../components/StatusBadge'
@@ -514,19 +514,27 @@ function Resumen({ estimado, creacion, etfId }) {
           {
             title: creacion ? `Canasta a integrar (${estimado.canasta.length})` : `Canasta a recibir (${estimado.canasta.length})`,
             content: (
-              <ul className="etf-canasta">
-                {estimado.canasta.map((e) => (
-                  <li key={e.ticker}>
-                    <span>{e.ticker}</span>
-                    <span className="etf-canasta__nominal">{fmtEntero(e.nominal)}</span>
-                    {creacion && (
-                      <span className={e.integrableCash ? 'etf-nota' : 'etf-celda-icono etf-celda-icono--alerta'}>
-                        <Icon name={e.integrableCash ? 'check_circle' : 'block'} size={16} /> {e.integrableCash ? 'sustituible' : 'no sustituible'}
-                      </span>
-                    )}
-                  </li>
-                ))}
-              </ul>
+              <Table
+                label={creacion ? 'Canasta a integrar' : 'Canasta a recibir'}
+                interactive={false}
+                pagination={false}
+                columns={[
+                  { id: 'ticker', header: 'Especie' },
+                  { id: 'nominal', header: 'Nominal', type: 'number', cell: (e) => fmtEntero(e.nominal) },
+                  creacion && {
+                    id: 'integrableCash',
+                    header: 'Sustitución en cash',
+                    cell: (e) =>
+                      e.integrableCash ? (
+                        <Tag color="green" icon={<Icon name="check_circle" />}>Sustituible</Tag>
+                      ) : (
+                        <Tag color="yellow" icon={<Icon name="block" />}>No sustituible</Tag>
+                      ),
+                  },
+                ].filter(Boolean)}
+                data={estimado.canasta}
+                getRowId={(e) => e.ticker}
+              />
             ),
           },
         ]}

@@ -25,10 +25,10 @@
  * CONTENIDO
  *   Estado del día → subtítulo del PageHeader
  *   Alertas críticas sin abrir (Caída, Falla total) → Alert error large (F09)
- *   Para hoy → Panel M + filas con Icon + texto + Button tertiary
+ *   Para hoy → Table M estática: Prioridad (Tag) · Tarea · Button tertiary
  *   PCF de hoy → Panel M + Card S por ETF (estado primero, en el Tag)
  *   Un único ETF → la tarjeta se completa con las 5 posiciones principales (Table estática)
- *   Contadores → Panel S + Link por estado (abren Órdenes filtrado)
+ *   Contadores → Table S estática: Link por estado (abre Órdenes filtrado) · cantidad
  *   AP sin ETFs activos → Panel L + EmptyState M
  *
  * ESTADOS
@@ -38,7 +38,7 @@
  *
  * TRAZABILIDAD
  *   «Para hoy: lista corta (máximo 5)» → getTareasPendientes().slice(0, 5)
- *   «Si no hay nada: "No tenés tareas pendientes por ahora." con link a Órdenes» → Vacio
+ *   «Si no hay nada: "No tenés tareas pendientes por ahora." con link a Órdenes» → emptyState de la Table
  *   «tocar un contador abre Órdenes con ese filtro aplicado» → /ordenes?estado=…
  *   «Los eventos danger… muestran un banner persistente en el Panel hasta que se abren» (F09) → Alert
  *   «AP sin ETFs activos: explicación, quién la aprueba (Caja) y link a Cronograma» → EmptyState
@@ -51,7 +51,7 @@
  *   - Qué métricas de cumplimiento de horarios T0/T1 quiere ver negocio (F01, puntos abiertos).
  */
 import { useNavigate } from 'react-router'
-import { Alert, Button, ButtonDropdown, Card, Link, Panel, Table } from '../../components/ui'
+import { Alert, Button, ButtonDropdown, Card, Link, Panel, Table, Tag } from '../../components/ui'
 import Icon from '../../components/Icon'
 import PageHeader from '../../components/PageHeader'
 import StatusBadge from '../../components/StatusBadge'
@@ -63,11 +63,12 @@ import { useAuth } from '../../auth/AuthContext'
 import { etfApi } from '../../services/etfApi'
 import { useAhora } from '../../services/clock'
 import { REGLAS } from '../../config/businessRules'
-import { ESTADOS_PCF } from '../../domain/statusCatalog'
+import { ESTADOS_PCF, TONOS } from '../../domain/statusCatalog'
 import { fmtDiaLargoTitulo, fmtDuracion, fmtHora, fmtMonto, fmtNumero, fmtPct, isoFecha } from '../../domain/format'
 import { textoVentana, ventanaDe } from '../../domain/orderRules'
 
-const ICONO_TONO = { danger: 'error', warning: 'warning', info: 'info' }
+/** Prioridad de una tarea de «Para hoy»: el color nunca va solo (Tag con ícono y texto). */
+const PRIORIDAD = { danger: 'Urgente', warning: 'Atención', info: 'Aviso' }
 
 const CONTADORES = [
   { id: 'registradas', label: 'Registradas', estados: 'REGISTRADA' },
@@ -153,42 +154,52 @@ export default function PanelPage() {
       ))}
 
       <div className="etf-columna etf-columna--principal">
-        <Panel size="M" title="Para hoy" subtitle="Lo que requiere tu acción, con el acceso directo para resolverlo.">
-          {tareas.cargando ? (
-            <Cargando lineas={3} />
-          ) : tareas.error ? (
-            <ErrorSeccion error={tareas.error} titulo="No pudimos cargar tus tareas." onReintentar={tareas.recargar} />
-          ) : tareas.datos.length === 0 ? (
-            <div className="etf-vacio-linea">
-              <Icon name="task_alt" size={24} />
-              <span>No tenés tareas pendientes por ahora.</span>
-              {can('ordenes.ver') && (
-                <Link type="accent" size="medium" href="/ordenes" onClick={irA('/ordenes')}>
-                  Ir a órdenes
-                </Link>
-              )}
-            </div>
-          ) : (
-            <ul className="etf-tareas">
-              {tareas.datos.map((t) => (
-                <li key={t.id} className={`etf-tareas__item etf-tareas__item--${t.tono}`}>
-                  <Icon name={ICONO_TONO[t.tono]} size={24} filled={t.tono === 'danger'} />
-                  <span className="etf-tareas__texto">{t.texto}</span>
-                  <Button
-                    type="tertiary"
-                    size="small"
-                    onClick={() => {
-                      if (t.autorizacionId) etfApi.marcarRechazoVisto(t.autorizacionId)
-                      navigate(t.destino)
-                    }}
-                  >
-                    {t.accion}
-                  </Button>
-                </li>
-              ))}
-            </ul>
-          )}
-        </Panel>
+        <Table
+          size="M"
+          title="Para hoy"
+          subtitle="Lo que requiere tu acción, con el acceso directo para resolverlo."
+          interactive={false}
+          pagination={false}
+          loading={tareas.cargando ? 'skeleton' : false}
+          error={tareas.error ? { title: 'No pudimos cargar tus tareas.', description: tareas.error.message, onRetry: tareas.recargar } : null}
+          columns={[
+            {
+              id: 'tono',
+              header: 'Prioridad',
+              cell: (t) => (
+                <Tag color={TONOS[t.tono].color} icon={<Icon name={TONOS[t.tono].icono} />}>
+                  {PRIORIDAD[t.tono]}
+                </Tag>
+              ),
+            },
+            { id: 'texto', header: 'Tarea' },
+            {
+              id: 'accion',
+              header: 'Acción',
+              cell: (t) => (
+                <Button
+                  type="tertiary"
+                  size="small"
+                  onClick={() => {
+                    if (t.autorizacionId) etfApi.marcarRechazoVisto(t.autorizacionId)
+                    navigate(t.destino)
+                  }}
+                >
+                  {t.accion}
+                </Button>
+              ),
+            },
+          ]}
+          data={tareas.datos ?? []}
+          getRowId={(t) => t.id}
+          getRowLabel={(t) => t.texto}
+          emptyState={{
+            illustrationType: 'no event',
+            title: 'No tenés tareas pendientes por ahora.',
+            actionLabel: can('ordenes.ver') ? 'Ir a órdenes' : undefined,
+            onAction: can('ordenes.ver') ? () => navigate('/ordenes') : undefined,
+          }}
+        />
 
         <Panel size="M" title="PCF de hoy" subtitle="El estado decide si se puede operar: sin PCF válido, la operatoria del ETF queda suspendida.">
           {pcfs.cargando ? (
@@ -209,27 +220,33 @@ export default function PanelPage() {
       </div>
 
       <div className="etf-columna etf-columna--lateral">
-        <Panel size="S" title="Órdenes de hoy" subtitle="Cada contador abre Órdenes con ese filtro.">
-          {contadores.cargando ? (
-            <Cargando lineas={5} label="Cargando los contadores" />
-          ) : contadores.error ? (
-            <ErrorSeccion error={contadores.error} titulo="No pudimos cargar los contadores." onReintentar={contadores.recargar} />
-          ) : (
-            <ul className="etf-contadores">
-              {CONTADORES.map((c) => {
+        <Table
+          size="S"
+          title="Órdenes de hoy"
+          subtitle="Cada estado abre Órdenes con ese filtro."
+          interactive={false}
+          pagination={false}
+          loading={contadores.cargando ? 'skeleton' : false}
+          error={contadores.error ? { title: 'No pudimos cargar los contadores.', description: contadores.error.message, onRetry: contadores.recargar } : null}
+          columns={[
+            {
+              id: 'label',
+              header: 'Estado',
+              cell: (c) => {
                 const ruta = `/ordenes?fecha=${isoFecha(ahora)}&estado=${c.estados}`
                 return (
-                  <li key={c.id}>
-                    <Link type="base" size="medium" href={ruta} onClick={irA(ruta)} trailingIcon={<Icon name="chevron_right" />}>
-                      <span className="etf-contadores__label">{c.label}</span>
-                      <span className="etf-contadores__numero">{contadores.datos[c.id]}</span>
-                    </Link>
-                  </li>
+                  <Link type="accent" size="medium" href={ruta} onClick={irA(ruta)}>
+                    {c.label}
+                  </Link>
                 )
-              })}
-            </ul>
-          )}
-        </Panel>
+              },
+            },
+            { id: 'cantidad', header: 'Órdenes', type: 'number', cell: (c) => contadores.datos?.[c.id] ?? 0 },
+          ]}
+          data={contadores.datos ? CONTADORES : []}
+          getRowId={(c) => c.id}
+          getRowLabel={(c) => c.label}
+        />
       </div>
     </>
   )

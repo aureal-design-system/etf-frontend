@@ -19,7 +19,7 @@
  *   Encabezado → PageHeader + TipoBadge + EstadoOrden
  *   Situación actual → Panel M (qué pasó, qué falta, quién actúa)
  *   Datos → Panel S + KeyValue
- *   Verificación (destrucción) → Panel con lista de condiciones (ConditionChecklist)
+ *   Verificación (destrucción) → Table M estática: condición · Tag Cumplida / Falta
  *   Diferimiento → Panel con el medidor «día N de 5» (DeferralMeter)
  *   Cash in lieu / cantidades entregadas → Table estática
  *   Instrucciones → Table con «Te toca» y el detalle de la discrepancia
@@ -364,16 +364,28 @@ function Simulacion({ orden }) {
 /** HU-4.1: verificación de destrucción con detalle de lo faltante (ConditionChecklist). */
 function Verificacion({ verificacion }) {
   return (
-    <Panel size="M" title="Verificación de condiciones" subtitle="HU-4.1: las dos tienen que cumplirse para liquidar.">
-      <ul className="etf-condiciones">
-        {verificacion.map((c) => (
-          <li key={c.id} className={c.ok ? 'etf-condiciones__ok' : 'etf-condiciones__falta'}>
-            <Icon name={c.ok ? 'check_circle' : 'cancel'} size={20} filled />
-            <span>{c.ok ? c.label : c.faltante}</span>
-          </li>
-        ))}
-      </ul>
-    </Panel>
+    <Table
+      size="M"
+      title="Verificación de condiciones"
+      subtitle="HU-4.1: las dos tienen que cumplirse para liquidar."
+      interactive={false}
+      pagination={false}
+      columns={[
+        { id: 'label', header: 'Condición', cell: (c) => (c.ok ? c.label : c.faltante) },
+        {
+          id: 'ok',
+          header: 'Estado',
+          cell: (c) =>
+            c.ok ? (
+              <Tag color="green" icon={<Icon name="check_circle" />}>Cumplida</Tag>
+            ) : (
+              <Tag color="red" icon={<Icon name="cancel" />}>Falta</Tag>
+            ),
+        },
+      ]}
+      data={verificacion}
+      getRowId={(c) => c.id}
+    />
   )
 }
 

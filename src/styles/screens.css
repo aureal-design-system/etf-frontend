@@ -166,14 +166,6 @@
   font-size: var(--typography-size-16);
 }
 
-/* Rol activo de un usuario de un solo rol: texto, sin selector (S8). */
-.etf__rol {
-  font-size: var(--typography-size-14);
-  font-weight: var(--typography-weight-bold);
-  color: var(--pantalla-texto);
-  white-space: nowrap;
-}
-
 /* — Barra de jornada — */
 .etf-jornada {
   position: sticky;
@@ -562,10 +554,98 @@
   gap: var(--spacing-4);
 }
 
-/* ─── Login y selección de rol ────────────────────────────────────── */
+/* ─── Acceso: login y selección de rol (Figma 2050:6149) ─────────── */
 
-.etf-auth {
-  min-height: 0;
+/* Imagen ≈ 64 % · panel de acceso ≈ 36 %, los dos a todo el alto. */
+.etf-acceso {
+  display: grid;
+  grid-template-columns: minmax(0, 16fr) minmax(min(100%, 30rem), 9fr);
+  min-height: 100dvh;
+  background-color: var(--pantalla-fondo);
+  color: var(--pantalla-texto);
+  font-family: var(--typography-family-lato);
+}
+
+.etf-acceso__imagen {
+  position: sticky;
+  top: 0;
+  height: 100dvh;
+  margin: 0;
+  background-color: var(--color-blue-800);
+}
+
+/* Placeholder hasta que exista la imagen (ver PENDIENTES de AuthLayout). */
+.etf-acceso__imagen-vacia {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: var(--spacing-12);
+  height: 100%;
+  border: var(--border-weight-2) dashed var(--color-blue-600);
+  color: var(--color-blue-300);
+  font-size: var(--typography-size-16);
+}
+
+/* El panel es blanco con el borde izquierdo azul del diseño. */
+.etf-acceso__panel {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: var(--spacing-40);
+  min-height: 100dvh;
+  padding: var(--spacing-48) var(--grid-margin) var(--spacing-40);
+  background-color: var(--background-tertiary);
+  border-inline-start: var(--border-weight-4) solid var(--color-blue-700);
+  color: var(--text-primary);
+}
+
+.etf-acceso__encabezado {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: var(--spacing-16);
+  text-align: center;
+}
+
+/* Logo provisorio: «ETF» en texto (no hay logo todavía). */
+.etf-acceso__marca {
+  font-family: var(--typography-family-montserrat);
+  font-size: var(--typography-size-32);
+  font-weight: var(--typography-weight-bold);
+  line-height: var(--typography-line-height-1-455);
+  letter-spacing: var(--typography-letter-spacing-5);
+  color: var(--color-blue-700);
+}
+
+.etf-acceso__lema {
+  max-width: 24rem;
+  text-wrap: balance;
+  margin: 0;
+  font-size: var(--typography-size-16);
+  line-height: var(--typography-line-height-1-5);
+  color: var(--text-primary);
+}
+
+/* La columna del formulario, centrada en el alto que queda libre. */
+.etf-acceso__contenido {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  justify-content: center;
+  width: 100%;
+  max-width: 25rem;
+}
+
+.etf-acceso__pie {
+  display: flex;
+  justify-content: center;
+}
+
+.etf-acceso__byma {
+  display: block;
+  height: var(--spacing-40);
+  width: auto;
 }
 
 .etf-login {
@@ -574,57 +654,85 @@
   gap: var(--spacing-24);
 }
 
+.etf-login__titulo {
+  display: flex;
+  flex-direction: column;
+  gap: var(--spacing-8);
+}
+
+.etf-login__titulo h1 {
+  margin: 0;
+  font-family: var(--typography-family-montserrat);
+  font-size: var(--typography-size-32);
+  font-weight: var(--typography-weight-semibold);
+  line-height: var(--typography-line-height-1-455);
+  color: var(--text-primary);
+}
+
+.etf-login__titulo p {
+  margin: 0;
+  font-size: var(--typography-size-16);
+  line-height: var(--typography-line-height-1-5);
+  color: var(--text-secondary);
+}
+
 .etf-login__campos {
-  display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(min(100%, 21rem), 1fr));
-  gap: var(--spacing-16) var(--spacing-24);
-  align-items: start;
+  display: flex;
+  flex-direction: column;
+  gap: var(--spacing-16);
 }
 
 .etf-login__ingresar {
-  align-self: flex-start;
+  width: 100%;
 }
 
-/* «Mostrar contraseña» va en su propia fila, debajo de los campos. */
-.etf-login__campos > .checkbox {
-  grid-column: 1 / -1;
-}
-
-.etf-login__contexto {
+.etf-login__links {
   display: flex;
   flex-direction: column;
-  gap: var(--spacing-24);
+  align-items: center;
+  gap: var(--spacing-12);
 }
 
-.etf-login__contexto p {
-  margin: 0;
-  color: inherit;
-}
-
+/* Drawer de usuarios de prueba: las Cards apiladas, a todo el ancho. */
 .etf-login__prueba {
   display: flex;
   flex-direction: column;
   gap: var(--spacing-16);
-  padding-block-start: var(--spacing-24);
-  border-block-start: var(--border-weight-1) solid var(--etf-borde);
 }
 
-.etf-login__prueba-encabezado {
-  display: flex;
-  flex-direction: column;
-  gap: var(--spacing-4);
+/* La nota es un párrafo corrido (la contraseña en negrita, en línea). */
+.etf-login__prueba > .etf-nota {
+  display: block;
 }
 
-/* Cards S que llenan su columna (regla 10, patrón Normativas): con el
-   tope de 400 de spec dejaban un hueco a la derecha de cada una. */
-.etf-login__tarjetas,
+.etf-login__prueba > .card--s {
+  width: 100%;
+  max-width: none;
+}
+
+/* Tablet/mobile: la imagen pasa a una franja arriba del panel. */
+@media (width < 64rem) {
+  .etf-acceso {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .etf-acceso__imagen {
+    position: static;
+    height: 12rem;
+  }
+
+  .etf-acceso__panel {
+    border-inline-start: 0;
+    border-block-start: var(--border-weight-4) solid var(--color-blue-700);
+  }
+}
+
 .etf-tarjetas {
   display: grid;
   grid-template-columns: repeat(auto-fill, minmax(min(100%, 21rem), 1fr));
   gap: var(--grid-gutter);
 }
 
-.etf-login__tarjetas > .card--s,
 .etf-tarjetas > .card--s {
   width: 100%;
   max-width: none;
@@ -732,28 +840,6 @@
   gap: var(--spacing-20);
 }
 
-.etf-canasta {
-  display: flex;
-  flex-direction: column;
-  gap: var(--spacing-8);
-  margin: 0;
-  padding: 0;
-  list-style: none;
-}
-
-.etf-canasta li {
-  display: grid;
-  grid-template-columns: minmax(4rem, auto) 1fr auto;
-  gap: var(--spacing-12);
-  align-items: center;
-  font-size: var(--typography-size-14);
-}
-
-.etf-canasta__nominal {
-  font-variant-numeric: tabular-nums;
-  text-align: end;
-}
-
 .etf-confirmacion {
   display: flex;
   flex-direction: column;
@@ -765,80 +851,6 @@
   align-items: center;
   gap: var(--spacing-12);
   color: var(--etf-exito);
-}
-
-/* ─── Panel ───────────────────────────────────────────────────────── */
-
-.etf-tareas {
-  display: flex;
-  flex-direction: column;
-  margin: 0;
-  padding: 0;
-  list-style: none;
-}
-
-.etf-tareas__item {
-  display: grid;
-  grid-template-columns: auto 1fr auto;
-  align-items: center;
-  gap: var(--spacing-16);
-  padding-block: var(--spacing-12);
-  border-block-end: var(--border-weight-1) solid var(--etf-borde);
-}
-
-.etf-tareas__item:last-child {
-  border-block-end: 0;
-}
-
-.etf-tareas__item--danger > .ms-icon { color: var(--etf-peligro); }
-.etf-tareas__item--warning > .ms-icon { color: var(--etf-alerta); }
-.etf-tareas__item--info > .ms-icon { color: var(--etf-info); }
-
-.etf-tareas__texto {
-  overflow-wrap: anywhere;
-}
-
-.etf-vacio-linea {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: var(--spacing-12);
-}
-
-.etf-vacio-linea > .ms-icon {
-  color: var(--etf-exito);
-}
-
-.etf-contadores {
-  display: flex;
-  flex-direction: column;
-  margin: 0;
-  padding: 0;
-  list-style: none;
-}
-
-.etf-contadores li {
-  border-block-end: var(--border-weight-1) solid var(--etf-borde);
-}
-
-.etf-contadores li:last-child {
-  border-block-end: 0;
-}
-
-/* El Link del kit ocupa la fila: contador a la derecha. */
-.etf-contadores li > * {
-  display: flex;
-  width: 100%;
-  padding-block: var(--spacing-8);
-}
-
-.etf-contadores__label {
-  flex: 1;
-}
-
-.etf-contadores__numero {
-  font-weight: var(--typography-weight-bold);
-  font-variant-numeric: tabular-nums;
 }
 
 /* ─── Detalle de orden y monitor ──────────────────────────────────── */
@@ -857,24 +869,6 @@
 .etf-situacion--warning > .ms-icon { color: var(--etf-alerta); }
 .etf-situacion--success > .ms-icon { color: var(--etf-exito); }
 .etf-situacion--info > .ms-icon { color: var(--etf-info); }
-
-.etf-condiciones {
-  display: flex;
-  flex-direction: column;
-  gap: var(--spacing-12);
-  margin: 0;
-  padding: 0;
-  list-style: none;
-}
-
-.etf-condiciones li {
-  display: flex;
-  align-items: center;
-  gap: var(--spacing-8);
-}
-
-.etf-condiciones__ok > .ms-icon { color: var(--etf-exito); }
-.etf-condiciones__falta > .ms-icon { color: var(--etf-peligro); }
 
 /* — Medidor «día N de 5» (DeferralMeter, sin componente) — */
 .etf-medidor {
