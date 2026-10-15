@@ -23,6 +23,12 @@
  *   Valuación por UMC → Panel L + KeyValue en 6 columnas; cash in lieu → Tag
  *   Composición de la canasta · por UMC → Table estática con fila de total
  *
+ * SIN PCF VÁLIDO HOY (antes de la publicación, día no hábil, rechazado)
+ *   La pantalla no queda vacía: muestra el último PCF publicado con un
+ *   Alert warning que dice por qué no hay uno vigente y que ese «No es el
+ *   vigente» (HU-1.3: nunca se presenta como el de hoy). «Nueva orden»
+ *   queda deshabilitado con el motivo.
+ *
  * TRAZABILIDAD
  *   HU-1.4 resumen (NAV, cash component, régimen) → Panel «Valuación por UMC» + Message
  *   HU-1.4 composición completa → columnas de la Table
@@ -44,15 +50,16 @@ import { useAhora } from '../../../core/clock'
 import type { EtfConPcfHoy } from '../../../domain/etf/types'
 import { REGLAS } from '../../../domain/jornada/reglas'
 import { ventanaDe } from '../../../domain/jornada/ventana'
+import { valuarPcf } from '../../../domain/pcf/pcfRules'
 import type { EspecieValuada, PcfDelDia } from '../../../domain/pcf/types'
 import DisabledReason from '../../../shared/components/DisabledReason'
 import KeyValue from '../../../shared/components/KeyValue'
 import PageHeader from '../../../shared/components/PageHeader'
-import { fmtEntero, fmtFecha, fmtNumero } from '../../../shared/format/format'
-import { Button, Input, Message, Panel, Table, Tag } from '../../../shared/ui'
+import { fmtEntero, fmtFecha, fmtNumero, minutosDe } from '../../../shared/format/format'
+import { Alert, Button, Input, Message, Panel, Table, Tag } from '../../../shared/ui'
 import { useEtfActivo } from '../../etf/hooks/useEtfActivo'
 
-const pesos = (n: number | null | undefined) => (n == null ? '—' : `$ ${fmtNumero(n)}`)
+const pesos = (n: number | null | undefined) => (n == null ? '—' : `${n < 0 ? '-' : ''}$ ${fmtNumero(Math.abs(n))}`)
 const porcentaje = (n: number | null | undefined) => (n == null ? '—' : `${fmtNumero(n)} %`)
 const margen = (n: number | null | undefined) => (n == null ? '—' : `${String(n).replace('.', ',')} %`)
 const opcionEtf = (e: { id: string; nombre: string }) => `${e.id} - ${e.nombre}`
@@ -74,8 +81,16 @@ export default function PcfDelDiaAp({ d, etfId, etfs, avisos, sinPcf }: Props) {
   const ahora = useAhora(30000)
   const [, elegirEtfActivo] = useEtfActivo()
   const v = ventanaDe(ahora)
-  const val = d.valuacion
-  const vigente = Boolean(d.pcf && val && d.estado === 'VALIDO')
+  const vigente = Boolean(d.pcf && d.valuacion && d.estado === 'VALIDO')
+  // Sin PCF válido hoy: el último publicado, como referencia (no vigente).
+  const pcf = vigente ? d.pcf : d.ultimoValido
+  const val = vigente ? d.valuacion : pcf ? valuarPcf(pcf, d.etf.unidadesPorUmc) : null
+  const antesDePublicar = ahora.getHours() * 60 + ahora.getMinutes() < minutosDe(REGLAS.PCF_LIMITE_PUBLICACION)
+  const motivoSinPcf = !d.habil
+    ? 'Hoy no es día hábil: no se cargan órdenes.'
+    : antesDePublicar
+      ? `El PCF de ${etfId} de hoy todavía no se publicó (el Emisor lo publica antes de las ${REGLAS.PCF_LIMITE_PUBLICACION}).`
+      : `${etfId} no tiene PCF válido hoy: la operatoria está suspendida.`
 
   const cambiarEtf = (opcion: string) => {
     const elegido = etfs.find((e) => opcionEtf(e) === opcion)
@@ -85,7 +100,8 @@ export default function PcfDelDiaAp({ d, etfId, etfs, avisos, sinPcf }: Props) {
   }
 
   const nuevaOrden = !vigente ? (
-    <DisabledReason type="primary" motivo={`${etfId} no tiene PCF válido hoy: la operatoria está suspendida.`}>
+    // El porqué completo lo dice el Alert (o el estado vacío): acá, corto.
+    <DisabledReason type="primary" motivo="Hoy no hay PCF vigente.">
       Nueva orden
     </DisabledReason>
   ) : v.abierta ? (
@@ -119,7 +135,7 @@ export default function PcfDelDiaAp({ d, etfId, etfs, avisos, sinPcf }: Props) {
     </span>
   )
 
-  const aviso = vigente && (
+  const aviso = pcf && (
     <div className="etf-pcf-ap__aviso">
       <Message>
         Régimen de cash in lieu: los títulos integrables en $ pueden reemplazarse por efectivo a precio de cierre de T0 más el margen indicado. Si falta
@@ -128,7 +144,7 @@ export default function PcfDelDiaAp({ d, etfId, etfs, avisos, sinPcf }: Props) {
     </div>
   )
 
-  const filas: Fila[] = vigente
+  const filas: Fila[] = pcf
     ? [...val.filas, { ...({} as EspecieValuada), ticker: '', descripcion: 'Total', valor: val.valorCanasta, pct: 100, total: true }]
     : []
 
@@ -145,11 +161,27 @@ export default function PcfDelDiaAp({ d, etfId, etfs, avisos, sinPcf }: Props) {
 
       {avisos}
 
-      {!vigente ? (
+      {!vigente && pcf && (
+        <div className="layout-span-12">
+          <Alert
+            feedback="warning"
+            size="large"
+            title={motivoSinPcf}
+            description={`Te mostramos el último PCF publicado de ${etfId}: el del ${fmtFecha(pcf.fecha)} (versión ${pcf.version}). No es el vigente: sirve de referencia, no para cargar órdenes.`}
+            closeIcon={false}
+          />
+        </div>
+      )}
+
+      {!pcf ? (
         sinPcf
       ) : (
         <>
-          <Panel size="L" title="Valuación por UMC" subtitle="Valores de referencia del PCF vigente para armar la orden">
+          <Panel
+            size="L"
+            title="Valuación por UMC"
+            subtitle={vigente ? 'Valores de referencia del PCF vigente para armar la orden' : `Valores del último PCF publicado (${fmtFecha(pcf.fecha)}). No vigente.`}
+          >
             <KeyValue
               columnas={6}
               items={[
@@ -176,7 +208,7 @@ export default function PcfDelDiaAp({ d, etfId, etfs, avisos, sinPcf }: Props) {
 
           <Table
             title="Composición de la canasta · por UMC"
-            subtitle={`${val.especies} especies · ${val.sustituibles} integrables en $ · vigencia ${fmtFecha(d.pcf.fecha)} · sin acciones de edición`}
+            subtitle={`${val.especies} especies · ${val.sustituibles} integrables en $ · vigencia ${fmtFecha(pcf.fecha)}${vigente ? '' : ' (no vigente)'} · sin acciones de edición`}
             interactive={false}
             pagination={false}
             columns={[

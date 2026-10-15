@@ -18,7 +18,11 @@ import { esHabil } from '../../domain/jornada/calendario'
 import { aDate, isoFecha } from '../../shared/format/format'
 
 export const HOY_MOCK = '2026-10-14'
+/** Último día del mes de datos «armado a mano» (con versiones especiales). */
 const ULTIMO_DIA_MOCK = '2026-10-16'
+/** Hasta dónde hay PCF: la hora simulada avanza en tiempo real, y pasado
+ *  el 16/10 la demo se quedaba sin PCF (operatoria suspendida en todos). */
+const FIN_DATOS_MOCK = '2026-12-31'
 
 const MARGENES = [2, 2.5, 3]
 
@@ -182,13 +186,26 @@ function diasHabilesHasta(hasta, cantidad) {
   return dias.reverse()
 }
 
+function diasHabilesDespuesDe(desde, hasta) {
+  const dias = []
+  const d = aDate(desde)
+  d.setDate(d.getDate() + 1)
+  while (isoFecha(d) <= hasta) {
+    const iso = isoFecha(d)
+    if (esHabil(iso)) dias.push(iso)
+    d.setDate(d.getDate() + 1)
+  }
+  return dias
+}
+
 const HORAS_BASE = { ARGBL: '08:3', ARGTR: '08:4', BLZCD: '08:5', ARGBND: '09:0' }
 
 function generar() {
   const lista = []
-  // Hasta el viernes 16/10: los PCF de jueves y viernes existen, pero
-  // sólo se ven cuando la hora simulada pasa su hora de recepción.
-  const dias = diasHabilesHasta(ULTIMO_DIA_MOCK, 25)
+  // El mes hasta el viernes 16/10 y, después, un PCF válido por día hábil
+  // hasta fin de año. Los de días futuros existen, pero sólo se ven cuando
+  // la hora simulada pasa su hora de recepción.
+  const dias = [...diasHabilesHasta(ULTIMO_DIA_MOCK, 25), ...diasHabilesDespuesDe(ULTIMO_DIA_MOCK, FIN_DATOS_MOCK)]
   Object.keys(BASE).forEach((etfId) => {
     dias.forEach((fecha, indice) => {
       const especiales = ESPECIALES[`${etfId}|${fecha}`]
