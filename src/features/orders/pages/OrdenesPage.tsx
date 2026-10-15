@@ -33,18 +33,17 @@
  */
 import { useState } from 'react'
 import { useNavigate, useSearchParams } from 'react-router'
-import { ButtonDropdown, Link, Table, Tabs, Tag } from '../../components/ui'
-import Icon from '../../components/Icon'
-import PageHeader from '../../components/PageHeader'
-import useCarga from '../../components/useCarga'
-import { useAuth } from '../../auth/AuthContext'
-import { etfApi } from '../../services/etfApi'
-import { useAhora } from '../../services/clock'
-import { REGLAS } from '../../config/businessRules'
-import { ESTADOS_ORDEN, TIPOS_ORDEN, tipoDesdeSlug } from '../../domain/statusCatalog'
-import { aDate, fmtFecha, fmtFechaCorta, fmtFechaHoraCorta, fmtHace, isoFecha } from '../../domain/format'
-import { ventanaDe } from '../../domain/orderRules'
-import { EstadoOrden, TipoBadge, requiereMiAccion, textoCash } from './ordenes.shared'
+import { ButtonDropdown, Link, Table, Tabs, Tag } from '../../../shared/ui'
+import Icon from '../../../shared/components/Icon'
+import PageHeader from '../../../shared/components/PageHeader'
+import { useAuth } from '../../auth/AuthProvider'
+import { useAhora } from '../../../core/clock'
+import { REGLAS } from '../../../domain/jornada/reglas'
+import { ESTADOS_ORDEN, TIPOS_ORDEN, tipoDesdeSlug } from '../../../domain/orders/estados'
+import { aDate, fmtFecha, fmtFechaCorta, fmtFechaHoraCorta, fmtHace, isoFecha } from '../../../shared/format/format'
+import { ventanaDe } from '../../../domain/jornada/ventana'
+import { EstadoOrden, TipoBadge, requiereMiAccion, textoCash } from '../components/ordenes.shared'
+import { useOrdenes } from '../hooks/useOrdenes'
 
 const ABIERTAS = ['DIFERIDA', 'REPROGRAMADA', 'PENDIENTE_FONDEO', 'VINCULANTE', 'PENDIENTE_ENTREGA', 'PENDIENTE_VERIFICACION', 'VERIFICADA', 'CANASTA_MATCHEADA', 'ETF_EMITIDO', 'LIQUIDADA']
 const aIso = (ddmmaaaa) => {
@@ -58,7 +57,7 @@ export default function OrdenesPage() {
   const [params, setParams] = useSearchParams()
   const ahora = useAhora(30000)
   const hoy = isoFecha(ahora)
-  const carga = useCarga(() => etfApi.getOrdenes({}), [rol], { vivo: true, cadaMs: 30000 })
+  const carga = useOrdenes()
   const conAp = can('ordenes.columnaAp')
 
   const tipo = params.get('tipo') ?? 'todas'
@@ -73,16 +72,16 @@ export default function OrdenesPage() {
   }))
   const pagina = Number(params.get('pagina') ?? 1)
 
-  const actualizarUrl = (cambios) => {
+  const actualizarUrl = (cambios: Record<string, unknown>) => {
     const p = new URLSearchParams(params)
     Object.entries(cambios).forEach(([k, v]) => {
       if (v === undefined || v === null || (Array.isArray(v) && !v.length) || (v === '' && k !== 'fecha')) p.delete(k)
-      else p.set(k, Array.isArray(v) ? v.join(',') : v)
+      else p.set(k, Array.isArray(v) ? v.join(',') : String(v))
     })
     setParams(p, { replace: true })
   }
 
-  const todas = carga.datos ?? []
+  const todas = carga.data ?? []
   const filas = todas.filter((o) => tipo === 'todas' || TIPOS_ORDEN[o.tipo].slug === tipo)
   const etfs = [...new Set(todas.map((o) => o.etfId))].sort()
   const aps = [...new Set(todas.map((o) => o.apNombre))].sort()
@@ -192,8 +191,8 @@ export default function OrdenesPage() {
         role="tabpanel"
         title={tipo === 'todas' ? 'Todas las órdenes' : `Órdenes de ${TIPOS_ORDEN[tipoDesdeSlug(tipo)].label.toLowerCase()}`}
         subtitle={fecha === hoy ? 'De hoy, más las de días anteriores que siguen abiertas (con su fecha de origen en T0).' : fecha ? `Del ${fmtFecha(fecha)}.` : 'Todas las fechas.'}
-        loading={carga.cargando ? 'skeleton' : false}
-        error={carga.error ? { title: 'No pudimos cargar las órdenes.', description: carga.error.message, onRetry: carga.recargar } : null}
+        loading={carga.isLoading ? 'skeleton' : false}
+        error={carga.error ? { title: 'No pudimos cargar las órdenes.', description: carga.error.message, onRetry: carga.refetch } : null}
         filters={[
           {
             id: 'fecha',

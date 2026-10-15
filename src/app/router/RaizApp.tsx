@@ -3,8 +3,8 @@
  * (navegación desde toasts y diálogos).
  */
 import { Outlet, ScrollRestoration } from 'react-router'
-import { AuthProvider } from '../auth/AuthContext'
-import { ToastProvider } from '../components/Toaster'
+import { AuthProvider } from '../../features/auth/AuthProvider'
+import { ToastProvider } from '../../shared/components/Toaster'
 
 export default function RaizApp() {
   return (

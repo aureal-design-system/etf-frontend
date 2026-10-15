@@ -11,10 +11,10 @@
  * TODO-BACKEND: la lista concreta de instrucciones de cada orden viene
  * del backend; acá se genera a partir de estas plantillas.
  */
-import { REGLAS } from '../config/businessRules'
-import { habilesEntre, siguienteHabil, sumarHabiles } from '../domain/calendario'
-import { enHora, fmtDiaCorto, fmtFecha, fmtFechaCorta, fmtHora, fmtMonto, fmtEntero, isoFecha, isoFechaHora } from '../domain/format'
-import { calcularT1, momentoVinculante, sentidoCash } from '../domain/orderRules'
+import { REGLAS } from '../../domain/jornada/reglas'
+import { habilesEntre, siguienteHabil, sumarHabiles } from '../../domain/jornada/calendario'
+import { enHora, fmtDiaCorto, fmtFecha, fmtFechaCorta, fmtHora, fmtMonto, fmtEntero, isoFecha, isoFechaHora } from '../../shared/format/format'
+import { calcularT1, momentoVinculante, sentidoCash } from '../../domain/orders/orderRules'
 
 export const ESCENARIOS = {
   CREACION: [
@@ -445,7 +445,7 @@ export function derivarOrden(orden, ctx) {
     historial.push({ estado: 'CAIDA', at: diferimiento.caidaAt, origen: 'Sistema', detalle: 'Superó el 5.º día hábil sin regularizar.' })
   }
 
-  const derivada = {
+  const derivada: any = {
     ...base,
     estado,
     escenario,

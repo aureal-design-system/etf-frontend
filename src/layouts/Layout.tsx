@@ -1,16 +1,15 @@
 /**
- * AppShell — el chrome invariante de todas las pantallas internas (doc 02 §5).
+ * Layout — el chrome invariante de todas las pantallas internas (doc 02 §5).
  *
  *   Header  → marca «ETF Mercado Primario» en texto · «Cambiar de rol»
  *             (ButtonDropdown, sólo multi-rol, S8) · hora simulada
  *             (CircularButton, sólo mock) · campana con no
  *             leídas (F09) · Profile Chip con el nombre y el ROL activo
  *             («Mariana Gómez · AP»); su menú suma la entidad, «Modo
- *             oscuro» y «Cerrar sesión».
+ *             oscuro» (`ThemeToggle`) y «Cerrar sesión».
  *             `showHelp={false}`: no hay centro de ayuda propio.
  *             `showAvatar={false}`: el usuario opera por una entidad.
- *   Sidebar → menú por rol (doc 01 §4); los ítems que el rol no tiene no
- *             se renderizan. Versión del package.json al pie.
+ *   SectionNav → el Sidebar del kit con el menú por rol (doc 01 §4).
  *   Sin Footer ni barra de jornada: pedido de diseño («sacá el footer de
  *   las pantallas y lo de abierta, miércoles, ventana abierta y hora
  *   simulada»). El estado de la ventana sigue en el subtítulo del Panel
@@ -27,37 +26,46 @@
  */
 import { useCallback, useEffect, useState } from 'react'
 import { Outlet, useLocation, useNavigate } from 'react-router'
-import { Alert, ButtonDropdown, Header, Modal, Sidebar } from '../components/ui'
-import Icon from '../components/Icon'
-import ConfirmDialog from '../components/ConfirmDialog'
-import useCarga from '../components/useCarga'
-import { useToast } from '../components/Toaster'
-import { useAuth } from '../auth/AuthContext'
-import { MENU, seccionDeRuta } from '../config/navigation'
-import { env } from '../config/env'
-import { ROLES } from '../domain/statusCatalog'
-import { etfApi } from '../services/etfApi'
-import ClockControl from './ClockControl'
-import NotificacionesPopover from './NotificacionesPopover'
+import { env } from '../core/env'
+import { ROLES, type Rol } from '../domain/access/roles'
+import { useAuth } from '../features/auth/AuthProvider'
+import NotificacionesPopover from '../features/notificaciones/components/NotificacionesPopover'
+import { useMarcarLeida, useNotificaciones } from '../features/notificaciones/hooks/useNotificaciones'
+import ClockControl from '../features/simulacion/ClockControl'
+import ConfirmDialog from '../shared/components/ConfirmDialog'
+import Icon from '../shared/components/Icon'
+import { useToast } from '../shared/components/Toaster'
+import { Alert, ButtonDropdown, Header, Modal } from '../shared/ui'
+import SectionNav from './SectionNav'
+import { useThemeToggle } from './ThemeToggle'
 
 const MARCA = 'ETF Mercado Primario'
 
-export default function AppShell() {
-  const { sesion, rol, roles, can, vencida, logout, cambiarRol, cambiosSinGuardar, marcarCambiosSinGuardar } = useAuth()
+interface Confirmacion {
+  titulo: string
+  texto: string
+  etiqueta: string
+  accion: () => void
+}
+
+export default function Layout() {
+  const { sesion, rol, roles, vencida, logout, cambiarRol, cambiosSinGuardar, marcarCambiosSinGuardar } = useAuth()
   const navigate = useNavigate()
   const ubicacion = useLocation()
   const toast = useToast()
+  const tema = useThemeToggle()
   const [popover, setPopover] = useState(false)
-  const [confirmar, setConfirmar] = useState(null) // { titulo, texto, accion, etiqueta }
+  const [confirmar, setConfirmar] = useState<Confirmacion | null>(null)
   const [offline, setOffline] = useState(typeof navigator !== 'undefined' && !navigator.onLine)
 
-  const notificaciones = useCarga(() => etfApi.getNotificaciones(), [rol], { vivo: true, cadaMs: 60000 })
-  const lista = notificaciones.datos ?? []
+  const notificaciones = useNotificaciones()
+  const marcarLeida = useMarcarLeida()
+  const lista = notificaciones.data ?? []
   const noLeidas = lista.filter((n) => !n.leida).length
 
   // Foco al título al cambiar de pantalla (lector de pantalla y teclado).
   useEffect(() => {
-    const h1 = document.querySelector('main h1')
+    const h1 = document.querySelector<HTMLElement>('main h1')
     if (h1 && document.activeElement === document.body) h1.focus({ preventScroll: true })
   }, [ubicacion.pathname])
 
@@ -65,7 +73,7 @@ export default function AppShell() {
   useEffect(() => {
     const on = () => {
       setOffline(false)
-      notificaciones.recargar()
+      notificaciones.refetch()
     }
     const off = () => setOffline(true)
     window.addEventListener('online', on)
@@ -79,7 +87,7 @@ export default function AppShell() {
 
   /** Si hay un formulario con cambios, pide confirmación antes de seguir (F00). */
   const conConfirmacion = useCallback(
-    (accion, { titulo, etiqueta }) => {
+    (accion: () => void, { titulo, etiqueta }: { titulo: string; etiqueta: string }) => {
       const aviso = cambiosSinGuardar()
       if (!aviso) return accion()
       setConfirmar({ titulo, texto: aviso, etiqueta, accion })
@@ -97,7 +105,7 @@ export default function AppShell() {
       { titulo: 'Tenés cambios sin guardar', etiqueta: 'Cerrar sesión' },
     )
 
-  const pasarARol = (nuevo) =>
+  const pasarARol = (nuevo: Rol) =>
     conConfirmacion(
       () => {
         marcarCambiosSinGuardar(null)
@@ -107,15 +115,6 @@ export default function AppShell() {
       },
       { titulo: 'Tenés cambios sin guardar', etiqueta: 'Cambiar de rol' },
     )
-
-  const pendientesCaja = rol === 'CAJA' ? etfApi.contarPendientesCaja() : 0
-  const items = MENU.filter((m) => can(m.accion)).map((m) => ({
-    ...m,
-    label: m.id === 'autorizaciones' && pendientesCaja ? `${m.label} (${pendientesCaja})` : m.label,
-    icon: <Icon name={m.icono} />,
-  }))
-  const seccion = seccionDeRuta(ubicacion.pathname)
-  const activo = items.find((i) => i.id === seccion)?.label
 
   const otrosRoles = roles.filter((r) => r !== rol)
   // El Profile Chip muestra quién es y con qué rol opera (pedido de diseño).
@@ -136,32 +135,21 @@ export default function AppShell() {
                 label="Cambiar de rol"
                 size="small"
                 options={otrosRoles.map((r) => `Operar como ${ROLES[r].label}`)}
-                onSelect={(o) => pasarARol(otrosRoles.find((r) => o === `Operar como ${ROLES[r].label}`))}
+                onSelect={(o: string) => pasarARol(otrosRoles.find((r) => o === `Operar como ${ROLES[r].label}`))}
               />
             )}
             {env.USE_MOCKS && <ClockControl />}
           </>
         }
-        user={{ name: perfil, email: `${sesion.user.entityName} · ${sesion.user.email}`, onLogout: salir }}
+        user={{ name: perfil, email: `${sesion.user.entityName} · ${sesion.user.email}`, onLogout: salir, ...tema }}
       />
 
       {popover && (
-        <NotificacionesPopover
-          notificaciones={lista}
-          onCerrar={() => setPopover(false)}
-          onLeer={(id) => etfApi.marcarLeida(id).then(() => notificaciones.recargar())}
-        />
+        <NotificacionesPopover notificaciones={lista} onCerrar={() => setPopover(false)} onLeer={(id: string) => marcarLeida.mutateAsync(id)} />
       )}
 
       <div className="screen-shell__content etf__body">
-        <div className="etf__rail">
-          <Sidebar
-            items={items}
-            active={activo}
-            version={`Versión ${env.VERSION}`}
-            onSelect={(item) => navigate(item.ruta)}
-          />
-        </div>
+        <SectionNav />
 
         <main className="etf__main" id="contenido">
           <div className="layout-content">

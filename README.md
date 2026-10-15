@@ -2,7 +2,7 @@
 
 Plataforma de creación y destrucción de unidades de ETF (BYMA). SPA con las pantallas de los flujos **F00 a F09** de la documentación funcional ([`docs/`](./docs/README.md)), construida con los componentes del design system **AUREAL** e íconos **Material Symbols**.
 
-Es una app **autocontenida**: trae el kit AUREAL adentro (`src/components/ui`, `src/styles`, `src/assets`), igual que `projects/pool-liquidez`.
+Es una app **autocontenida**: trae el kit AUREAL adentro (`src/shared/ui`, `src/index.css`, `src/assets`), igual que `projects/pool-liquidez`. TypeScript, datos con **TanStack Query** y una **API mock con MSW**: las pantallas piden a `/api` como en producción.
 
 | Pieza | Versión |
 |---|---|
@@ -11,7 +11,10 @@ Es una app **autocontenida**: trae el kit AUREAL adentro (`src/components/ui`, `
 | React Router | **7.9.3** (paquete `react-router`) — `createBrowserRouter`, rutas anidadas, guards, `useBlocker`, `ScrollRestoration` |
 | pnpm | **9.15.0** (`packageManager` en `package.json`, lockfile `pnpm-lock.yaml`) |
 | Node.js | 20.19+ o 22.12+ — lo pide Vite 7 (`engines`, `.nvmrc`) |
-| `@okta/okta-auth-js` | 7 — instalado, **no integrado** (esqueleto en `src/auth/oktaAuthProvider.js`) |
+| TypeScript | 5.9 — `pnpm typecheck` (el build lo corre antes de compilar) |
+| TanStack Query | 5 — caché de datos del servidor (`core/query`) |
+| MSW | 2 — la API mock en el navegador (`src/mocks`, worker en `public/mockServiceWorker.js`) |
+| `@okta/okta-auth-js` | 7 — instalado, **no integrado** (esqueleto en `src/features/auth/okta/oktaClient.ts`) |
 
 Las versiones de React, Vite y React Router están fijadas exactas (sin `^`) para que todos instalen lo mismo.
 
@@ -19,7 +22,8 @@ Las versiones de React, Vite y React Router están fijadas exactas (sin `^`) par
 corepack enable   # una vez: toma la versión de pnpm de `packageManager`
 pnpm install
 pnpm dev          # http://localhost:5173
-pnpm build        # → dist/
+pnpm typecheck    # tsc --noEmit
+pnpm build        # typecheck + dist/
 pnpm preview
 ```
 
@@ -31,7 +35,7 @@ Variables en `.env` (ver `.env.example` y [doc 02 §10](./docs/02-arquitectura-f
 
 ## Probarlo
 
-**Usuarios de prueba** (contraseña de todos: `etf2026`; en el login, tocar una tarjeta completa los campos):
+**Usuarios de prueba** (contraseña de todos: `etf2026`; en el login, «Usuarios de prueba» abre un panel y tocar una tarjeta completa los campos):
 
 | Usuario | Qué permite probar |
 |---|---|
@@ -48,7 +52,7 @@ En el detalle de cada orden, el selector **Escenario** (rotulado «Simulación»
 
 **Entrada directa (mock).** `?usuario=emisor.galicia` entra con ese usuario de prueba sin pasar por el login (`?usuario=ninguno` abre sin sesión; `&rol=AP` elige el rol del multi-rol) y `?tema=dark|light` fija el tema. Los usa la documentación del design system, que embebe esta app en «Pantallas › ETF Mercado Primario» (la levanta sola en el puerto 5175 con su `npm run dev`). Se quitan de la URL al entrar.
 
-Los datos de la demo (órdenes, autorizaciones, PCF cargados, notificaciones leídas) viven en `sessionStorage`: sobreviven al recargo y se reinician con «Reiniciar simulación» o en una pestaña nueva.
+Los datos de la API mock (órdenes, autorizaciones, PCF cargados, notificaciones leídas) viven en `sessionStorage`: sobreviven al recargo y se reinician con «Reiniciar simulación» o en una pestaña nueva.
 
 ---
 
@@ -82,39 +86,65 @@ Cada pantalla trae en su cabecera la ficha de la skill `aureal-front-generate`: 
 
 ## Arquitectura
 
-La de [doc 02](./docs/02-arquitectura-frontend.md), con estas precisiones:
+La de [doc 02](./docs/02-arquitectura-frontend.md), organizada así:
 
 ```
 src/
-├── main.jsx · App.jsx · router.jsx      arranque, rutas y guards (errorElement dentro del shell)
-├── config/      env · businessRules (S1–S9) · navigation (menú por rol)
-├── auth/        AuthContext · authService · mock/okta providers · permissions (can / scopeEtfs) · guards
-├── services/    etfApi (ÚNICA puerta de datos) · apiClient · clock (hora operativa) · errors (EtfError)
-├── mocks/       users · entities · etfs · pcf · orders · authorizations · schedule
-│                simulation (estado e instrucciones derivados de la hora y el escenario)
-│                notifications (derivadas de los eventos) · store (estado mutable de la demo) · index (el «backend»)
-├── domain/      orderRules · pcfRules · calendario · format (es-AR) · statusCatalog (doc 03)
-├── components/  piezas de la app sobre el kit: Icon (Material Symbols), StatusBadge, PageHeader,
-│                KeyValue, ConfirmDialog, DisabledReason, Stepper, NumberStepper, Toaster, useCarga
-│   └── ui/      el design system AUREAL (copia del kit)
-├── layouts/     AppShell · AuthLayout · Jornada · ClockControl · NotificacionesPopover · ErrorRuta
-├── pages/       una carpeta por flujo (auth, panel, pcf, aps, ordenes, liquidacion, cronograma, notificaciones)
-└── styles/      el kit (tokens, typography, style, components) + screens.css (sólo esta app)
+  main.tsx                 entry: arranca MSW (sólo con mocks), lee ?usuario/?tema, sincroniza la hora y monta React
+  index.css                tokens Aureal + tema BYMA (claro/oscuro): el style.css del kit
+  app/                     shell: App, router, providers
+    providers/             Theme, Query, Dependencies (+ dependencies.ts: un repositorio por feature)
+    router/                rutas de las pantallas, guards (RequireAuth, RequirePermission), raíz, error y 404
+  core/                    infra transversal: env, HTTP (apiClient + EtfError), QueryClient, clock (hora del servidor)
+  domain/                  modelos y reglas puras (sin UI ni I/O)
+    etf/                   instrumento y especies
+    pcf/                   canasta, cash in lieu, márgenes y NAV (valuación, estado del día, validación)
+    orders/                orden y estado funcional (reglas de alta / edición, catálogo de estados)
+    jornada/               ventana de carga, ciclo T1, calendario hábil, reglas S1–S10
+    access/                roles y permisos (can / scopeEtfs): el rol es de la relación usuario + ETF
+    aps/                   estados de una autorización de AP
+  features/                casos de uso, cada uno con repositories/ (interfaz + Http*Repository), hooks/ y pages/
+    auth/                  usuario autenticado (/auth/me), sesión, login, selección de rol, acceso denegado
+    etf/                   ETFs del alcance (/instruments) y ETF activo
+    panel/                 Inicio (/dashboard/tareas · pcf · contadores)
+    orders/                listado, filtros, detalle y alta / modificación / cancelación (/orders)
+    pcf/                   PCF del día, historial, versiones, carga y CSV (/pcf/{ticker})
+    aps/                   gestión de APs del Emisor y autorizaciones de Caja (/instruments/{ticker}/aps, /authorizations)
+    liquidacion/           monitor del ciclo T1 (/settlement)
+    cronograma/            cronograma T0 → T1 (/schedule)
+    notificaciones/        notificaciones (/notifications) y su popover
+    simulacion/            MOCK: hora simulada, escenarios, usuarios de prueba (/__sim/*)
+  layouts/                 Layout (Header + SectionNav), SectionNav, ThemeToggle, AuthLayout, navigation (menú por rol)
+  shared/                  UI, formateadores y queryKeys genéricos
+    ui/                    el design system AUREAL (copia del kit, JS; tipos en index.d.ts)
+    components/            piezas de la app sobre el kit: Icon, StatusBadge, PageHeader, KeyValue, ConfirmDialog…
+    format/ · hooks/ · styles/screens.css · queryKeys.ts
+  mocks/                   API mock (MSW)
+    browser.ts             setupWorker; lo importa sólo main.tsx
+    handlers/              handlers HTTP por recurso
+    db.ts                  estado mutable, acceso (alcance usuario–ETF–rol) y alta
+    http/                  contrato de error, sesión del pedido, hora simulada y controles de simulación
+    data/                  fixtures: usuarios, entidades, instrumentos, PCF, órdenes, autorizaciones, cronograma
+    engine/                lo que el backend deriva: ciclo de liquidación y notificaciones
 ```
 
-- **Las páginas sólo hablan con `etfApi`.** El filtro por alcance (usuario–ETF–rol) se aplica dentro del mock, como lo hará el backend.
-- **Ningún endpoint está inventado:** cada método de `etfApi` dice qué necesita la pantalla y lleva su `TODO-BACKEND`. Para ver todo lo que hay que reemplazar al integrar:
+- **Una sola dirección de dependencias:** `pages → hooks → repositorios → apiClient`. Las pantallas no llaman a `fetch` ni crean repositorios: los piden con `useDependencies()`. Para integrar, el backend real tiene que cumplir los contratos de `features/*/repositories/*Repository.ts`.
+- **Nada importa `src/mocks/`** salvo `main.tsx`, con un import dinámico y sólo con `VITE_USE_MOCKS=true`: con la API real, el mock no entra al bundle. El filtro por alcance se aplica en el mock (`db.ts`), como lo hará el backend.
+- **TanStack Query:** sin reintentos automáticos (el error se ve con su «Reintentar»); toda mutación exitosa invalida la caché; los datos en vivo se refrescan con `refetchInterval` (órdenes 30 s, monitor 15 s, notificaciones 60 s). Cambiar de rol o de usuario vacía la caché.
+- **La hora operativa es la del servidor** (`GET /time`): `clock.now()` es la única fuente de hora para reglas de negocio. Con mocks, MSW responde la hora simulada.
+- **Sesión:** el token y el rol activo viajan en cada pedido (`Authorization`, `X-Etf-Rol`). Los pares ETF–rol salen de `/auth/me` y se re-leen solos (si Caja aprueba una autorización, el AP la ve sin volver a entrar).
+- Para ver todo lo que hay que reemplazar al integrar:
   ```bash
   grep -rn "MOCK:\|TODO-BACKEND:\|TODO-NEGOCIO\|TODO-OKTA" src/ --exclude-dir=ui
   ```
-- **`clock.now()` es la única fuente de hora** para reglas de negocio.
-- **Okta:** con `VITE_AUTH_MODE=mock`, la librería ni entra en el bundle (import dinámico). La sesión que produce el proveedor mock (`construirSesion`) es la forma que tiene que producir Okta.
+- **Okta:** con `VITE_AUTH_MODE=mock`, la librería ni entra en el bundle (import dinámico).
+- **Sincronizar el kit:** `src/components/ui` del repo → `src/shared/ui` (y regenerar `index.d.ts` si hay exports nuevos); `src/styles/style.css` → `src/index.css` (corrigiendo las rutas de los `@import`); el resto de `src/styles` → `src/shared/ui/styles`.
 
 ---
 
 ## Agregados al kit AUREAL
 
-Hechos en el design system (`src/components/ui` del repo) y copiados acá. Opcionales y retrocompatibles, documentados en `docs/Input.md`, `docs/Modal.md` y `docs/Notifications.md` del kit:
+Hechos en el design system (`src/components/ui` del repo) y copiados acá (`src/shared/ui`). Opcionales y retrocompatibles, documentados en `docs/Input.md`, `docs/Modal.md` y `docs/Notifications.md` del kit:
 
 | Componente | Agregado | Por qué |
 |---|---|---|
@@ -122,6 +152,7 @@ Hechos en el design system (`src/components/ui` del repo) y copiados acá. Opcio
 | `Modal` | `primaryLoading`, `primaryType` | «Registrar orden» con carga sin cerrar el diálogo; confirmaciones destructivas |
 | `NotificationModal` | `onSelect(item)` | Tocar una notificación la marca leída y navega (F09) |
 | `useOverlayEffects` | Pila de overlays | Con un Modal sobre un Drawer, Escape cerraba los dos |
+| `Drawer` | El contenido scrollea dentro del Drawer | En el Drawer fijo, lo que pasaba del alto del viewport quedaba inalcanzable |
 | `Accordion` | `inert` por la propiedad del DOM | Con React 19 la cadena vacía (el truco de React 18) dejaba de aplicarse; ahora anda igual en las dos versiones |
 
 ---
@@ -131,13 +162,13 @@ Hechos en el design system (`src/components/ui` del repo) y copiados acá. Opcio
 | Doc | Decisión | Motivo |
 |---|---|---|
 | F03 «Combobox con opciones deshabilitadas y motivo» | Searchbar + Radiobutton por candidato, con el motivo debajo | El ComboBox del kit es multiselección con checkbox y no deshabilita opciones con motivo. **Pedido al kit.** |
-| F00 «mostrar contraseña con `aria-pressed`» | Checkbox «Mostrar contraseña» | El Input del kit no tiene esa acción. **Pedido al kit.** |
+| F00 «mostrar contraseña con `aria-pressed`» | No está | No está en el diseño del login (Figma 2050:6149) y el Input del kit no tiene esa acción. **Pedido al kit.** |
 | F00 «tarjetas seleccionables» (rol) | Radiobutton | El kit no tiene Card con selección de radio. |
 | doc 02 §5 Mobile (< 768) | No implementado | Debajo de 1280 px no es alcance del kit (Quick Start §11.10). Las tablas usan la forma compacta propia de la Table del kit. ⚠️ Pendiente con diseño. |
 | doc 02 §8 tooltip de glosario la primera vez | No implementado | ⚠️ Pendiente: definir con negocio el glosario (PCF, UMC, NAV, DVP…). |
 | doc 02 «carpetas `base.css`, `utilities.css`» | `style.css` del kit + `screens.css` | Los tokens y la base son los del kit AUREAL. |
 
-Los supuestos S1–S10 están centralizados en `src/config/businessRules.js` y los puntos abiertos, en [`docs/README.md`](./docs/README.md).
+Los supuestos S1–S10 están centralizados en `src/domain/jornada/reglas.ts` y los puntos abiertos, en [`docs/README.md`](./docs/README.md).
 
 ---
 

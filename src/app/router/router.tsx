@@ -6,27 +6,27 @@
  *   Ruta inexistente → 404 con «Ir al panel»
  */
 import { Navigate, createBrowserRouter } from 'react-router'
-import RequireAuth from './auth/RequireAuth'
-import RequirePermission from './auth/RequirePermission'
-import AppShell from './layouts/AppShell'
-import RaizApp from './layouts/RaizApp'
-import ErrorRuta from './layouts/ErrorRuta'
-import LoginPage from './pages/auth/LoginPage'
-import SeleccionarRolPage from './pages/auth/SeleccionarRolPage'
-import AccesoDenegadoPage from './pages/auth/AccesoDenegadoPage'
-import NotFoundPage from './pages/auth/NotFoundPage'
-import PanelPage from './pages/panel/PanelPage'
-import PcfPage from './pages/pcf/PcfPage'
-import PcfHistorialPage from './pages/pcf/PcfHistorialPage'
-import PcfCargarPage from './pages/pcf/PcfCargarPage'
-import GestionApsPage from './pages/aps/GestionApsPage'
-import AutorizacionesPage from './pages/aps/AutorizacionesPage'
-import OrdenesPage from './pages/ordenes/OrdenesPage'
-import OrdenDetallePage from './pages/ordenes/OrdenDetallePage'
-import OrdenFormPage from './pages/ordenes/OrdenFormPage'
-import LiquidacionPage from './pages/liquidacion/LiquidacionPage'
-import CronogramaPage from './pages/cronograma/CronogramaPage'
-import NotificacionesPage from './pages/notificaciones/NotificacionesPage'
+import RequireAuth from './RequireAuth'
+import RequirePermission from './RequirePermission'
+import Layout from '../../layouts/Layout'
+import RaizApp from './RaizApp'
+import ErrorRuta from './ErrorRuta'
+import LoginPage from '../../features/auth/pages/LoginPage'
+import SeleccionarRolPage from '../../features/auth/pages/SeleccionarRolPage'
+import AccesoDenegadoPage from '../../features/auth/pages/AccesoDenegadoPage'
+import NotFoundPage from './NotFoundPage'
+import PanelPage from '../../features/panel/pages/PanelPage'
+import PcfPage from '../../features/pcf/pages/PcfPage'
+import PcfHistorialPage from '../../features/pcf/pages/PcfHistorialPage'
+import PcfCargarPage from '../../features/pcf/pages/PcfCargarPage'
+import GestionApsPage from '../../features/aps/pages/GestionApsPage'
+import AutorizacionesPage from '../../features/aps/pages/AutorizacionesPage'
+import OrdenesPage from '../../features/orders/pages/OrdenesPage'
+import OrdenDetallePage from '../../features/orders/pages/OrdenDetallePage'
+import OrdenFormPage from '../../features/orders/pages/OrdenFormPage'
+import LiquidacionPage from '../../features/liquidacion/pages/LiquidacionPage'
+import CronogramaPage from '../../features/cronograma/pages/CronogramaPage'
+import NotificacionesPage from '../../features/notificaciones/pages/NotificacionesPage'
 
 export const router = createBrowserRouter([
   {
@@ -39,7 +39,7 @@ export const router = createBrowserRouter([
         element: <RequireAuth />,
         children: [
           {
-            element: <AppShell />,
+            element: <Layout />,
             children: [
               {
                 // Un error de una pantalla se muestra dentro del shell: el

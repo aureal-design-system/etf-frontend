@@ -31,7 +31,7 @@
  *   - El logo de ETF tampoco existe: va «ETF» en texto.
  */
 import logoByma from '../assets/logos/logo-byma-full.svg'
-import Icon from '../components/Icon'
+import Icon from '../shared/components/Icon'
 
 export default function AuthLayout({ children }) {
   return (

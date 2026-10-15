@@ -49,42 +49,42 @@
  */
 import { useEffect, useState } from 'react'
 import { Navigate, useNavigate, useParams } from 'react-router'
-import { Alert, Button, ButtonDropdown, Panel, Table } from '../../components/ui'
-import Icon from '../../components/Icon'
-import PageHeader from '../../components/PageHeader'
-import StatusBadge from '../../components/StatusBadge'
-import KeyValue from '../../components/KeyValue'
-import DisabledReason from '../../components/DisabledReason'
-import useCarga from '../../components/useCarga'
-import { Cargando, ErrorSeccion, Vacio } from '../../components/EstadoSeccion'
-import { useToast } from '../../components/Toaster'
-import { useAuth } from '../../auth/AuthContext'
-import { etfApi } from '../../services/etfApi'
-import { useAhora } from '../../services/clock'
-import { REGLAS } from '../../config/businessRules'
-import { ESTADOS_DISTRIBUCION, ESTADOS_PCF } from '../../domain/statusCatalog'
-import { fmtEntero, fmtFecha, fmtFechaCorta, fmtHora, fmtMonto, fmtNumero, fmtPct } from '../../domain/format'
-import { ventanaDe } from '../../domain/orderRules'
+import { Alert, Button, ButtonDropdown, Panel, Table } from '../../../shared/ui'
+import { useInstrumentos } from '../../etf/hooks/useInstrumentos'
+import { useDescargarPcf, usePcfDelDia, usePcfVersion } from '../hooks/usePcf'
+import Icon from '../../../shared/components/Icon'
+import PageHeader from '../../../shared/components/PageHeader'
+import StatusBadge from '../../../shared/components/StatusBadge'
+import KeyValue from '../../../shared/components/KeyValue'
+import DisabledReason from '../../../shared/components/DisabledReason'
+import { Cargando, ErrorSeccion, Vacio } from '../../../shared/components/EstadoSeccion'
+import { useToast } from '../../../shared/components/Toaster'
+import { useAuth } from '../../auth/AuthProvider'
+import { useAhora } from '../../../core/clock'
+import { REGLAS } from '../../../domain/jornada/reglas'
+import { ESTADOS_DISTRIBUCION, ESTADOS_PCF } from '../../../domain/pcf/estados'
+import { fmtEntero, fmtFecha, fmtFechaCorta, fmtHora, fmtMonto, fmtNumero, fmtPct } from '../../../shared/format/format'
+import { ventanaDe } from '../../../domain/jornada/ventana'
 
 export default function PcfPage() {
   const { etfId, pcfId } = useParams()
   const { rol } = useAuth()
-  const etfs = useCarga(() => etfApi.getEtfsEnAlcance('pcf.ver'), [rol], { vivo: true })
+  const etfs = useInstrumentos('pcf.ver')
 
   // /pcf sin ETF: con uno solo, va directo; con varios, abre el primero con PCF válido.
   if (!etfId) {
-    if (etfs.cargando) return <PcfEsqueleto />
+    if (etfs.isLoading) return <PcfEsqueleto />
     if (etfs.error) {
       return (
         <>
           <PageHeader migas={[{ label: 'Panel', ruta: '/panel' }, { label: 'PCF del día' }]} titulo="PCF del día" />
           <Panel size="L" showHeader={false}>
-            <ErrorSeccion error={etfs.error} titulo="No pudimos cargar tus ETFs." onReintentar={etfs.recargar} />
+            <ErrorSeccion error={etfs.error} titulo="No pudimos cargar tus ETFs." onReintentar={etfs.refetch} />
           </Panel>
         </>
       )
     }
-    if (!etfs.datos.length) {
+    if (!etfs.data.length) {
       return (
         <>
           <PageHeader migas={[{ label: 'Panel', ruta: '/panel' }, { label: 'PCF del día' }]} titulo="PCF del día" />
@@ -96,11 +96,11 @@ export default function PcfPage() {
         </>
       )
     }
-    const primero = etfs.datos.find((e) => e.pcfHoy.estado === 'VALIDO') ?? etfs.datos[0]
+    const primero = etfs.data.find((e) => e.pcfHoy.estado === 'VALIDO') ?? etfs.data[0]
     return <Navigate to={`/pcf/${primero.id}`} replace />
   }
 
-  return <PcfDetalle key={`${etfId}-${pcfId ?? 'hoy'}`} etfId={etfId} pcfId={pcfId} etfs={etfs.datos ?? []} />
+  return <PcfDetalle key={`${etfId}-${pcfId ?? 'hoy'}`} etfId={etfId} pcfId={pcfId} etfs={etfs.data ?? []} />
 }
 
 function PcfEsqueleto() {
@@ -120,17 +120,20 @@ function PcfDetalle({ etfId, pcfId, etfs }) {
   const toast = useToast()
   const ahora = useAhora(30000)
   const historico = Boolean(pcfId)
-  const carga = useCarga(() => (historico ? etfApi.getPcfVersion(pcfId) : etfApi.getPcfDelDia(etfId)), [etfId, pcfId, rol], { vivo: !historico, cadaMs: historico ? 0 : 30000 })
+  const version = usePcfVersion(pcfId, { enabled: historico })
+  const delDia = usePcfDelDia(etfId, { enabled: !historico })
+  const carga: { data?: any; isLoading: boolean; error: any; refetch: () => unknown } = historico ? version : delDia
+  const descargarPcf = useDescargarPcf()
   const [mostrado, setMostrado] = useState(null)
 
   // F02: el PCF que cambia mientras se mira NUNCA se reemplaza sin avisar.
   useEffect(() => {
-    if (carga.datos && (!mostrado || historico)) setMostrado(carga.datos)
+    if (carga.data && (!mostrado || historico)) setMostrado(carga.data)
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [carga.datos])
+  }, [carga.data])
 
-  const d = mostrado ?? carga.datos
-  const hayNuevaVersion = !historico && d && carga.datos && carga.datos.pcf?.id !== d.pcf?.id
+  const d = mostrado ?? carga.data
+  const hayNuevaVersion = !historico && d && carga.data && carga.data.pcf?.id !== d.pcf?.id
 
   const migas = [
     { label: 'Panel', ruta: '/panel' },
@@ -147,7 +150,7 @@ function PcfDetalle({ etfId, pcfId, etfs }) {
     />
   )
 
-  if (carga.cargando && !d) {
+  if (carga.isLoading && !d) {
     return (
       <>
         <PageHeader migas={migas} titulo={`PCF del día — ${etfId}`} acciones={selector} />
@@ -163,7 +166,7 @@ function PcfDetalle({ etfId, pcfId, etfs }) {
           <ErrorSeccion
             error={carga.error}
             titulo={carga.error.code === 'ETF_NOT_FOUND' ? 'No encontramos esa versión del PCF.' : `No pudimos cargar el PCF de ${etfId}.`}
-            onReintentar={carga.recargar}
+            onReintentar={carga.refetch}
             secundaria="Ir al panel"
             onSecundaria={() => navigate('/panel')}
           />
@@ -182,7 +185,7 @@ function PcfDetalle({ etfId, pcfId, etfs }) {
   const descargar = async (formato) => {
     if (formato !== 'CSV') return
     try {
-      await etfApi.descargarPcf(etfId, pcf, d.valuacion)
+      await descargarPcf(pcf)
       toast.mostrar({ estado: 'positive', titulo: `Descargando PCF de ${etfId} del ${fmtFecha(pcf.fecha)}.` })
     } catch {
       toast.mostrar({ estado: 'negative', titulo: 'No pudimos descargar el PCF.', texto: 'Probá de nuevo en unos segundos.' })
@@ -256,10 +259,10 @@ function PcfDetalle({ etfId, pcfId, etfs }) {
             feedback="informative"
             size="large"
             title="Hay una nueva versión del PCF."
-            description={`Recibimos la versión ${carga.datos.pcf?.version ?? ''} de ${etfId}. Actualizá para ver la composición vigente.`}
+            description={`Recibimos la versión ${carga.data.pcf?.version ?? ''} de ${etfId}. Actualizá para ver la composición vigente.`}
             closeIcon={false}
             actionLabel="Actualizar"
-            onAction={() => setMostrado(carga.datos)}
+            onAction={() => setMostrado(carga.data)}
           />
         </div>
       )}

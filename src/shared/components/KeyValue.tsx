@@ -9,10 +9,19 @@
  * semántica de lista de definiciones. Superficie: la del contenedor.
  * Sólo tokens. Cifras tabulares (doc 02 §6, MoneyText).
  */
-export default function KeyValue({ items, columnas = 1, className = '' }) {
+import type { ReactNode } from 'react'
+
+export interface ItemKeyValue {
+  label: string
+  valor: ReactNode
+  nota?: ReactNode
+  numerico?: boolean
+}
+
+export default function KeyValue({ items, columnas = 1, className = '' }: { items: (ItemKeyValue | false | null | undefined)[]; columnas?: number; className?: string }) {
   return (
     <dl className={['etf-kv', columnas > 1 && `etf-kv--${columnas}`, className].filter(Boolean).join(' ')}>
-      {items.filter(Boolean).map((it) => (
+      {items.filter((it): it is ItemKeyValue => Boolean(it)).map((it) => (
         <div className="etf-kv__fila" key={it.label}>
           <dt className="etf-kv__clave">{it.label}</dt>
           <dd className={['etf-kv__valor', it.numerico && 'etf-kv__valor--numerico'].filter(Boolean).join(' ')}>

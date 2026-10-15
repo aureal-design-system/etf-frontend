@@ -5,9 +5,18 @@
  * texto no revela si el recurso existe.
  */
 import { Navigate, Outlet, useLocation, useParams } from 'react-router'
-import { useAuth } from './AuthContext'
+import type { ReactNode } from 'react'
+import type { Accion } from '../../domain/access/permissions'
+import { useAuth } from '../../features/auth/AuthProvider'
 
-export default function RequirePermission({ accion, conEtf = false, children }) {
+interface Props {
+  accion: Accion
+  /** Evalúa el permiso sobre el ETF de la URL (`:etfId`). */
+  conEtf?: boolean
+  children?: ReactNode
+}
+
+export default function RequirePermission({ accion, conEtf = false, children }: Props) {
   const { can } = useAuth()
   const { etfId } = useParams()
   const ubicacion = useLocation()

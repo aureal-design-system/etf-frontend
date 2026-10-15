@@ -26,16 +26,15 @@
  */
 import { useState } from 'react'
 import { useNavigate } from 'react-router'
-import { Table, Tabs, Tag } from '../../components/ui'
-import Icon from '../../components/Icon'
-import PageHeader from '../../components/PageHeader'
-import useCarga from '../../components/useCarga'
-import { useToast } from '../../components/Toaster'
-import { useAuth } from '../../auth/AuthContext'
-import { etfApi } from '../../services/etfApi'
-import { clock } from '../../services/clock'
-import { SEVERIDADES, TONOS } from '../../domain/statusCatalog'
-import { aDate, fmtHace } from '../../domain/format'
+import { Table, Tabs, Tag } from '../../../shared/ui'
+import Icon from '../../../shared/components/Icon'
+import PageHeader from '../../../shared/components/PageHeader'
+import { useToast } from '../../../shared/components/Toaster'
+import { useAuth } from '../../auth/AuthProvider'
+import { useMarcarLeida, useMarcarTodasLeidas, useNotificaciones } from '../hooks/useNotificaciones'
+import { clock } from '../../../core/clock'
+import { SEVERIDADES, TONOS } from '../../../shared/components/tonos'
+import { aDate, fmtHace } from '../../../shared/format/format'
 
 const TIPOS = { PCF: 'PCF', ORDEN: 'Orden', AUTORIZACION: 'Autorización' }
 
@@ -44,15 +43,17 @@ export default function NotificacionesPage() {
   const navigate = useNavigate()
   const toast = useToast()
   const [grupo, setGrupo] = useState('accion')
-  const carga = useCarga(() => etfApi.getNotificaciones(), [rol], { vivo: true, cadaMs: 60000 })
-  const todas = carga.datos ?? []
+  const carga = useNotificaciones()
+  const marcarLeida = useMarcarLeida()
+  const marcarTodasLeidas = useMarcarTodasLeidas()
+  const todas = carga.data ?? []
   const accion = todas.filter((n) => n.requiereAccion)
   const filas = grupo === 'accion' ? accion : grupo === 'info' ? todas.filter((n) => !n.requiereAccion) : todas
   const noLeidas = todas.filter((n) => !n.leida)
   const ahora = clock.now()
 
   const abrir = async (n) => {
-    await etfApi.marcarLeida(n.id)
+    await marcarLeida.mutateAsync(n.id)
     navigate(n.destino)
   }
 
@@ -89,13 +90,13 @@ export default function NotificacionesPage() {
             icon: <Icon name="done_all" />,
             disabled: !noLeidas.length,
             onClick: async () => {
-              await etfApi.marcarTodasLeidas(noLeidas.map((n) => n.id))
+              await marcarTodasLeidas.mutateAsync(noLeidas.map((n) => n.id))
               toast.mostrar({ estado: 'positive', titulo: 'Marcaste todas como leídas.' })
             },
           },
         ]}
-        loading={carga.cargando ? 'skeleton' : false}
-        error={carga.error ? { title: 'No pudimos cargar las notificaciones.', description: carga.error.message, onRetry: carga.recargar } : null}
+        loading={carga.isLoading ? 'skeleton' : false}
+        error={carga.error ? { title: 'No pudimos cargar las notificaciones.', description: carga.error.message, onRetry: carga.refetch } : null}
         filters={[
           { id: 'tipo', columnId: 'tipo', label: 'Tipo', type: 'select', options: Object.values(TIPOS) },
           { id: 'leida', columnId: 'leida', label: 'Estado', type: 'select', options: ['Sin leer', 'Leída'] },

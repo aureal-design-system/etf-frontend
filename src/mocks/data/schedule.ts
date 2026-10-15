@@ -5,13 +5,7 @@
  * jornada y validaciones usen la misma fuente (F08).
  */
 
-// MOCK: feriados nacionales de la ventana de los datos de prueba (S9).
-export const FERIADOS = [
-  { fecha: '2026-10-12', nombre: 'Día del Respeto a la Diversidad Cultural' },
-  { fecha: '2026-11-23', nombre: 'Día de la Soberanía Nacional (trasladable)' },
-  { fecha: '2026-12-08', nombre: 'Inmaculada Concepción de María' },
-  { fecha: '2026-12-25', nombre: 'Navidad' },
-]
+export { FERIADOS } from '../../domain/jornada/feriados'
 
 /**
  * F08 — contenido mínimo con los supuestos vigentes.

@@ -10,10 +10,27 @@
  * Sólo tokens.
  */
 import { useEffect } from 'react'
-import { Breadcrumb } from './ui'
-import useIrA from './useIrA'
+import { Breadcrumb } from '../ui'
+import useIrA from '../hooks/useIrA'
 
-export default function PageHeader({ migas = [], titulo, subtitulo, estados = null, acciones = null, tituloDocumento }) {
+import type { ReactNode } from 'react'
+
+export interface Miga {
+  label: string
+  ruta?: string
+}
+
+interface Props {
+  migas?: Miga[]
+  titulo: ReactNode
+  subtitulo?: ReactNode
+  estados?: ReactNode
+  acciones?: ReactNode
+  /** Título de la pestaña, si el `titulo` no es texto. */
+  tituloDocumento?: string
+}
+
+export default function PageHeader({ migas = [], titulo, subtitulo, estados = null, acciones = null, tituloDocumento }: Props) {
   const irA = useIrA()
 
   // WCAG 2.4.2: el título del documento se actualiza por ruta (doc 02 §9).

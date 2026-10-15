@@ -2,11 +2,11 @@
  * Piezas compartidas de las pantallas de órdenes (F04–F07): badges de
  * tipo y estado con su dato variable, y el texto del cash component.
  */
-import { Tag } from '../../components/ui'
-import Icon from '../../components/Icon'
-import StatusBadge from '../../components/StatusBadge'
-import { ESTADOS_ORDEN, TIPOS_ORDEN } from '../../domain/statusCatalog'
-import { fmtFechaCorta, fmtMonto } from '../../domain/format'
+import { Tag } from '../../../shared/ui'
+import Icon from '../../../shared/components/Icon'
+import StatusBadge from '../../../shared/components/StatusBadge'
+import { ESTADOS_ORDEN, TIPOS_ORDEN } from '../../../domain/orders/estados'
+import { fmtFechaCorta, fmtMonto } from '../../../shared/format/format'
 
 /** F05: el color del tipo sólo en el encabezado y en el badge, siempre con texto. */
 export function TipoBadge({ tipo }) {

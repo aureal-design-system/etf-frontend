@@ -14,8 +14,8 @@
  * distribución), valuación y composición por especie. Endpoint y forma
  * de respuesta a definir con el orquestador.
  */
-import { esHabil } from '../domain/calendario'
-import { aDate, isoFecha } from '../domain/format'
+import { esHabil } from '../../domain/jornada/calendario'
+import { aDate, isoFecha } from '../../shared/format/format'
 
 export const HOY_MOCK = '2026-10-14'
 const ULTIMO_DIA_MOCK = '2026-10-16'

@@ -26,7 +26,7 @@
  *   HU-6.2 «Contadores por estado… tocar uno filtra la tabla. Reflejan solo lo visible» → Chip + filtro estado
  *   «Resumen por orden: estado, progreso "5 de 7" y la situación en una línea» → columnas
  *   «Los estados de atención ordenan primero» → orden del mock (ESTADOS_ATENCION)
- *   «Refresco periódico (mock 15 s); los cambios se resaltan brevemente» → useCarga + highlightedRowIds
+ *   «Refresco periódico (mock 15 s); los cambios se resaltan brevemente» → useMonitorLiquidacion (refetchInterval) + highlightedRowIds
  *   «T0, todavía no hay ciclo: banner…» → Alert
  *   «Abre una orden → detalle (F06)» → acción de fila
  *
@@ -41,19 +41,18 @@
  */
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { useNavigate, useSearchParams } from 'react-router'
-import { Alert, Chip, DatePickerInput, Table, TextSwitch } from '../../components/ui'
-import Icon from '../../components/Icon'
-import PageHeader from '../../components/PageHeader'
-import useCarga from '../../components/useCarga'
-import { useAuth } from '../../auth/AuthContext'
-import { etfApi } from '../../services/etfApi'
-import { useAhora } from '../../services/clock'
-import { REGLAS } from '../../config/businessRules'
-import { ESTADOS_INSTRUCCION, ESTADOS_ORDEN, INTERVINIENTES, TIPOS_ORDEN } from '../../domain/statusCatalog'
-import { fmtDiaCorto, fmtFecha, isoFecha } from '../../domain/format'
-import { cicloDe } from '../../domain/orderRules'
-import { columnasInstrucciones } from '../ordenes/OrdenDetallePage'
-import { EstadoOrden, TipoBadge } from '../ordenes/ordenes.shared'
+import { Alert, Chip, DatePickerInput, Table, TextSwitch } from '../../../shared/ui'
+import Icon from '../../../shared/components/Icon'
+import PageHeader from '../../../shared/components/PageHeader'
+import { useAuth } from '../../auth/AuthProvider'
+import { useFechaLiquidacionPorDefecto, useMonitorLiquidacion } from '../hooks/useLiquidacion'
+import { useAhora } from '../../../core/clock'
+import { REGLAS } from '../../../domain/jornada/reglas'
+import { ESTADOS_INSTRUCCION, ESTADOS_ORDEN, INTERVINIENTES, TIPOS_ORDEN } from '../../../domain/orders/estados'
+import { fmtDiaCorto, fmtFecha, isoFecha } from '../../../shared/format/format'
+import { cicloDe } from '../../../domain/jornada/ventana'
+import { columnasInstrucciones } from '../../orders/pages/OrdenDetallePage'
+import { EstadoOrden, TipoBadge } from '../../orders/components/ordenes.shared'
 
 const VISTAS = ['Por orden', 'Todas las instrucciones']
 const aIso = (t) => {
@@ -66,12 +65,16 @@ export default function LiquidacionPage() {
   const navigate = useNavigate()
   const [params, setParams] = useSearchParams()
   const ahora = useAhora(15000)
-  const [fecha, setFecha] = useState(() => params.get('fecha') ?? etfApi.fechaLiquidacionDefault())
-  const [textoFecha, setTextoFecha] = useState(fmtFecha(fecha))
+  // Sin fecha en la URL: la jornada T1 actual, que define el servidor.
+  const porDefecto = useFechaLiquidacionPorDefecto()
+  const [elegida, setFecha] = useState<string | null>(() => params.get('fecha'))
+  const fecha = elegida ?? porDefecto.data ?? null
+  const [textoEditado, setTextoFecha] = useState<string | null>(null)
+  const textoFecha = textoEditado ?? (fecha ? fmtFecha(fecha) : '')
   const [vista, setVista] = useState(VISTAS[0])
   const [filtroEstado, setFiltroEstado] = useState([])
   const [filtrosInstr, setFiltrosInstr] = useState({})
-  const carga = useCarga(() => etfApi.getMonitorLiquidacion(fecha), [fecha, rol], { vivo: true, cadaMs: 15000 })
+  const carga = useMonitorLiquidacion(fecha)
   const conAp = can('liquidacion.filtroAp')
   const ordenParam = params.get('orden')
 
@@ -79,17 +82,17 @@ export default function LiquidacionPage() {
   const previos = useRef(new Map())
   const [cambiadas, setCambiadas] = useState(ordenParam ? [ordenParam] : [])
   useEffect(() => {
-    if (!carga.datos) return
+    if (!carga.data) return
     const nuevas = []
-    carga.datos.forEach((o) => {
+    carga.data.forEach((o) => {
       const antes = previos.current.get(o.id)
       if (antes && antes !== `${o.derivada.estado}-${o.derivada.progreso.liquidadas}`) nuevas.push(o.id)
       previos.current.set(o.id, `${o.derivada.estado}-${o.derivada.progreso.liquidadas}`)
     })
     if (nuevas.length) setCambiadas(nuevas)
-  }, [carga.datos])
+  }, [carga.data])
 
-  const ordenes = carga.datos ?? []
+  const ordenes = carga.data ?? []
   const instrucciones = useMemo(
     () =>
       ordenes.flatMap((o) =>
@@ -112,7 +115,7 @@ export default function LiquidacionPage() {
             ? { feedback: 'informative', titulo: 'Post-ciclo: distribución al Emisor y burn de unidades.', texto: `Hasta las ${REGLAS.POST_CICLO_FIN}.` }
             : null
 
-  const cambiarFecha = (texto) => {
+  const cambiarFecha = (texto: string) => {
     setTextoFecha(texto)
     const iso = aIso(texto)
     if (iso) {
@@ -175,8 +178,8 @@ export default function LiquidacionPage() {
           key={`orden-${fecha}`}
           title="Órdenes del ciclo"
           subtitle="Las que requieren atención primero. Abrí una fila para ver sus instrucciones."
-          loading={carga.cargando ? 'skeleton' : false}
-          error={carga.error ? { title: 'No pudimos cargar el monitor.', description: carga.error.message, onRetry: carga.recargar } : null}
+          loading={carga.isLoading || !fecha ? 'skeleton' : false}
+          error={carga.error ? { title: 'No pudimos cargar el monitor.', description: carga.error.message, onRetry: carga.refetch } : null}
           filters={[
             ...filtrosOrden,
             { id: 'estadoOrden', columnId: 'estado', label: 'Estado', type: 'multiselect', options: Object.entries(ESTADOS_ORDEN).map(([value, d]) => ({ value, label: d.label })) },
@@ -224,8 +227,8 @@ export default function LiquidacionPage() {
           key={`instr-${fecha}`}
           title="Todas las instrucciones"
           subtitle="Una fila por instrucción, con las columnas de HU-6.1."
-          loading={carga.cargando ? 'skeleton' : false}
-          error={carga.error ? { title: 'No pudimos cargar el monitor.', description: carga.error.message, onRetry: carga.recargar } : null}
+          loading={carga.isLoading || !fecha ? 'skeleton' : false}
+          error={carga.error ? { title: 'No pudimos cargar el monitor.', description: carga.error.message, onRetry: carga.refetch } : null}
           filters={[
             ...filtrosOrden.map((f) => (f.id === 'ap' ? { ...f, columnId: 'apInstr' } : f)),
             { id: 'cargadaPor', columnId: 'cargadaPor', label: 'Cargada por', type: 'select', options: INTERVINIENTES },

@@ -6,10 +6,10 @@
  * El error muestra qué falló en lenguaje de negocio + «Reintentar»; el
  * resto de la pantalla (menú, barra) sigue funcionando.
  */
-import { EmptyState, ErrorState, Skeleton } from './ui'
-import { MENSAJES_ERROR, textoDeError } from '../services/errors'
+import { EmptyState, ErrorState, Skeleton } from '../ui'
+import { MENSAJES_ERROR, textoDeError } from '../../core/http/errors'
 
-export function Cargando({ lineas = 4, label = 'Cargando' }) {
+export function Cargando({ lineas = 4, label = 'Cargando' }: { lineas?: number; label?: string }) {
   return (
     <div className="etf-cargando" aria-busy="true" role="status" aria-label={label}>
       <Skeleton lines={lineas} />
@@ -17,7 +17,15 @@ export function Cargando({ lineas = 4, label = 'Cargando' }) {
   )
 }
 
-export function ErrorSeccion({ error, titulo = 'No pudimos cargar la información.', onReintentar, secundaria, onSecundaria }) {
+interface PropsError {
+  error: any
+  titulo?: string
+  onReintentar?: () => void
+  secundaria?: string
+  onSecundaria?: () => void
+}
+
+export function ErrorSeccion({ error, titulo = 'No pudimos cargar la información.', onReintentar, secundaria, onSecundaria }: PropsError) {
   const sinConexion = error?.code === 'ETF_NETWORK'
   return (
     <ErrorState
@@ -33,7 +41,18 @@ export function ErrorSeccion({ error, titulo = 'No pudimos cargar la informació
   )
 }
 
-export function Vacio({ titulo, descripcion, ilustracion = 'no data', accion, onAccion, secundaria, onSecundaria, size = 'M' }) {
+interface PropsVacio {
+  titulo: string
+  descripcion?: string
+  ilustracion?: string
+  accion?: string
+  onAccion?: () => void
+  secundaria?: string
+  onSecundaria?: () => void
+  size?: 'S' | 'M' | 'L'
+}
+
+export function Vacio({ titulo, descripcion, ilustracion = 'no data', accion, onAccion, secundaria, onSecundaria, size = 'M' }: PropsVacio) {
   return (
     <EmptyState
       size={size}

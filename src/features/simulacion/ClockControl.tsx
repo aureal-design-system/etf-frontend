@@ -4,41 +4,34 @@
  * nadie lo confunda con la hora real. Se elimina al integrar.
  *
  * Es un `CircularButton` del kit en el Header (slot `search`), con su
- * panel de opciones (Listbox). La barra de jornada salió del diseño.
- * Además de los atajos de hora: reiniciar la simulación, forzar errores
- * de carga y de acción (para ver los estados de error) y vencer la sesión.
+ * panel de opciones (Listbox). Habla con la API mock (`/__sim/*`), no con
+ * `src/mocks/` directo: mueve la hora del «servidor», reinicia la
+ * simulación, fuerza errores de carga y de acción (para ver los estados
+ * de error) y vence la sesión.
  */
-import { useSyncExternalStore } from 'react'
-import { CircularButton } from '../components/ui'
-import Icon from '../components/Icon'
-import { ATAJOS_RELOJ, clock } from '../services/clock'
-import { store } from '../mocks/store'
-import { useAuth } from '../auth/AuthContext'
-import { useToast } from '../components/Toaster'
+import { CircularButton } from '../../shared/ui'
+import Icon from '../../shared/components/Icon'
+import { useToast } from '../../shared/components/Toaster'
+import { useAuth } from '../auth/AuthProvider'
+import { useAccionDeSimulacion, useEstadoSimulacion } from './hooks/useSimulacion'
 
 export default function ClockControl() {
   const { forzarVencimiento } = useAuth()
   const toast = useToast()
-  useSyncExternalStore(store.subscribe, store.revision)
-  const { fallas } = store.get()
+  const estado = useEstadoSimulacion()
+  const simular = useAccionDeSimulacion()
+  const fallas = estado.data?.fallas ?? { carga: false, accion: false }
 
-  const acciones = {
-    ...Object.fromEntries(ATAJOS_RELOJ.map((a) => [a.label, () => clock.set(a.valor)])),
-    'Avanzar 15 minutos': () => clock.avanzar(15),
-    'Avanzar 1 hora': () => clock.avanzar(60),
-    'Reiniciar simulación': () => {
-      store.reiniciar()
-      clock.reiniciar()
-      toast.mostrar({ estado: 'informative', titulo: 'Simulación reiniciada', texto: 'Datos y hora volvieron al inicio: mié 14/10 11:05.' })
-    },
-    [fallas.carga ? 'Quitar error de carga' : 'Simular error de carga']: () =>
-      store.mutar((s) => {
-        s.fallas.carga = !s.fallas.carga
+  const acciones: Record<string, () => void> = {
+    ...Object.fromEntries((estado.data?.atajos ?? []).map((a) => [a.label, () => simular.mutate((s) => s.moverReloj({ accion: 'set', valor: a.valor }))])),
+    'Avanzar 15 minutos': () => simular.mutate((s) => s.moverReloj({ accion: 'avanzar', minutos: 15 })),
+    'Avanzar 1 hora': () => simular.mutate((s) => s.moverReloj({ accion: 'avanzar', minutos: 60 })),
+    'Reiniciar simulación': () =>
+      simular.mutate((s) => s.reiniciar(), {
+        onSuccess: () => toast.mostrar({ estado: 'informative', titulo: 'Simulación reiniciada', texto: 'Datos y hora volvieron al inicio: mié 14/10 11:05.' }),
       }),
-    [fallas.accion ? 'Quitar error al confirmar' : 'Simular error al confirmar']: () =>
-      store.mutar((s) => {
-        s.fallas.accion = !s.fallas.accion
-      }),
+    [fallas.carga ? 'Quitar error de carga' : 'Simular error de carga']: () => simular.mutate((s) => s.fallas({ carga: !fallas.carga })),
+    [fallas.accion ? 'Quitar error al confirmar' : 'Simular error al confirmar']: () => simular.mutate((s) => s.fallas({ accion: !fallas.accion })),
     'Vencer la sesión': forzarVencimiento,
   }
 
@@ -51,7 +44,7 @@ export default function ClockControl() {
         label="Hora simulada: cambiar la hora operativa y simular errores"
         title="Hora simulada"
         options={Object.keys(acciones)}
-        onSelect={(opcion) => acciones[opcion]?.()}
+        onSelect={(opcion: string) => acciones[opcion]?.()}
       />
     </div>
   )

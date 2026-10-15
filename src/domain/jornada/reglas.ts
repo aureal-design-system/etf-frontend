@@ -2,8 +2,6 @@
  * Reglas de negocio configurables — README «Decisiones tomadas para poder
  * avanzar». Cada supuesto vive acá para cambiarlo sin tocar pantallas.
  */
-import { env } from './env'
-
 export const REGLAS = {
   // TODO-NEGOCIO (S1): confirmar 17:30 vs 18:00 como horario de vinculación.
   VENTANA_APERTURA: '10:30',
@@ -30,9 +28,6 @@ export const REGLAS = {
 
   // TODO-NEGOCIO (S3): una sola orden por AP + ETF + tipo + día.
   UNA_ORDEN_POR_DIA: true,
-
-  // S5: la carga manual del PCF por el Emisor, detrás de flag.
-  FEATURE_PCF_UPLOAD: env.FEATURE_PCF_UPLOAD,
 
   /** F03: mínimo de caracteres del motivo de rechazo de Caja. */
   MOTIVO_RECHAZO_MIN: 10,

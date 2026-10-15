@@ -8,8 +8,8 @@
  *
  * TODO-BACKEND: origen, persistencia y estado leído. Polling o push a definir.
  */
-import { aDate, fmtDiaCorto, fmtFecha, fmtFechaCorta, isoFechaHora } from '../domain/format'
-import { nombreEntidad } from './entities'
+import { aDate, fmtDiaCorto, fmtFecha, fmtFechaCorta, isoFechaHora } from '../../shared/format/format'
+import { nombreEntidad } from '../data/entities'
 
 const ULTIMO_EVENTO = (orden) => orden.derivada.historial[orden.derivada.historial.length - 1]?.at
 
@@ -137,7 +137,7 @@ export function derivarNotificaciones(ctx) {
         break
       case 'REGISTRADA': {
         // F09: orden a 15 min de volverse vinculante (sólo el AP dueño).
-        const falta = aDate(d.vinculanteAt) - ahora
+        const falta = aDate(d.vinculanteAt).getTime() - ahora.getTime()
         if (rol === 'AP' && propia && falta > 0 && falta <= 15 * 60000) {
           lista.push({
             id: `orden-vence-${o.id}`,

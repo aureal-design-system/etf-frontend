@@ -10,7 +10,20 @@
  * Accesibilidad: decorativo (`aria-hidden`) salvo que se pase `label`,
  * cuando es el único contenido (doc 02 §6).
  */
-export default function Icon({ name, size, filled = false, label, className = '', style, ...rest }) {
+import type { CSSProperties, HTMLAttributes } from 'react'
+
+interface Props extends Omit<HTMLAttributes<HTMLSpanElement>, 'style'> {
+  /** Nombre del glifo de Material Symbols. */
+  name: string
+  size?: number
+  filled?: boolean
+  /** Texto para lector de pantalla; sin él, el ícono es decorativo. */
+  label?: string
+  className?: string
+  style?: CSSProperties
+}
+
+export default function Icon({ name, size, filled = false, label, className = '', style, ...rest }: Props) {
   const propio = size ? { '--icon-size': `${size / 16}rem` } : null
   return (
     <span

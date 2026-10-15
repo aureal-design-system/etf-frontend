@@ -1,23 +1,59 @@
 /**
  * Error estándar del backend — doc 02 §3.3: `{ message, status, code }`.
- * `apiClient` normaliza cualquier error (red, 5xx, 401, 403) a esta forma,
- * y los mocks lanzan errores con la misma forma para poder ver los
- * estados de error en la demo.
+ * El cliente HTTP normaliza cualquier error (red, 5xx, 401, 403) a esta
+ * forma, y el mock (MSW) responde con el mismo contrato para poder ver
+ * los estados de error en la demo.
  *
  * TODO-BACKEND: alinear los códigos con el catálogo `EtfErrorCodes`.
  */
+export type CodigoError =
+  | 'ETF_NETWORK'
+  | 'ETF_UNAVAILABLE'
+  | 'ETF_UNAUTHORIZED'
+  | 'ETF_FORBIDDEN'
+  | 'ETF_NOT_FOUND'
+  | 'ETF_CONFLICT'
+  | 'ETF_ORDER_BINDING'
+  | 'ETF_UNKNOWN'
+  | (string & {})
+
+/** El cuerpo de error que devuelve la API. */
+export interface ErrorApi {
+  message: string
+  status?: string
+  code?: CodigoError
+  detalle?: unknown
+}
+
+interface DatosError {
+  message?: string
+  status?: string
+  code?: CodigoError
+  httpStatus?: number
+  detalle?: any
+}
+
 export class EtfError extends Error {
-  constructor({ message, status = 'ERROR', code = 'ETF_UNKNOWN', httpStatus, detalle } = {}) {
+  status: string
+  code: CodigoError
+  httpStatus?: number
+  detalle?: any
+  /** Id de referencia para soporte (ETF_UNKNOWN). */
+  referencia: string
+
+  constructor({ message, status = 'ERROR', code = 'ETF_UNKNOWN', httpStatus, detalle }: DatosError = {}) {
     super(message)
     this.name = 'EtfError'
-    Object.assign(this, { status, code, httpStatus, detalle })
-    // Id de referencia para soporte (ETF_UNKNOWN).
+    this.status = status
+    this.code = code
+    this.httpStatus = httpStatus
+    this.detalle = detalle
     this.referencia = `REF-${Date.now().toString(36).toUpperCase()}`
   }
 }
 
 /** Doc 03 §7 «Errores de sistema»: texto en pantalla + acción ofrecida, por `code`. */
-export const MENSAJES_ERROR = {
+export const MENSAJES_ERROR: Record<string, { texto: string; accion: string }> = {
   ETF_NETWORK: { texto: 'No hay conexión con el servidor. Revisá tu conexión.', accion: 'Reintentar' },
   ETF_UNAVAILABLE: { texto: 'El servicio no está disponible en este momento.', accion: 'Reintentar' },
   ETF_UNAUTHORIZED: { texto: 'Tu sesión venció.', accion: 'Ingresar de nuevo' },
@@ -29,11 +65,11 @@ export const MENSAJES_ERROR = {
 }
 
 /** El texto propio del front para un error: el de la regla si lo trae, si no el del catálogo. */
-export function textoDeError(error) {
+export function textoDeError(error: Partial<EtfError> | null | undefined): string {
   if (!error) return ''
   if (error.code && error.message && !['ETF_NETWORK', 'ETF_UNAVAILABLE', 'ETF_UNKNOWN'].includes(error.code)) {
     return error.message
   }
-  const base = MENSAJES_ERROR[error.code] ?? MENSAJES_ERROR.ETF_UNKNOWN
+  const base = MENSAJES_ERROR[error.code ?? 'ETF_UNKNOWN'] ?? MENSAJES_ERROR.ETF_UNKNOWN
   return error.code === 'ETF_UNKNOWN' || !error.code ? `${base.texto} Referencia: ${error.referencia ?? '—'}.` : base.texto
 }

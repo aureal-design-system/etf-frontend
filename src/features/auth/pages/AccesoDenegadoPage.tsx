@@ -16,12 +16,12 @@
  *   ErrorState del kit, ilustración `no access`, size M dentro de un Panel L.
  */
 import { useLocation, useNavigate } from 'react-router'
-import { ErrorState, Panel } from '../../components/ui'
-import PageHeader from '../../components/PageHeader'
-import { useAuth } from '../../auth/AuthContext'
-import { rolesConAccion } from '../../auth/permissions'
-import { ROLES } from '../../domain/statusCatalog'
-import { useToast } from '../../components/Toaster'
+import { ErrorState, Panel } from '../../../shared/ui'
+import PageHeader from '../../../shared/components/PageHeader'
+import { useAuth } from '../AuthProvider'
+import { rolesConAccion } from '../../../domain/access/permissions'
+import { ROLES } from '../../../domain/access/roles'
+import { useToast } from '../../../shared/components/Toaster'
 
 export default function AccesoDenegadoPage() {
   const { rol, roles, cambiarRol, pendientes } = useAuth()

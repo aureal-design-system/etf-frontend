@@ -30,23 +30,23 @@
  *     (que son íconos): la doc pide los dos botones con texto visibles.
  */
 import { useState } from 'react'
-import { Button, Input, Table, Tabs } from '../../components/ui'
-import PageHeader from '../../components/PageHeader'
-import StatusBadge from '../../components/StatusBadge'
-import ConfirmDialog from '../../components/ConfirmDialog'
-import useCarga from '../../components/useCarga'
-import { useToast } from '../../components/Toaster'
-import { etfApi } from '../../services/etfApi'
-import { REGLAS } from '../../config/businessRules'
-import { ESTADOS_AUTORIZACION } from '../../domain/statusCatalog'
-import { aDate, fmtFechaHoraCorta } from '../../domain/format'
+import { Button, Input, Table, Tabs } from '../../../shared/ui'
+import { useAutorizaciones, useResolverAutorizacion } from '../hooks/useAps'
+import PageHeader from '../../../shared/components/PageHeader'
+import StatusBadge from '../../../shared/components/StatusBadge'
+import ConfirmDialog from '../../../shared/components/ConfirmDialog'
+import { useToast } from '../../../shared/components/Toaster'
+import { REGLAS } from '../../../domain/jornada/reglas'
+import { ESTADOS_AUTORIZACION } from '../../../domain/aps/estados'
+import { aDate, fmtFechaHoraCorta } from '../../../shared/format/format'
 
 
 export default function AutorizacionesPage() {
   const toast = useToast()
   const [vista, setVista] = useState('PENDIENTES')
-  const pendientes = useCarga(() => etfApi.getAutorizaciones({ vista: 'PENDIENTES' }), [], { vivo: true })
-  const resueltas = useCarga(() => etfApi.getAutorizaciones({ vista: 'RESUELTAS' }), [], { vivo: true })
+  const pendientes = useAutorizaciones('PENDIENTES')
+  const resueltas = useAutorizaciones('RESUELTAS')
+  const resolverAutorizacion = useResolverAutorizacion()
   const [dialogo, setDialogo] = useState(null) // { decision, fila }
   const [motivo, setMotivo] = useState('')
   const [errorMotivo, setErrorMotivo] = useState(null)
@@ -70,21 +70,21 @@ export default function AutorizacionesPage() {
     setEnviando(true)
     setError(null)
     try {
-      await etfApi.resolverAutorizacion(dialogo.fila.id, dialogo.decision, motivo)
+      await resolverAutorizacion.mutateAsync({ id: dialogo.fila.id, decision: dialogo.decision, motivo })
       toast.mostrar({ estado: 'positive', titulo: dialogo.decision === 'APROBAR' ? 'Autorización aprobada.' : 'Autorización rechazada.', texto: `${dialogo.fila.entidad} en ${dialogo.fila.etfId}. Se notificó al Emisor.` })
       setResaltadas([dialogo.fila.id])
       cerrar()
-      pendientes.recargar()
-      resueltas.recargar()
+      pendientes.refetch()
+      resueltas.refetch()
     } catch (e) {
       setError(e)
-      if (e.code === 'ETF_CONFLICT') pendientes.recargar()
+      if (e.code === 'ETF_CONFLICT') pendientes.refetch()
     } finally {
       setEnviando(false)
     }
   }
 
-  const todas = [...(pendientes.datos ?? []), ...(resueltas.datos ?? [])]
+  const todas = [...(pendientes.data ?? []), ...(resueltas.data ?? [])]
   const filtros = [
     { id: 'etf', columnId: 'etfId', label: 'ETF', type: 'select', options: [...new Set(todas.map((a) => a.etfId))].sort() },
     { id: 'emisor', columnId: 'emisor', label: 'Emisor', type: 'select', options: [...new Set(todas.map((a) => a.emisor))].sort() },
@@ -127,7 +127,7 @@ export default function AutorizacionesPage() {
           { id: 'motivo', header: 'Motivo', cell: (r) => r.motivo ?? '—', maxWidth: '24rem' },
         ]
 
-  const n = pendientes.datos?.length
+  const n = pendientes.data?.length
 
   return (
     <>
@@ -154,12 +154,12 @@ export default function AutorizacionesPage() {
         role="tabpanel"
         title={vista === 'PENDIENTES' ? 'Pendientes de aprobación' : 'Resueltas'}
         subtitle={vista === 'PENDIENTES' ? 'Las más antiguas primero.' : 'Aprobadas, rechazadas, canceladas y revocadas.'}
-        loading={carga.cargando ? 'skeleton' : carga.actualizando ? 'refresh' : false}
-        error={carga.error ? { title: 'No pudimos cargar las autorizaciones.', description: carga.error.message, onRetry: carga.recargar } : null}
+        loading={carga.isLoading ? 'skeleton' : carga.isRefetching ? 'refresh' : false}
+        error={carga.error ? { title: 'No pudimos cargar las autorizaciones.', description: carga.error.message, onRetry: carga.refetch } : null}
         filters={filtros}
         columns={columnas}
-        data={carga.datos ?? []}
-        pagination={(carga.datos?.length ?? 0) > 10}
+        data={carga.data ?? []}
+        pagination={(carga.data?.length ?? 0) > 10}
         getRowId={(r) => r.id}
         getRowLabel={(r) => `${r.entidad} en ${r.etfId}`}
         highlightedRowIds={resaltadas}

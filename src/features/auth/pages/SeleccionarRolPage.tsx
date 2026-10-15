@@ -34,11 +34,11 @@
  */
 import { useEffect, useState } from 'react'
 import { Navigate, useNavigate, useSearchParams } from 'react-router'
-import { Button, Checkbox, Link, Radiobutton } from '../../components/ui'
-import AuthLayout from '../../layouts/AuthLayout'
-import Icon from '../../components/Icon'
-import { useAuth } from '../../auth/AuthContext'
-import { ROLES } from '../../domain/statusCatalog'
+import { Button, Checkbox, Link, Radiobutton } from '../../../shared/ui'
+import AuthLayout from '../../../layouts/AuthLayout'
+import Icon from '../../../shared/components/Icon'
+import { useAuth } from '../AuthProvider'
+import { ROLES } from '../../../domain/access/roles'
 
 const QUE_HABILITA = {
   AP: 'consultar el PCF y cargar órdenes',

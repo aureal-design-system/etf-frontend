@@ -1,5 +1,11 @@
 /* ===================================================================
-   AUREAL — style.css
+   index.css — tokens Aureal + tema BYMA (claro / oscuro)
+
+   Es el `style.css` del design system AUREAL (al sincronizar el kit, este
+   archivo se actualiza desde `src/styles/style.css` de la documentación,
+   corrigiendo las rutas de los @import). Las piezas del kit viven en
+   `shared/ui/styles/`; las de las pantallas, en `shared/styles/`.
+
    Hoja de estilos principal construida 100% sobre los tokens v1.3.
    Orden de capas:
      1. tokens.css      → primitivos (colores, escalas, sombras…)
@@ -9,10 +15,10 @@
    Regla: fuera de tokens.css no debe haber ni un valor hardcodeado.
    =================================================================== */
 
-@import './tokens.css';
-@import './typography.css';
-@import './components.css';
-@import './screens.css';
+@import './shared/ui/styles/tokens.css';
+@import './shared/ui/styles/typography.css';
+@import './shared/ui/styles/components.css';
+@import './shared/styles/screens.css';
 
 /* ===================================================================
    1. CAPA SEMÁNTICA

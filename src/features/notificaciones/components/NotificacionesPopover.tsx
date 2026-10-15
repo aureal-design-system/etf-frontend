@@ -12,20 +12,20 @@
  */
 import { useEffect, useRef } from 'react'
 import { useNavigate } from 'react-router'
-import { NotificationModal } from '../components/ui'
-import Icon from '../components/Icon'
-import { SEVERIDADES } from '../domain/statusCatalog'
-import { fmtHace } from '../domain/format'
-import { clock } from '../services/clock'
+import { NotificationModal } from '../../../shared/ui'
+import Icon from '../../../shared/components/Icon'
+import { SEVERIDADES } from '../../../shared/components/tonos'
+import { fmtHace } from '../../../shared/format/format'
+import { clock } from '../../../core/clock'
 
-const enfocarCampana = () => document.querySelector('.header__notifications button')?.focus()
+const enfocarCampana = () => document.querySelector<HTMLElement>('.header__notifications button')?.focus()
 
 export default function NotificacionesPopover({ notificaciones, onLeer, onCerrar }) {
-  const ref = useRef(null)
+  const ref = useRef<HTMLDivElement>(null)
   const navigate = useNavigate()
 
   useEffect(() => {
-    ref.current?.querySelector('button')?.focus()
+    ref.current?.querySelector<HTMLElement>('button')?.focus()
     const fuera = (e) => {
       if (ref.current?.contains(e.target) || e.target.closest?.('.header__notifications')) return
       onCerrar()

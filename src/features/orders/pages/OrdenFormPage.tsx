@@ -54,39 +54,42 @@
  */
 import { useCallback, useEffect, useMemo, useState } from 'react'
 import { Navigate, useBlocker, useNavigate, useParams, useSearchParams } from 'react-router'
-import { Accordion, Alert, Button, Drawer, Link, Panel, Radiobutton, Table, Tag } from '../../components/ui'
-import Icon from '../../components/Icon'
-import PageHeader from '../../components/PageHeader'
-import StatusBadge from '../../components/StatusBadge'
-import KeyValue from '../../components/KeyValue'
-import Stepper from '../../components/Stepper'
-import NumberStepper from '../../components/NumberStepper'
-import ConfirmDialog from '../../components/ConfirmDialog'
-import useCarga from '../../components/useCarga'
-import { Cargando, ErrorSeccion, Vacio } from '../../components/EstadoSeccion'
-import { useToast } from '../../components/Toaster'
-import { useAuth } from '../../auth/AuthContext'
-import { etfApi } from '../../services/etfApi'
-import { useAhora } from '../../services/clock'
-import { REGLAS } from '../../config/businessRules'
-import { ESTADOS_ORDEN, ESTADOS_PCF, TIPOS_ORDEN, tipoDesdeSlug } from '../../domain/statusCatalog'
-import { fmtDiaCorto, fmtDuracion, fmtEntero, fmtFecha, fmtHora, fmtMonto, fmtPct } from '../../domain/format'
-import { calcularT1, estimarOrden, puedeEditar, validateUmc, ventanaDe } from '../../domain/orderRules'
-import { textoCash } from './ordenes.shared'
+import { Accordion, Alert, Button, Drawer, Link, Panel, Radiobutton, Table, Tag } from '../../../shared/ui'
+import Icon from '../../../shared/components/Icon'
+import PageHeader from '../../../shared/components/PageHeader'
+import StatusBadge from '../../../shared/components/StatusBadge'
+import KeyValue from '../../../shared/components/KeyValue'
+import Stepper from '../../../shared/components/Stepper'
+import NumberStepper from '../../../shared/components/NumberStepper'
+import ConfirmDialog from '../../../shared/components/ConfirmDialog'
+import { Cargando, ErrorSeccion, Vacio } from '../../../shared/components/EstadoSeccion'
+import { useToast } from '../../../shared/components/Toaster'
+import { useAuth } from '../../auth/AuthProvider'
+import { useAhora } from '../../../core/clock'
+import { REGLAS } from '../../../domain/jornada/reglas'
+import { ESTADOS_ORDEN, TIPOS_ORDEN, tipoDesdeSlug } from '../../../domain/orders/estados'
+import { ESTADOS_PCF } from '../../../domain/pcf/estados'
+import { fmtDiaCorto, fmtDuracion, fmtEntero, fmtFecha, fmtHora, fmtMonto, fmtPct } from '../../../shared/format/format'
+import { calcularT1, estimarOrden, puedeEditar, validateUmc } from '../../../domain/orders/orderRules'
+import { ventanaDe } from '../../../domain/jornada/ventana'
+import { textoCash } from '../components/ordenes.shared'
+import { useModificarOrden, useOrden, useOrdenDelDia, useRegistrarOrden } from '../hooks/useOrdenes'
+import { useInstrumentos } from '../../etf/hooks/useInstrumentos'
+import { usePcfDelDia } from '../../pcf/hooks/usePcf'
 
 const AVISO_SIN_GUARDAR = 'Tenés una orden sin registrar. Si salís, se pierde.'
 
 export default function OrdenFormPage({ edicion = false }) {
   const { tipo: slug, id } = useParams()
-  const orden = useCarga(() => etfApi.getOrden(id), [id], { activo: edicion })
+  const orden = useOrden(id, { enabled: edicion, vivo: false })
 
   if (edicion) {
-    if (orden.cargando) return <Esqueleto titulo="Modificar orden" />
+    if (orden.isLoading) return <Esqueleto titulo="Modificar orden" />
     if (orden.error) {
       if (orden.error.code === 'ETF_FORBIDDEN') return <Navigate to="/acceso-denegado" replace state={{ accion: 'ordenes.cargar' }} />
       return <Navigate to={`/ordenes/${id}`} replace />
     }
-    return <Formulario key={id} tipo={orden.datos.tipo} existente={orden.datos} />
+    return <Formulario key={id} tipo={orden.data.tipo} existente={orden.data} />
   }
   const tipo = tipoDesdeSlug(slug)
   if (!tipo) return <Navigate to="/ordenes" replace />
@@ -115,7 +118,9 @@ function Formulario({ tipo, existente = null }) {
   const creacion = tipo === 'CREACION'
   const editar = Boolean(existente)
 
-  const etfs = useCarga(() => etfApi.getEtfsEnAlcance('ordenes.cargar'), [rol], { vivo: true })
+  const etfs = useInstrumentos('ordenes.cargar')
+  const registrarOrden = useRegistrarOrden()
+  const modificarOrden = useModificarOrden()
   const [etfId, setEtfId] = useState(existente?.etfId ?? params.get('etf'))
   const [umc, setUmc] = useState(existente ? String(existente.umc) : '')
   const [errorUmc, setErrorUmc] = useState(null)
@@ -127,22 +132,22 @@ function Formulario({ tipo, existente = null }) {
   const [verComposicion, setVerComposicion] = useState(false)
   const [registrada, setRegistrada] = useState(null)
 
-  const habilitados = (etfs.datos ?? []).filter((e) => e.pcfHoy.estado === 'VALIDO')
+  const habilitados = (etfs.data ?? []).filter((e) => e.pcfHoy.estado === 'VALIDO')
   useEffect(() => {
-    if (!etfs.datos || editar) return
+    if (!etfs.data || editar) return
     // Un ETF de la URL que no está en el alcance (o sin PCF válido) no se preselecciona.
     if (etfId && !habilitados.some((e) => e.id === etfId)) setEtfId(null)
     else if (!etfId && habilitados.length === 1) setEtfId(habilitados[0].id)
-  }, [etfId, habilitados, etfs.datos, editar])
+  }, [etfId, habilitados, etfs.data, editar])
 
-  const pcf = useCarga(() => etfApi.getPcfDelDia(etfId), [etfId], { activo: Boolean(etfId), vivo: true })
-  const delDia = useCarga(() => etfApi.getOrdenDelDia(etfId, tipo), [etfId, tipo], { activo: Boolean(etfId) && !editar })
+  const pcf = usePcfDelDia(etfId)
+  const delDia = useOrdenDelDia(etfId, tipo, { enabled: !editar })
   const [pcfFijado, setPcfFijado] = useState(existente?.pcfId ?? null)
   // El PCF de referencia se fija con el primero que se ve del ETF ELEGIDO:
-  // mientras llega el del ETF nuevo, `pcf.datos` todavía es el del anterior.
+  // mientras llega el del ETF nuevo, `pcf.data` todavía es el del anterior.
   useEffect(() => {
-    if (!editar && pcf.datos?.pcf && pcf.datos.etf.id === etfId && !pcfFijado) setPcfFijado(pcf.datos.pcf.id)
-  }, [pcf.datos, pcfFijado, editar, etfId])
+    if (!editar && pcf.data?.pcf && pcf.data.etf.id === etfId && !pcfFijado) setPcfFijado(pcf.data.pcf.id)
+  }, [pcf.data, pcfFijado, editar, etfId])
 
   const sucio = !registrada && (editar ? umc !== String(existente.umc) : Boolean(umc))
   const ventanaCerroConFormulario = abrioConVentana && !v.abierta
@@ -166,8 +171,8 @@ function Formulario({ tipo, existente = null }) {
     useCallback(({ currentLocation, nextLocation }) => Boolean(cambiosSinGuardar()) && currentLocation.pathname !== nextLocation.pathname, [cambiosSinGuardar]),
   )
 
-  const val = pcf.datos?.valuacion
-  const etf = pcf.datos?.etf
+  const val = pcf.data?.valuacion
+  const etf = pcf.data?.etf
   const estimado = useMemo(() => (val ? estimarOrden(val, tipo, umc) : null), [val, tipo, umc])
 
   // Edición fuera de término: al detalle con el aviso (HU-2.5).
@@ -190,13 +195,13 @@ function Formulario({ tipo, existente = null }) {
 
   if (!v.abierta && !abrioConVentana) return <FueraDeVentana encabezado={encabezado} v={v} navigate={navigate} />
 
-  if (etfs.cargando) return <Esqueleto titulo={titulo} />
+  if (etfs.isLoading) return <Esqueleto titulo={titulo} />
   if (etfs.error) {
     return (
       <>
         {encabezado}
         <Panel size="L" showHeader={false}>
-          <ErrorSeccion error={etfs.error} titulo="No pudimos cargar tus ETFs." onReintentar={etfs.recargar} />
+          <ErrorSeccion error={etfs.error} titulo="No pudimos cargar tus ETFs." onReintentar={etfs.refetch} />
         </Panel>
       </>
     )
@@ -222,7 +227,7 @@ function Formulario({ tipo, existente = null }) {
     )
   }
 
-  const existenteDelDia = !editar ? delDia.datos : null
+  const existenteDelDia = !editar ? delDia.data : null
   const validarCampo = () => {
     const e = validateUmc(umc)
     setErrorUmc(e)
@@ -233,7 +238,7 @@ function Formulario({ tipo, existente = null }) {
     setTocado(true)
     if (!etfId) return
     if (validarCampo()) {
-      document.querySelector('.etf-stepper-numero input')?.focus()
+      document.querySelector<HTMLElement>('.etf-stepper-numero input')?.focus()
       return
     }
     setErrorEnvio(null)
@@ -245,7 +250,7 @@ function Formulario({ tipo, existente = null }) {
     setErrorEnvio(null)
     try {
       if (editar) {
-        await etfApi.modificarOrden(existente.id, { umc })
+        await modificarOrden.mutateAsync({ id: existente.id, umc: Number(umc) })
         marcarCambiosSinGuardar(null)
         toast.mostrar({ estado: 'positive', titulo: 'Orden modificada.' })
         setRevisar(false)
@@ -253,7 +258,7 @@ function Formulario({ tipo, existente = null }) {
         navigate(`/ordenes/${existente.id}`, { replace: true })
         return
       }
-      const nueva = await etfApi.registrarOrden({ tipo, etfId, umc, pcfId: pcfFijado })
+      const nueva = await registrarOrden.mutateAsync({ tipo, etfId, umc: Number(umc), pcfId: pcfFijado })
       marcarCambiosSinGuardar(null)
       setRevisar(false)
       setRegistrada(nueva)
@@ -263,7 +268,7 @@ function Formulario({ tipo, existente = null }) {
       // F04: si el PCF cambió, se recalcula el resumen y hay que confirmar de nuevo.
       if (e.code === 'ETF_PCF_CHANGED') {
         setPcfFijado(e.detalle?.pcfId ?? null)
-        pcf.recargar()
+        pcf.refetch()
       }
     } finally {
       setEnviando(false)
@@ -295,7 +300,7 @@ function Formulario({ tipo, existente = null }) {
             ) : (
               <fieldset className="etf-form__grupo" aria-describedby={tocado && !etfId ? 'etf-error' : undefined}>
                 <legend className="etf-form__legend">ETF</legend>
-                {etfs.datos.map((e) => {
+                {etfs.data.map((e) => {
                   const ok = e.pcfHoy.estado === 'VALIDO'
                   return (
                     <div key={e.id} className="etf-form__opcion">
@@ -349,17 +354,17 @@ function Formulario({ tipo, existente = null }) {
                 <h2 id="pcf-ref" className="etf-seccion__titulo">
                   PCF de referencia
                 </h2>
-                {pcf.cargando ? (
+                {pcf.isLoading ? (
                   <Cargando lineas={2} />
                 ) : pcf.error ? (
-                  <ErrorSeccion error={pcf.error} onReintentar={pcf.recargar} />
-                ) : pcf.datos.estado !== 'VALIDO' ? (
+                  <ErrorSeccion error={pcf.error} onReintentar={pcf.refetch} />
+                ) : pcf.data.estado !== 'VALIDO' ? (
                   <Alert feedback="error" size="large" title={`El PCF de ${etfId} ya no es válido.`} description="La operatoria quedó suspendida y la orden no se puede registrar." closeIcon={false} />
                 ) : (
                   <>
                     <div className="etf-pcf-ref">
                       <span>
-                        {fmtFecha(pcf.datos.pcf.fecha)} · versión {pcf.datos.pcf.version} · {fmtHora(pcf.datos.pcf.recibidoAt)}
+                        {fmtFecha(pcf.data.pcf.fecha)} · versión {pcf.data.pcf.version} · {fmtHora(pcf.data.pcf.recibidoAt)}
                       </span>
                       <StatusBadge catalogo={ESTADOS_PCF} estado="VALIDO" />
                     </div>
@@ -411,7 +416,7 @@ function Formulario({ tipo, existente = null }) {
         <Button type="secondary" onClick={() => navigate(editar ? `/ordenes/${existente.id}` : '/ordenes')}>
           Cancelar
         </Button>
-        <Button type="primary" disabled={soloLectura || Boolean(existenteDelDia) || pcf.datos?.estado !== 'VALIDO'} onClick={abrirRevision}>
+        <Button type="primary" disabled={soloLectura || Boolean(existenteDelDia) || pcf.data?.estado !== 'VALIDO'} onClick={abrirRevision}>
           {editar ? 'Revisar cambios' : 'Revisar orden'}
         </Button>
       </div>
@@ -419,7 +424,7 @@ function Formulario({ tipo, existente = null }) {
       {verComposicion && val && (
         <Drawer fixed title={`Composición de ${etfId}`} onClose={() => setVerComposicion(false)}>
           <Table
-            title={`PCF ${fmtFecha(pcf.datos.pcf.fecha)} · versión ${pcf.datos.pcf.version}`}
+            title={`PCF ${fmtFecha(pcf.data.pcf.fecha)} · versión ${pcf.data.pcf.version}`}
             interactive={false}
             pagination={false}
             columns={[
@@ -452,7 +457,7 @@ function Formulario({ tipo, existente = null }) {
                 label: 'Cantidad',
                 valor: editar ? `${existente.umc} UMC → ${umc} UMC (${fmtEntero(unidades)} unidades)` : `${umc} UMC (${fmtEntero(unidades)} unidades)`,
               },
-              { label: 'PCF de referencia', valor: `${fmtFecha(pcf.datos.pcf.fecha)} · versión ${pcf.datos.pcf.version}` },
+              { label: 'PCF de referencia', valor: `${fmtFecha(pcf.data.pcf.fecha)} · versión ${pcf.data.pcf.version}` },
               { label: 'Cash component', valor: textoCash(estimado.cash, true) },
               !creacion && { label: 'Entregás', valor: `${fmtEntero(unidades)} unidades de ${etfId}` },
             ]}

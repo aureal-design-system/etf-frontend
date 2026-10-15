@@ -28,36 +28,35 @@
  */
 import { useEffect, useState } from 'react'
 import { useLocation } from 'react-router'
-import { Panel, Switch, Tag } from '../../components/ui'
-import Icon from '../../components/Icon'
-import PageHeader from '../../components/PageHeader'
-import KeyValue from '../../components/KeyValue'
-import useCarga from '../../components/useCarga'
-import { Cargando, ErrorSeccion } from '../../components/EstadoSeccion'
-import { useAuth } from '../../auth/AuthContext'
-import { etfApi } from '../../services/etfApi'
-import { useAhora } from '../../services/clock'
-import { ROLES } from '../../domain/statusCatalog'
-import { fmtHora, isoFecha, minutosDe } from '../../domain/format'
-import { esHabil } from '../../domain/calendario'
+import { Panel, Switch, Tag } from '../../../shared/ui'
+import Icon from '../../../shared/components/Icon'
+import PageHeader from '../../../shared/components/PageHeader'
+import KeyValue from '../../../shared/components/KeyValue'
+import { Cargando, ErrorSeccion } from '../../../shared/components/EstadoSeccion'
+import { useAuth } from '../../auth/AuthProvider'
+import { useCronograma } from '../hooks/useCronograma'
+import { useAhora } from '../../../core/clock'
+import { ROLES } from '../../../domain/access/roles'
+import { fmtHora, isoFecha, minutosDe } from '../../../shared/format/format'
+import { esHabil } from '../../../domain/jornada/calendario'
 
 export default function CronogramaPage() {
   const { rol } = useAuth()
   const { hash } = useLocation()
   const ahora = useAhora(30000)
   const [soloMiRol, setSoloMiRol] = useState(false)
-  const carga = useCarga(() => etfApi.getCronograma(), [])
+  const carga = useCronograma()
 
   useEffect(() => {
-    if (hash && carga.datos) document.querySelector(hash)?.scrollIntoView({ behavior: 'smooth', block: 'start' })
-  }, [hash, carga.datos])
+    if (hash && carga.data) document.querySelector<HTMLElement>(hash)?.scrollIntoView({ behavior: 'smooth', block: 'start' })
+  }, [hash, carga.data])
 
   const minutos = ahora.getHours() * 60 + ahora.getMinutes()
   const habil = esHabil(isoFecha(ahora))
   const esAhora = (v) => habil && minutos >= minutosDe(v.desde) && minutos < minutosDe(v.hasta)
 
   const bloque = (momento) => {
-    const filas = (carga.datos?.ventanas ?? []).filter((v) => v.momento === momento).filter((v) => !soloMiRol || v.roles.includes(rol))
+    const filas = (carga.data?.ventanas ?? []).filter((v) => v.momento === momento).filter((v) => !soloMiRol || v.roles.includes(rol))
     if (!filas.length) return <p className="etf-nota">Tu rol no actúa en esta etapa.</p>
     return (
       <ol className="etf-timeline">
@@ -99,13 +98,13 @@ export default function CronogramaPage() {
         acciones={<Switch label={`Solo mi rol (${ROLES[rol].label})`} checked={soloMiRol} onChange={() => setSoloMiRol((x) => !x)} />}
       />
 
-      {carga.cargando ? (
+      {carga.isLoading ? (
         <Panel size="L" showHeader={false}>
           <Cargando lineas={8} />
         </Panel>
       ) : carga.error ? (
         <Panel size="L" showHeader={false}>
-          <ErrorSeccion error={carga.error} onReintentar={carga.recargar} />
+          <ErrorSeccion error={carga.error} onReintentar={carga.refetch} />
         </Panel>
       ) : (
         <>
@@ -116,7 +115,7 @@ export default function CronogramaPage() {
             {bloque('T1')}
           </Panel>
           <Panel size="L" title="Cuentas intervinientes" subtitle="Manual §1.6." id="cuentas">
-            <KeyValue columnas={2} items={carga.datos.cuentas.map((c) => ({ label: `${c.cuenta} · ${c.titular}`, valor: c.descripcion }))} />
+            <KeyValue columnas={2} items={carga.data.cuentas.map((c) => ({ label: `${c.cuenta} · ${c.titular}`, valor: c.descripcion }))} />
           </Panel>
         </>
       )}

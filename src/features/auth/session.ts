@@ -1,35 +1,37 @@
 /**
- * authService — fachada de autenticación (F00).
- * Elige el proveedor por `VITE_AUTH_MODE`: mock hoy, Okta mañana. Las
- * pantallas nunca hablan con el proveedor directo.
+ * Sesión del usuario (F00): token, perfil, pares ETF–rol y rol activo.
  *
- * La sesión vive en memoria y en `sessionStorage` (se limpia al cerrar la
- * pestaña). «Recordar mi elección» guarda SÓLO el código de rol, nunca
- * credenciales.
+ * Vive en memoria y en `sessionStorage` (se limpia al cerrar la pestaña).
+ * «Recordar mi elección» guarda SÓLO el código de rol, nunca credenciales.
+ * Le registra al cliente HTTP las cabeceras de cada pedido: el token y el
+ * rol activo (`X-Etf-Rol`), con el que el backend filtra por alcance.
  */
-import { env } from '../config/env'
-import { registrarProveedorDeToken } from '../services/apiClient'
-import { construirSesion, mockAuthProvider } from './mockAuthProvider'
-import { usuarioPorUsername } from '../mocks'
-import { oktaAuthProvider } from './oktaAuthProvider'
-import { rolesDe } from './permissions'
+import { registrarCabeceras } from '../../core/http/apiClient'
+import type { ContextoAcceso } from '../../domain/access/permissions'
+import { rolesDe } from '../../domain/access/permissions'
+import type { Rol } from '../../domain/access/roles'
+import type { PerfilAutenticado, TokenSesion } from './repositories/AuthRepository'
 
-const proveedor = env.AUTH_MODE === 'okta' ? oktaAuthProvider : mockAuthProvider
+export interface Sesion extends ContextoAcceso {
+  token: string | null
+  expiresAt: number | null
+}
+
 const CLAVE = 'etf.sesion'
-const claveRol = (username) => `etf.rolPreferido.${username}`
+const claveRol = (username: string) => `etf.rolPreferido.${username}`
 
-function leer() {
+function leer(): Sesion | null {
   try {
-    return JSON.parse(sessionStorage.getItem(CLAVE))
+    return JSON.parse(sessionStorage.getItem(CLAVE) ?? 'null')
   } catch {
     return null
   }
 }
 
-let sesion = leer()
-const oyentes = new Set()
+let sesion: Sesion | null = leer()
+const oyentes = new Set<() => void>()
 
-function guardar(nueva) {
+function guardar(nueva: Sesion | null) {
   sesion = nueva
   try {
     if (nueva) sessionStorage.setItem(CLAVE, JSON.stringify(nueva))
@@ -40,13 +42,18 @@ function guardar(nueva) {
   oyentes.forEach((fn) => fn())
 }
 
-registrarProveedorDeToken(() => proveedor.getToken())
+registrarCabeceras(() => {
+  if (!sesion?.token) return {}
+  return { Authorization: `Bearer ${sesion.token}`, ...(sesion.activeRole ? { 'X-Etf-Rol': sesion.activeRole } : null) }
+})
 
-function rolInicial(nueva) {
-  const roles = rolesDe(nueva)
+/** El rol con el que entra: el único, el recordado (si sigue vigente) o ninguno (elegir). */
+function rolInicial(perfil: PerfilAutenticado, pedido?: Rol | null): Rol | null {
+  const roles = rolesDe({ ...perfil, activeRole: null })
+  if (pedido && roles.includes(pedido)) return pedido
   if (roles.length === 1) return roles[0]
   try {
-    const preferido = localStorage.getItem(claveRol(nueva.user.username))
+    const preferido = localStorage.getItem(claveRol(perfil.user.username)) as Rol | null
     // F00: si el rol recordado ya no existe, se ignora y se muestra la selección.
     if (preferido && roles.includes(preferido)) return preferido
   } catch {
@@ -55,30 +62,27 @@ function rolInicial(nueva) {
   return null
 }
 
-export const authService = {
-  modo: env.AUTH_MODE,
+export const sesionStore = {
+  get: (): Sesion | null => sesion,
 
-  getSession: () => sesion,
-
-  subscribe(fn) {
+  subscribe(fn: () => void) {
     oyentes.add(fn)
-    return () => oyentes.delete(fn)
+    return () => {
+      oyentes.delete(fn)
+    }
   },
 
-  async login(username, password) {
-    const nueva = await proveedor.login(username, password)
-    if (!nueva) return null // Okta redirige
-    guardar({ ...nueva, activeRole: rolInicial(nueva) })
-    return sesion
+  /** Abre la sesión con el token emitido y el perfil de `/auth/me`. */
+  abrir(token: TokenSesion, perfil: PerfilAutenticado, rolPedido?: Rol | null) {
+    guardar({ ...perfil, token: token.token, expiresAt: token.expiresAt, activeRole: rolInicial(perfil, rolPedido) })
   },
 
-  async logout() {
-    await proveedor.logout()
+  cerrar() {
     guardar(null)
   },
 
   /** S8: cambia el contexto de rol activo. */
-  setActiveRole(rol, { recordar } = {}) {
+  setActiveRole(rol: Rol, { recordar }: { recordar?: boolean } = {}) {
     if (!sesion || !rolesDe(sesion).includes(rol)) return
     if (recordar !== undefined) {
       try {
@@ -91,38 +95,16 @@ export const authService = {
     guardar({ ...sesion, activeRole: rol })
   },
 
-  /** Recalcula los pares ETF–rol: la próxima carga de datos ya ve el cambio. */
-  refrescar() {
-    if (!sesion) return
-    const nueva = proveedor.refrescar(sesion)
-    if (JSON.stringify(nueva.assignments) === JSON.stringify(sesion.assignments)) return
-    const roles = rolesDe(nueva)
-    guardar({ ...nueva, activeRole: roles.includes(nueva.activeRole) ? nueva.activeRole : roles.length === 1 ? roles[0] : null })
+  /** Los pares ETF–rol cambiaron en el servidor (Caja aprobó o revocó una autorización). */
+  actualizarPerfil(perfil: PerfilAutenticado) {
+    if (!sesion || JSON.stringify(perfil.assignments) === JSON.stringify(sesion.assignments)) return
+    const roles = rolesDe({ ...perfil, activeRole: null })
+    const activeRole = sesion.activeRole && roles.includes(sesion.activeRole) ? sesion.activeRole : roles.length === 1 ? roles[0] : null
+    guardar({ ...sesion, ...perfil, activeRole })
   },
 
-  /**
-   * MOCK: entra directo con un usuario de prueba, sin pasar por el login.
-   * Lo usa la documentación del design system para abrir cada pantalla
-   * con el usuario que la puede ver (`?usuario=emisor.galicia`). Sólo con
-   * `VITE_AUTH_MODE=mock`; se elimina al integrar Okta.
-   */
-  ingresarComoPrueba(username, rol) {
-    if (env.AUTH_MODE !== 'mock') return false
-    // `?usuario=ninguno`: abre sin sesión (la pantalla de login).
-    if (username === 'ninguno') {
-      guardar(null)
-      return true
-    }
-    const usuario = usuarioPorUsername(username)
-    if (!usuario) return false
-    const nueva = construirSesion(usuario)
-    const roles = rolesDe(nueva)
-    guardar({ ...nueva, activeRole: roles.includes(rol) ? rol : roles.length === 1 ? roles[0] : null })
-    return true
-  },
-
-  /** Sesión vencida (mock: 8 h; TODO-OKTA: vencimiento real del token). */
-  vencida: () => Boolean(sesion?.expiresAt && Date.now() > sesion.expiresAt),
+  /** Sesión vencida (TODO-OKTA: vencimiento real del token). */
+  vencida: (): boolean => Boolean(sesion?.expiresAt && Date.now() > sesion.expiresAt),
 
   /** MOCK: vence la sesión ya, para ver el modal «Tu sesión venció.». */
   forzarVencimiento() {

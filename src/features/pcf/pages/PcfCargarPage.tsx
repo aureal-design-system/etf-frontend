@@ -38,20 +38,21 @@
  */
 import { useEffect, useMemo, useState } from 'react'
 import { useNavigate, useSearchParams } from 'react-router'
-import { Alert, Archive, Button, DragAndDrop, Input, Link, Panel, Radiobutton, Table } from '../../components/ui'
-import Icon from '../../components/Icon'
-import PageHeader from '../../components/PageHeader'
-import Stepper from '../../components/Stepper'
-import ConfirmDialog from '../../components/ConfirmDialog'
-import useCarga from '../../components/useCarga'
-import { Cargando } from '../../components/EstadoSeccion'
-import { useToast } from '../../components/Toaster'
-import { useAuth } from '../../auth/AuthContext'
-import { etfApi } from '../../services/etfApi'
-import { clock } from '../../services/clock'
-import { env } from '../../config/env'
-import { validarComposicion } from '../../domain/pcfRules'
-import { fmtEntero, fmtFecha, fmtHora, fmtNumero, isoFecha } from '../../domain/format'
+import { Alert, Archive, Button, DragAndDrop, Input, Link, Panel, Radiobutton, Table } from '../../../shared/ui'
+import { useDependencies } from '../../../app/providers/DependenciesProvider'
+import { useInstrumentos } from '../../etf/hooks/useInstrumentos'
+import { useCargarPcf } from '../hooks/usePcf'
+import Icon from '../../../shared/components/Icon'
+import PageHeader from '../../../shared/components/PageHeader'
+import Stepper from '../../../shared/components/Stepper'
+import ConfirmDialog from '../../../shared/components/ConfirmDialog'
+import { Cargando } from '../../../shared/components/EstadoSeccion'
+import { useToast } from '../../../shared/components/Toaster'
+import { useAuth } from '../../auth/AuthProvider'
+import { clock } from '../../../core/clock'
+import { env } from '../../../core/env'
+import { validarComposicion } from '../../../domain/pcf/pcfRules'
+import { fmtEntero, fmtFecha, fmtHora, fmtNumero, isoFecha } from '../../../shared/format/format'
 
 const PASOS = [{ titulo: 'ETF y archivo' }, { titulo: 'Revisión' }, { titulo: 'Confirmar' }]
 
@@ -96,7 +97,9 @@ export default function PcfCargarPage() {
   const navigate = useNavigate()
   const toast = useToast()
   const [params] = useSearchParams()
-  const etfs = useCarga(() => etfApi.getEtfsEnAlcance('pcf.cargar'), [])
+  const etfs = useInstrumentos('pcf.cargar', { vivo: false })
+  const { pcf: pcfRepo } = useDependencies()
+  const cargarPcf = useCargarPcf()
   const [etfId, setEtfId] = useState(params.get('etf'))
   const [archivo, setArchivo] = useState(null) // { nombre, etf, filas }
   const [errorArchivo, setErrorArchivo] = useState(null)
@@ -110,7 +113,7 @@ export default function PcfCargarPage() {
     if (!etfId && scope('pcf.cargar').length === 1) setEtfId(scope('pcf.cargar')[0])
   }, [etfId, scope])
 
-  const elegido = etfs.datos?.find((e) => e.id === etfId)
+  const elegido = etfs.data?.find((e) => e.id === etfId)
   const errores = useMemo(() => (archivo ? validarComposicion(archivo.filas) : []), [archivo])
   const especiesConError = [...new Set(errores.map((e) => e.ticker))]
 
@@ -133,11 +136,11 @@ export default function PcfCargarPage() {
   // MOCK: archivos de ejemplo armados con el PCF del día.
   const usarEjemplo = async (conErrores) => {
     setErrorArchivo(null)
-    const d = await etfApi.getPcfDelDia(etfId)
+    const d = await pcfRepo.delDia(etfId)
     const base = d.pcf ?? d.ultimoValido
     if (!base) return
-    const val = d.valuacion ?? { filas: base.composicion.map((e) => ({ ...e, valor: e.nominalPorUmc * e.precioCierre, pct: 0 })) }
-    let csv = etfApi.simulacion.csvDePcf(etfId, { ...base, fecha: hoy }, val)
+    // El CSV del PCF base, tal como lo descarga el sistema (sin el BOM).
+    const csv = (await pcfRepo.csv(base.id)).replace(/^\uFEFF/, '')
     let { filas } = leerCsv(csv)
     filas = filas.map((f) => ({ ...f, fechaVigencia: hoy }))
     if (conErrores) {
@@ -166,7 +169,7 @@ export default function PcfCargarPage() {
     setEnviando(true)
     setErrorEnvio(null)
     try {
-      const pcf = await etfApi.cargarPcf(etfId, archivo.filas)
+      const pcf = await cargarPcf.mutateAsync({ etfId, filas: archivo.filas })
       setConfirmando(false)
       toast.mostrar({
         estado: pcf.estado === 'VALIDO' ? 'positive' : 'negative',
@@ -195,13 +198,13 @@ export default function PcfCargarPage() {
 
       {paso === 0 && (
         <Panel size="L" title="ETF y archivo">
-          {etfs.cargando ? (
+          {etfs.isLoading ? (
             <Cargando lineas={3} />
           ) : (
             <div className="etf-form">
               <fieldset className="etf-form__grupo">
                 <legend className="etf-form__legend">ETF</legend>
-                {etfs.datos.map((e) => (
+                {etfs.data.map((e) => (
                   <Radiobutton
                     key={e.id}
                     name="etf"

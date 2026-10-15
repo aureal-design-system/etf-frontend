@@ -9,8 +9,9 @@
  * `tipo` de feedback (`warning` · `error` · `success`) sólo en size S
  * (spec del Modal §1); el resto usa `default`.
  */
-import { Alert, Modal } from './ui'
-import { textoDeError } from '../services/errors'
+import type { ReactNode } from 'react'
+import { Alert, Modal } from '../ui'
+import { textoDeError } from '../../core/http/errors'
 
 export default function ConfirmDialog({
   titulo,
@@ -26,6 +27,20 @@ export default function ConfirmDialog({
   onConfirmar,
   onCerrar,
   children,
+}: {
+  titulo: ReactNode
+  subtitulo?: ReactNode
+  size?: 'S' | 'M' | 'L'
+  tipo?: string
+  confirmar: string
+  cancelar?: string
+  destructivo?: boolean
+  cargando?: boolean
+  deshabilitado?: boolean
+  error?: any
+  onConfirmar: () => void
+  onCerrar: () => void
+  children?: ReactNode
 }) {
   return (
     <Modal

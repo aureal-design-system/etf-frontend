@@ -10,9 +10,18 @@
  * ordenada con estado por paso. Superficie: la del contenedor.
  * Candidata a entrar al kit: que lo decida diseño.
  */
+import type { ReactNode } from 'react'
 import Icon from './Icon'
 
-export default function Stepper({ pasos, actual, label }) {
+export interface Paso {
+  id?: string
+  titulo: ReactNode
+  texto?: ReactNode
+  extra?: ReactNode
+  estado?: 'hecho' | 'actual' | 'pendiente' | 'error' | string
+}
+
+export default function Stepper({ pasos, actual, label }: { pasos: Paso[]; actual?: number | null; label: string }) {
   return (
     <ol className="etf-stepper" aria-label={label}>
       {pasos.map((p, i) => {

@@ -49,27 +49,29 @@
  */
 import { useEffect, useRef, useState } from 'react'
 import { Navigate, useLocation, useNavigate, useParams } from 'react-router'
-import { Alert, Button, ButtonDropdown, Link, Panel, Table, Tag } from '../../components/ui'
-import Icon from '../../components/Icon'
-import PageHeader from '../../components/PageHeader'
-import StatusBadge from '../../components/StatusBadge'
-import KeyValue from '../../components/KeyValue'
-import Stepper from '../../components/Stepper'
-import DisabledReason from '../../components/DisabledReason'
-import ConfirmDialog from '../../components/ConfirmDialog'
-import useCarga from '../../components/useCarga'
-import useIrA from '../../components/useIrA'
-import { Cargando, ErrorSeccion } from '../../components/EstadoSeccion'
-import { useToast } from '../../components/Toaster'
-import { useAuth } from '../../auth/AuthContext'
-import { etfApi } from '../../services/etfApi'
-import { useAhora } from '../../services/clock'
-import { env } from '../../config/env'
-import { REGLAS } from '../../config/businessRules'
-import { ESTADOS_INSTRUCCION, ESTADOS_ORDEN, MATCHING, TIPOS_ORDEN } from '../../domain/statusCatalog'
-import { aDate, fmtDiaCorto, fmtEntero, fmtFecha, fmtFechaCorta, fmtFechaHoraCorta, fmtHora, fmtMonto } from '../../domain/format'
-import { puedeEditar, ventanaDe } from '../../domain/orderRules'
-import { EstadoOrden, TipoBadge, requiereMiAccion, textoCash } from './ordenes.shared'
+import { Alert, Button, ButtonDropdown, Link, Panel, Table, Tag } from '../../../shared/ui'
+import Icon from '../../../shared/components/Icon'
+import PageHeader from '../../../shared/components/PageHeader'
+import StatusBadge from '../../../shared/components/StatusBadge'
+import KeyValue from '../../../shared/components/KeyValue'
+import Stepper from '../../../shared/components/Stepper'
+import DisabledReason from '../../../shared/components/DisabledReason'
+import ConfirmDialog from '../../../shared/components/ConfirmDialog'
+import useIrA from '../../../shared/hooks/useIrA'
+import { Cargando, ErrorSeccion } from '../../../shared/components/EstadoSeccion'
+import { useToast } from '../../../shared/components/Toaster'
+import { useAuth } from '../../auth/AuthProvider'
+import { useAhora } from '../../../core/clock'
+import { env } from '../../../core/env'
+import { REGLAS } from '../../../domain/jornada/reglas'
+import { ESTADOS_INSTRUCCION, ESTADOS_ORDEN, MATCHING, TIPOS_ORDEN } from '../../../domain/orders/estados'
+import { aDate, fmtDiaCorto, fmtEntero, fmtFecha, fmtFechaCorta, fmtFechaHoraCorta, fmtHora, fmtMonto } from '../../../shared/format/format'
+import { puedeEditar } from '../../../domain/orders/orderRules'
+import { ventanaDe } from '../../../domain/jornada/ventana'
+import { EstadoOrden, TipoBadge, requiereMiAccion, textoCash } from '../components/ordenes.shared'
+import { useCancelarOrden, useOrden } from '../hooks/useOrdenes'
+// MOCK: selector de escenario de la simulación (F07).
+import EscenarioDeOrden from '../../simulacion/components/EscenarioDeOrden'
 
 const ROL_INTERVINIENTE = { AP: 'AP', EMISOR: 'Emisor', CAJA: 'CVSA' }
 
@@ -81,7 +83,8 @@ export default function OrdenDetallePage() {
   const irA = useIrA()
   const toast = useToast()
   const ahora = useAhora(15000)
-  const carga = useCarga(() => etfApi.getOrden(id), [id, rol], { vivo: true, cadaMs: 30000 })
+  const carga = useOrden(id)
+  const cancelarOrden = useCancelarOrden()
   const [cancelar, setCancelar] = useState(false)
   const [enviando, setEnviando] = useState(false)
   const [errorAccion, setErrorAccion] = useState(null)
@@ -90,20 +93,20 @@ export default function OrdenDetallePage() {
 
   // F06: si el estado cambia mientras se mira, aviso + resaltado, sin mover el scroll.
   useEffect(() => {
-    const o = carga.datos
+    const o = carga.data
     if (!o) return
     if (anterior.current && anterior.current.id === o.id && anterior.current.estado !== o.derivada.estado) {
       setCambio({ de: anterior.current.estado, a: o.derivada.estado })
     }
     anterior.current = { id: o.id, estado: o.derivada.estado }
-  }, [carga.datos])
+  }, [carga.data])
 
   const migas = [{ label: 'Panel', ruta: '/panel' }, { label: 'Órdenes', ruta: '/ordenes' }, { label: `#${id}` }]
 
   if (carga.error?.code === 'ETF_FORBIDDEN') {
     return <Navigate to="/acceso-denegado" replace state={{ accion: 'ordenes.ver', desde: `/ordenes/${id}` }} />
   }
-  if (carga.cargando) {
+  if (carga.isLoading) {
     return (
       <>
         <PageHeader migas={migas} titulo={`Orden #${id}`} />
@@ -122,7 +125,7 @@ export default function OrdenDetallePage() {
             <ErrorSeccion
               error={carga.error}
               titulo={carga.error.code === 'ETF_NOT_FOUND' ? `No encontramos la orden #${id}.` : 'No pudimos cargar la orden.'}
-              onReintentar={carga.error.code === 'ETF_NOT_FOUND' ? undefined : carga.recargar}
+              onReintentar={carga.error.code === 'ETF_NOT_FOUND' ? undefined : carga.refetch}
               secundaria="Volver a órdenes"
               onSecundaria={() => navigate('/ordenes')}
             />
@@ -132,7 +135,7 @@ export default function OrdenDetallePage() {
     )
   }
 
-  const o = carga.datos
+  const o = carga.data
   const d = o.derivada
   const tipo = TIPOS_ORDEN[o.tipo]
   const esDueno = rol === 'AP' && o.apId === sesion.user.entityId
@@ -144,10 +147,9 @@ export default function OrdenDetallePage() {
     setEnviando(true)
     setErrorAccion(null)
     try {
-      await etfApi.cancelarOrden(o.id)
+      await cancelarOrden.mutateAsync(o.id)
       setCancelar(false)
       toast.mostrar({ estado: 'positive', titulo: 'Orden cancelada.', texto: v.abierta ? 'Podés cargar una nueva mientras la ventana siga abierta.' : undefined })
-      carga.recargar()
     } catch (e) {
       setErrorAccion(e)
     } finally {
@@ -223,7 +225,7 @@ export default function OrdenDetallePage() {
         </div>
       )}
 
-      {env.USE_MOCKS && !cancelada && <Simulacion orden={o} />}
+      {env.USE_MOCKS && !cancelada && <EscenarioDeOrden orden={o} />}
 
       <div className="etf-columna etf-columna--principal">
         <Panel size="M" title="Situación actual">
@@ -338,26 +340,6 @@ export default function OrdenDetallePage() {
         </ConfirmDialog>
       )}
     </>
-  )
-}
-
-/** MOCK: selector de escenario de simulación (F07). Se elimina al integrar. */
-function Simulacion({ orden }) {
-  const opciones = etfApi.simulacion.escenarios[orden.tipo]
-  const actual = opciones.find((e) => e.id === orden.escenario) ?? opciones[0]
-  return (
-    <div className="layout-span-12 etf-simulacion">
-      <Tag color="purple" icon={<Icon name="science" />}>
-        Simulación
-      </Tag>
-      <span className="etf-nota">Destino de la orden al avanzar la hora simulada:</span>
-      <ButtonDropdown
-        size="small"
-        label={`Escenario: ${actual.label}`}
-        options={opciones.map((e) => ({ label: e.label, selected: e.id === actual.id }))}
-        onSelect={(label) => etfApi.simulacion.cambiarEscenario(orden.id, opciones.find((e) => e.label === label).id)}
-      />
-    </div>
   )
 }
 

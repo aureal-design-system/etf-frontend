@@ -3,10 +3,10 @@
  * feriados. Funciones puras: reciben la lista de feriados, no la buscan.
  *
  * TODO-BACKEND: el calendario de días hábiles debe venir del servidor
- * (DDL `MAE_DIA_HABIL`); hoy los feriados salen de `mocks/schedule.js`.
+ * (DDL `MAE_DIA_HABIL`); hoy los feriados salen de `feriados.ts`.
  */
-import { FERIADOS } from '../mocks/schedule'
-import { aDate, isoFecha } from './format'
+import { FERIADOS } from './feriados'
+import { aDate, isoFecha } from '../../shared/format/format'
 
 export function esHabil(iso, feriados = FERIADOS) {
   const d = aDate(iso)

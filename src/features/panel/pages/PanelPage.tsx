@@ -51,21 +51,23 @@
  *   - Qué métricas de cumplimiento de horarios T0/T1 quiere ver negocio (F01, puntos abiertos).
  */
 import { useNavigate } from 'react-router'
-import { Alert, Button, ButtonDropdown, Card, Link, Panel, Table, Tag } from '../../components/ui'
-import Icon from '../../components/Icon'
-import PageHeader from '../../components/PageHeader'
-import StatusBadge from '../../components/StatusBadge'
-import DisabledReason from '../../components/DisabledReason'
-import useCarga from '../../components/useCarga'
-import useIrA from '../../components/useIrA'
-import { Cargando, ErrorSeccion, Vacio } from '../../components/EstadoSeccion'
-import { useAuth } from '../../auth/AuthContext'
-import { etfApi } from '../../services/etfApi'
-import { useAhora } from '../../services/clock'
-import { REGLAS } from '../../config/businessRules'
-import { ESTADOS_PCF, TONOS } from '../../domain/statusCatalog'
-import { fmtDiaLargoTitulo, fmtDuracion, fmtHora, fmtMonto, fmtNumero, fmtPct, isoFecha } from '../../domain/format'
-import { textoVentana, ventanaDe } from '../../domain/orderRules'
+import { useMarcarRechazoVisto } from '../../aps/hooks/useAps'
+import { useMarcarLeida, useNotificaciones } from '../../notificaciones/hooks/useNotificaciones'
+import { useContadores, usePcfDeHoy, useTareas } from '../hooks/usePanel'
+import { Alert, Button, ButtonDropdown, Card, Link, Panel, Table, Tag } from '../../../shared/ui'
+import Icon from '../../../shared/components/Icon'
+import PageHeader from '../../../shared/components/PageHeader'
+import StatusBadge from '../../../shared/components/StatusBadge'
+import DisabledReason from '../../../shared/components/DisabledReason'
+import useIrA from '../../../shared/hooks/useIrA'
+import { Cargando, ErrorSeccion, Vacio } from '../../../shared/components/EstadoSeccion'
+import { useAuth } from '../../auth/AuthProvider'
+import { useAhora } from '../../../core/clock'
+import { REGLAS } from '../../../domain/jornada/reglas'
+import { ESTADOS_PCF } from '../../../domain/pcf/estados'
+import { TONOS } from '../../../shared/components/tonos'
+import { fmtDiaLargoTitulo, fmtDuracion, fmtHora, fmtMonto, fmtNumero, fmtPct, isoFecha } from '../../../shared/format/format'
+import { textoVentana, ventanaDe } from '../../../domain/jornada/ventana'
 
 /** Prioridad de una tarea de «Para hoy»: el color nunca va solo (Tag con ícono y texto). */
 const PRIORIDAD = { danger: 'Urgente', warning: 'Atención', info: 'Aviso' }
@@ -86,14 +88,16 @@ export default function PanelPage() {
   const ahora = useAhora(30000)
   const v = ventanaDe(ahora)
 
-  const tareas = useCarga(() => etfApi.getTareasPendientes(), [rol], { vivo: true })
-  const pcfs = useCarga(() => etfApi.getPcfResumenHoy(), [rol], { vivo: true })
-  const contadores = useCarga(() => etfApi.getContadoresOrdenes(), [rol], { vivo: true })
-  const notificaciones = useCarga(() => etfApi.getNotificaciones(), [rol], { vivo: true })
+  const tareas = useTareas()
+  const pcfs = usePcfDeHoy()
+  const contadores = useContadores()
+  const notificaciones = useNotificaciones()
+  const marcarLeida = useMarcarLeida()
+  const marcarRechazoVisto = useMarcarRechazoVisto()
 
   const sinAlcance = rol === 'AP' && scope('pcf.ver').length === 0
   const pendiente = pendientes()[0]
-  const criticas = (notificaciones.datos ?? []).filter((n) => n.severidad === 'danger' && !n.leida && n.tipo === 'ORDEN')
+  const criticas = (notificaciones.data ?? []).filter((n) => n.severidad === 'danger' && !n.leida && n.tipo === 'ORDEN')
 
   const subtitulo = `${fmtDiaLargoTitulo(isoFecha(ahora))} · ${textoVentana(v)}${v.fase === 'ABIERTA' ? ` (faltan ${fmtDuracion(v.restanteMs)})` : ''}`
 
@@ -148,7 +152,7 @@ export default function PanelPage() {
             description={n.texto}
             closeIcon={false}
             actionLabel="Ver detalle"
-            onAction={() => etfApi.marcarLeida(n.id).then(() => navigate(n.destino))}
+            onAction={() => marcarLeida.mutateAsync(n.id).then(() => navigate(n.destino))}
           />
         </div>
       ))}
@@ -160,8 +164,8 @@ export default function PanelPage() {
           subtitle="Lo que requiere tu acción, con el acceso directo para resolverlo."
           interactive={false}
           pagination={false}
-          loading={tareas.cargando ? 'skeleton' : false}
-          error={tareas.error ? { title: 'No pudimos cargar tus tareas.', description: tareas.error.message, onRetry: tareas.recargar } : null}
+          loading={tareas.isLoading ? 'skeleton' : false}
+          error={tareas.error ? { title: 'No pudimos cargar tus tareas.', description: tareas.error.message, onRetry: tareas.refetch } : null}
           columns={[
             {
               id: 'tono',
@@ -181,7 +185,7 @@ export default function PanelPage() {
                   type="tertiary"
                   size="small"
                   onClick={() => {
-                    if (t.autorizacionId) etfApi.marcarRechazoVisto(t.autorizacionId)
+                    if (t.autorizacionId) marcarRechazoVisto.mutate(t.autorizacionId)
                     navigate(t.destino)
                   }}
                 >
@@ -190,7 +194,7 @@ export default function PanelPage() {
               ),
             },
           ]}
-          data={tareas.datos ?? []}
+          data={tareas.data ?? []}
           getRowId={(t) => t.id}
           getRowLabel={(t) => t.texto}
           emptyState={{
@@ -202,18 +206,18 @@ export default function PanelPage() {
         />
 
         <Panel size="M" title="PCF de hoy" subtitle="El estado decide si se puede operar: sin PCF válido, la operatoria del ETF queda suspendida.">
-          {pcfs.cargando ? (
+          {pcfs.isLoading ? (
             <Cargando lineas={4} label="Cargando el estado del PCF" />
           ) : pcfs.error ? (
-            <ErrorSeccion error={pcfs.error} titulo="No pudimos cargar el estado del PCF." onReintentar={pcfs.recargar} />
+            <ErrorSeccion error={pcfs.error} titulo="No pudimos cargar el estado del PCF." onReintentar={pcfs.refetch} />
           ) : (
             <>
               <div className="etf-tarjetas">
-                {pcfs.datos.map((e) => (
+                {pcfs.data.map((e) => (
                   <TarjetaPcf key={e.id} etf={e} rol={rol} ahora={ahora} onVer={() => navigate(`/pcf/${e.id}`)} />
                 ))}
               </div>
-              {pcfs.datos.length === 1 && pcfs.datos[0].pcfHoy.valuacion && <PosicionesPrincipales etf={pcfs.datos[0]} />}
+              {pcfs.data.length === 1 && pcfs.data[0].pcfHoy.valuacion && <PosicionesPrincipales etf={pcfs.data[0]} />}
             </>
           )}
         </Panel>
@@ -226,8 +230,8 @@ export default function PanelPage() {
           subtitle="Cada estado abre Órdenes con ese filtro."
           interactive={false}
           pagination={false}
-          loading={contadores.cargando ? 'skeleton' : false}
-          error={contadores.error ? { title: 'No pudimos cargar los contadores.', description: contadores.error.message, onRetry: contadores.recargar } : null}
+          loading={contadores.isLoading ? 'skeleton' : false}
+          error={contadores.error ? { title: 'No pudimos cargar los contadores.', description: contadores.error.message, onRetry: contadores.refetch } : null}
           columns={[
             {
               id: 'label',
@@ -241,9 +245,9 @@ export default function PanelPage() {
                 )
               },
             },
-            { id: 'cantidad', header: 'Órdenes', type: 'number', cell: (c) => contadores.datos?.[c.id] ?? 0 },
+            { id: 'cantidad', header: 'Órdenes', type: 'number', cell: (c) => contadores.data?.[c.id] ?? 0 },
           ]}
-          data={contadores.datos ? CONTADORES : []}
+          data={contadores.data ? CONTADORES : []}
           getRowId={(c) => c.id}
           getRowLabel={(c) => c.label}
         />

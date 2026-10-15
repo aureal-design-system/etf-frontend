@@ -27,6 +27,7 @@
  *   «Ingresar» → Button primary large, a todo el ancho
  *   «¿Olvidaste la contraseña?» → Link centrado → Modal S informative
  *   Usuarios de prueba → Link → Drawer con Cards S clickeables
+ *     (`simulacion/UsuariosDePrueba`, datos de `GET /__sim/usuarios`)
  *   Error de credenciales / «Cerraste sesión.» → Alert large sobre el título
  *
  * TRAZABILIDAD
@@ -56,17 +57,14 @@
  */
 import { useEffect, useRef, useState } from 'react'
 import { Navigate, useLocation, useNavigate, useSearchParams } from 'react-router'
-import { Alert, Button, Card, Drawer, Input, Link, Modal, Tag } from '../../components/ui'
-import Icon from '../../components/Icon'
-import AuthLayout from '../../layouts/AuthLayout'
-import { useAuth } from '../../auth/AuthContext'
-import { env } from '../../config/env'
+import { Alert, Button, Input, Link, Modal } from '../../../shared/ui'
+import Icon from '../../../shared/components/Icon'
+import AuthLayout from '../../../layouts/AuthLayout'
+import { useAuth } from '../AuthProvider'
+import { env } from '../../../core/env'
 // MOCK: los «Usuarios de prueba» son el login temporal mismo (F00); se eliminan con Okta.
-import { USUARIOS, PASSWORD_MOCK } from '../../mocks/users'
-import { textoDeError } from '../../services/errors'
-
-const TAG_ROL = (u) => (u.username.startsWith('caja') ? 'Caja' : u.username.startsWith('emisor') ? 'Emisor' : u.username.startsWith('balanz') ? 'Multi-rol' : 'AP')
-const COLOR_ROL = { Caja: 'purple', Emisor: 'blue', 'Multi-rol': 'orange', AP: 'teal' }
+import UsuariosDePrueba from '../../simulacion/components/UsuariosDePrueba'
+import { textoDeError } from '../../../core/http/errors'
 
 export default function LoginPage() {
   const { sesion, login } = useAuth()
@@ -75,14 +73,14 @@ export default function LoginPage() {
   const [params] = useSearchParams()
   const [usuario, setUsuario] = useState('')
   const [clave, setClave] = useState('')
-  const [errores, setErrores] = useState({})
-  const [error, setError] = useState(null)
+  const [errores, setErrores] = useState<{ usuario?: string; clave?: string }>({})
+  const [error, setError] = useState<any>(null)
   const [cargando, setCargando] = useState(false)
   const [olvido, setOlvido] = useState(false)
   const [prueba, setPrueba] = useState(false)
-  const formRef = useRef(null)
+  const formRef = useRef<HTMLDivElement>(null)
   const redirect = params.get('redirect') || '/panel'
-  const conPrueba = env.AUTH_MODE === 'mock'
+  const conPrueba = env.AUTH_MODE === 'mock' && env.USE_MOCKS
 
   useEffect(() => {
     document.title = 'Ingresar · ETF Mercado Primario'
@@ -90,10 +88,10 @@ export default function LoginPage() {
 
   if (sesion?.activeRole) return <Navigate to="/panel" replace />
 
-  const enfocar = (selector) => setTimeout(() => formRef.current?.querySelector(selector)?.focus(), 0)
+  const enfocar = (selector: string) => setTimeout(() => formRef.current?.querySelector<HTMLElement>(selector)?.focus(), 0)
 
   const ingresar = async () => {
-    const nuevos = {}
+    const nuevos: { usuario?: string; clave?: string } = {}
     if (!usuario.trim()) nuevos.usuario = 'Ingresá tu usuario.'
     if (!clave) nuevos.clave = 'Ingresá tu contraseña.'
     setErrores(nuevos)
@@ -116,16 +114,16 @@ export default function LoginPage() {
     }
   }
 
-  const alEnter = (e) => {
+  const alEnter = (e: React.KeyboardEvent) => {
     if (e.key === 'Enter') {
       e.preventDefault()
       ingresar()
     }
   }
 
-  const elegirPrueba = (u) => {
-    setUsuario(u.username)
-    setClave(PASSWORD_MOCK)
+  const elegirPrueba = (username: string, password: string) => {
+    setUsuario(username)
+    setClave(password)
     setErrores({})
     setError(null)
     setPrueba(false)
@@ -207,27 +205,7 @@ export default function LoginPage() {
         </Modal>
       )}
 
-      {prueba && (
-        <Drawer fixed title="Usuarios de prueba" onClose={() => setPrueba(false)} className="etf-login__drawer">
-          <div className="etf-login__prueba">
-            <p className="etf-nota">
-              Acceso temporal hasta integrar Okta. Contraseña de todos: <strong>{PASSWORD_MOCK}</strong>. Elegí uno para completar los campos.
-            </p>
-            {USUARIOS.map((u) => (
-              <Card
-                key={u.username}
-                size="S"
-                tag={<Tag color={COLOR_ROL[TAG_ROL(u)]} showIcon={false}>{TAG_ROL(u)}</Tag>}
-                title={u.resumen}
-                info={`${u.displayName} · ${u.username}`}
-                slot={u.prueba}
-                cardLabel={`Usar el usuario de prueba ${u.username}: ${u.resumen}`}
-                onClick={() => elegirPrueba(u)}
-              />
-            ))}
-          </div>
-        </Drawer>
-      )}
+      {prueba && <UsuariosDePrueba onElegir={elegirPrueba} onCerrar={() => setPrueba(false)} />}
     </AuthLayout>
   )
 }

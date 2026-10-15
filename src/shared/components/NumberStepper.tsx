@@ -7,10 +7,23 @@
  * porque el requerimiento pide «campo numérico entero con botones −/+».
  * Candidata a entrar al kit: que lo decida diseño.
  */
-import { CircularButton, Input } from './ui'
+import { CircularButton, Input } from '../ui'
 import Icon from './Icon'
 
-export default function NumberStepper({ label, value, onChange, onBlur, min = 1, max = 9999, error, ayuda, disabled = false, unidad = 'UMC' }) {
+interface Props {
+  label: string
+  value: string | number
+  onChange: (valor: string) => void
+  onBlur?: () => void
+  min?: number
+  max?: number
+  error?: string | null
+  ayuda?: string | null
+  disabled?: boolean
+  unidad?: string
+}
+
+export default function NumberStepper({ label, value, onChange, onBlur, min = 1, max = 9999, error, ayuda, disabled = false, unidad = 'UMC' }: Props) {
   const n = Number(value) || 0
   const cambiar = (delta) => onChange(String(Math.min(max, Math.max(min, n + delta))))
   return (

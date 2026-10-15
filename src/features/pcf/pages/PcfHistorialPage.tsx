@@ -26,23 +26,22 @@
  *   - Retención del historial (TODO-NEGOCIO).
  */
 import { useNavigate, useParams } from 'react-router'
-import { ButtonDropdown, Table } from '../../components/ui'
-import Icon from '../../components/Icon'
-import PageHeader from '../../components/PageHeader'
-import StatusBadge from '../../components/StatusBadge'
-import useCarga from '../../components/useCarga'
-import { useAuth } from '../../auth/AuthContext'
-import { etfApi } from '../../services/etfApi'
-import { clock } from '../../services/clock'
-import { REGLAS } from '../../config/businessRules'
-import { ESTADOS_DISTRIBUCION, ESTADOS_PCF } from '../../domain/statusCatalog'
-import { aDate, fmtFecha, fmtHora, isoFecha } from '../../domain/format'
+import { ButtonDropdown, Table } from '../../../shared/ui'
+import { usePcfHistorial } from '../hooks/usePcf'
+import Icon from '../../../shared/components/Icon'
+import PageHeader from '../../../shared/components/PageHeader'
+import StatusBadge from '../../../shared/components/StatusBadge'
+import { useAuth } from '../../auth/AuthProvider'
+import { clock } from '../../../core/clock'
+import { REGLAS } from '../../../domain/jornada/reglas'
+import { ESTADOS_DISTRIBUCION, ESTADOS_PCF } from '../../../domain/pcf/estados'
+import { aDate, fmtFecha, fmtHora, isoFecha } from '../../../shared/format/format'
 
 export default function PcfHistorialPage() {
   const { etfId } = useParams()
   const { rol, scope } = useAuth()
   const navigate = useNavigate()
-  const carga = useCarga(() => etfApi.getPcfHistorial(etfId), [etfId, rol], { vivo: true })
+  const carga = usePcfHistorial(etfId)
 
   const hoy = clock.now()
   const desde = new Date(hoy)
@@ -70,8 +69,8 @@ export default function PcfHistorialPage() {
         key={etfId}
         title="Versiones"
         subtitle={`Por defecto, los últimos ${REGLAS.HISTORIAL_DIAS_DEFAULT} días.`}
-        loading={carga.cargando ? 'skeleton' : carga.actualizando ? 'refresh' : false}
-        error={carga.error ? { title: 'No pudimos cargar el historial.', description: carga.error.message, onRetry: carga.recargar } : null}
+        loading={carga.isLoading ? 'skeleton' : carga.isRefetching ? 'refresh' : false}
+        error={carga.error ? { title: 'No pudimos cargar el historial.', description: carga.error.message, onRetry: carga.refetch } : null}
         filters={[
           { id: 'desde', columnId: 'fecha', label: 'Desde', type: 'date', operator: 'from', groupLabel: 'Fecha' },
           { id: 'hasta', columnId: 'fecha', label: 'Hasta', type: 'date', operator: 'to' },
@@ -109,7 +108,7 @@ export default function PcfHistorialPage() {
             cell: (r) => (r.distribucion ? <StatusBadge catalogo={ESTADOS_DISTRIBUCION} estado={r.distribucion} /> : '—'),
           },
         ]}
-        data={carga.datos ?? []}
+        data={carga.data ?? []}
         getRowId={(r) => r.id}
         getRowLabel={(r) => `PCF del ${fmtFecha(r.fecha)} versión ${r.version}`}
         onRowClick={(r) => navigate(`/pcf/${etfId}/version/${r.id}`)}

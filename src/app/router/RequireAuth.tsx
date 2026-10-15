@@ -5,7 +5,7 @@
  * `/seleccionar-rol`.
  */
 import { Navigate, Outlet, useLocation } from 'react-router'
-import { useAuth } from './AuthContext'
+import { useAuth } from '../../features/auth/AuthProvider'
 
 export default function RequireAuth() {
   const { sesion } = useAuth()

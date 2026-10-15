@@ -4,7 +4,7 @@
  * soporte · Reintentar / Ir al panel. Nadie queda atascado (README principio 1).
  */
 import { useRouteError } from 'react-router'
-import { ErrorState, Panel } from '../components/ui'
+import { ErrorState, Panel } from '../../shared/ui'
 
 export default function ErrorRuta({ enShell = false }) {
   const error = useRouteError()

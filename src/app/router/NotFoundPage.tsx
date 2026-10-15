@@ -5,8 +5,8 @@
  *   doc 02 §4: «Rutas inexistentes → 404 con "Ir al panel"».
  */
 import { useNavigate } from 'react-router'
-import { ErrorState, Panel } from '../../components/ui'
-import PageHeader from '../../components/PageHeader'
+import { ErrorState, Panel } from '../../shared/ui'
+import PageHeader from '../../shared/components/PageHeader'
 
 export default function NotFoundPage() {
   const navigate = useNavigate()

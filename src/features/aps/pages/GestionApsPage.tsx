@@ -46,18 +46,17 @@
  */
 import { useEffect, useState } from 'react'
 import { useSearchParams } from 'react-router'
-import { Button, ButtonDropdown, Drawer, Radiobutton, Searchbar, Table, Tag } from '../../components/ui'
-import Icon from '../../components/Icon'
-import PageHeader from '../../components/PageHeader'
-import StatusBadge from '../../components/StatusBadge'
-import ConfirmDialog from '../../components/ConfirmDialog'
-import useCarga from '../../components/useCarga'
-import { Cargando, ErrorSeccion } from '../../components/EstadoSeccion'
-import { useToast } from '../../components/Toaster'
-import { useAuth } from '../../auth/AuthContext'
-import { etfApi } from '../../services/etfApi'
-import { ESTADOS_AUTORIZACION } from '../../domain/statusCatalog'
-import { aDate, fmtFechaHoraCorta } from '../../domain/format'
+import { Button, ButtonDropdown, Drawer, Radiobutton, Searchbar, Table, Tag } from '../../../shared/ui'
+import Icon from '../../../shared/components/Icon'
+import PageHeader from '../../../shared/components/PageHeader'
+import StatusBadge from '../../../shared/components/StatusBadge'
+import ConfirmDialog from '../../../shared/components/ConfirmDialog'
+import { Cargando, ErrorSeccion } from '../../../shared/components/EstadoSeccion'
+import { useToast } from '../../../shared/components/Toaster'
+import { useAuth } from '../../auth/AuthProvider'
+import { useApsDeEtf, useCancelarSolicitudAp, useCandidatos, useRevocarAp, useSolicitarAp } from '../hooks/useAps'
+import { ESTADOS_AUTORIZACION } from '../../../domain/aps/estados'
+import { aDate, fmtFechaHoraCorta } from '../../../shared/format/format'
 
 export default function GestionApsPage() {
   const { scope, rol } = useAuth()
@@ -65,25 +64,27 @@ export default function GestionApsPage() {
   const [params, setParams] = useSearchParams()
   const etfs = scope('aps.gestionar')
   const etfId = etfs.includes(params.get('etf')) ? params.get('etf') : etfs[0]
-  const aps = useCarga(() => etfApi.getApsDeEtf(etfId), [etfId, rol], { vivo: true })
+  const aps = useApsDeEtf(etfId)
+  const cancelarSolicitud = useCancelarSolicitudAp()
+  const revocarAp = useRevocarAp()
   const [panel, setPanel] = useState(false)
   const [dialogo, setDialogo] = useState(null) // { tipo: 'cancelar' | 'revocar', fila }
   const [enviando, setEnviando] = useState(false)
   const [errorDialogo, setErrorDialogo] = useState(null)
   const [resaltadas, setResaltadas] = useState([])
 
-  const activos = (aps.datos ?? []).filter((a) => a.estado === 'ACTIVA').length
+  const activos = (aps.data ?? []).filter((a) => a.estado === 'ACTIVA').length
 
   const ejecutar = async () => {
     setEnviando(true)
     setErrorDialogo(null)
     try {
-      if (dialogo.tipo === 'cancelar') await etfApi.cancelarSolicitudAp(dialogo.fila.id)
-      else await etfApi.revocarAp(dialogo.fila.id)
+      if (dialogo.tipo === 'cancelar') await cancelarSolicitud.mutateAsync(dialogo.fila.id)
+      else await revocarAp.mutateAsync(dialogo.fila.id)
       toast.mostrar({ estado: 'positive', titulo: dialogo.tipo === 'cancelar' ? 'Solicitud cancelada.' : `${dialogo.fila.entidad} quedó revocado en ${etfId}.` })
       setResaltadas([dialogo.fila.id])
       setDialogo(null)
-      aps.recargar()
+      aps.refetch()
     } catch (e) {
       setErrorDialogo(e)
     } finally {
@@ -102,7 +103,7 @@ export default function GestionApsPage() {
             {etfs.length > 1 && (
               <ButtonDropdown
                 size="small"
-                label={`ETF: ${etfId}${aps.datos ? ` · ${activos} ${activos === 1 ? 'AP activo' : 'APs activos'}` : ''}`}
+                label={`ETF: ${etfId}${aps.data ? ` · ${activos} ${activos === 1 ? 'AP activo' : 'APs activos'}` : ''}`}
                 options={etfs.map((id) => ({ label: id, selected: id === etfId }))}
                 onSelect={(id) => setParams({ etf: id })}
               />
@@ -118,8 +119,8 @@ export default function GestionApsPage() {
         key={etfId}
         title={`APs de ${etfId}`}
         subtitle="Los rechazos muestran el motivo de Caja en la fila."
-        loading={aps.cargando ? 'skeleton' : aps.actualizando ? 'refresh' : false}
-        error={aps.error ? { title: 'No pudimos cargar los APs.', description: aps.error.message, onRetry: aps.recargar } : null}
+        loading={aps.isLoading ? 'skeleton' : aps.isRefetching ? 'refresh' : false}
+        error={aps.error ? { title: 'No pudimos cargar los APs.', description: aps.error.message, onRetry: aps.refetch } : null}
         columns={[
           { id: 'entidad', header: 'Entidad', cell: (r) => <strong>{r.entidad}</strong> },
           { id: 'estado', header: 'Estado', type: 'status', cell: (r) => <StatusBadge catalogo={ESTADOS_AUTORIZACION} estado={r.estado} /> },
@@ -128,8 +129,8 @@ export default function GestionApsPage() {
           { id: 'resueltaPor', header: 'Resuelto por', cell: (r) => r.resueltaPor ?? '—' },
           { id: 'motivo', header: 'Motivo', cell: (r) => (r.estado === 'RECHAZADA' ? `«${r.motivo}»` : '—'), maxWidth: '24rem' },
         ]}
-        data={aps.datos ?? []}
-        pagination={(aps.datos?.length ?? 0) > 10}
+        data={aps.data ?? []}
+        pagination={(aps.data?.length ?? 0) > 10}
         getRowId={(r) => r.id}
         getRowLabel={(r) => r.entidad}
         highlightedRowIds={resaltadas}
@@ -152,7 +153,7 @@ export default function GestionApsPage() {
           onSolicitada={(nueva) => {
             setPanel(false)
             setResaltadas([nueva.id])
-            aps.recargar()
+            aps.refetch()
             toast.mostrar({ estado: 'positive', titulo: 'Autorización solicitada.', texto: 'Queda pendiente de aprobación de Caja.' })
           }}
         />
@@ -200,7 +201,7 @@ export default function GestionApsPage() {
 }
 
 function textoRevocar(fila, etfId) {
-  const n = etfApi.contarOrdenesDeHoyDelAp(etfId, fila.entidadId)
+  const n = fila.ordenesHoy ?? 0
   const ordenes = n ? `Las ${n} ${n === 1 ? 'orden que ya registró' : 'órdenes que ya registró'} hoy no se ven afectadas.` : 'No tiene órdenes registradas hoy.'
   return `${fila.entidad} deja de poder cargar órdenes de ${etfId}. ${ordenes}`
 }
@@ -213,20 +214,21 @@ function AutorizarApPanel({ etfId, onCerrar, onSolicitada }) {
   const [error, setError] = useState(null)
   const [errorCampo, setErrorCampo] = useState(null)
   const [busqueda, setBusqueda] = useState('')
-  const candidatos = useCarga(() => etfApi.buscarEntidadesCandidatas(etfId, busqueda), [etfId, busqueda])
+  const candidatos = useCandidatos(etfId, busqueda)
+  const solicitarAp = useSolicitarAp()
 
   useEffect(() => {
     const t = setTimeout(() => setBusqueda(texto), 250)
     return () => clearTimeout(t)
   }, [texto])
 
-  const entidad = candidatos.datos?.find((c) => c.id === elegida)
+  const entidad = candidatos.data?.find((c) => c.id === elegida)
 
   const solicitar = async () => {
     setEnviando(true)
     setError(null)
     try {
-      const nueva = await etfApi.solicitarAutorizacionAp(etfId, elegida)
+      const nueva = await solicitarAp.mutateAsync({ etfId, entidadId: elegida })
       onSolicitada(nueva)
     } catch (e) {
       setError(e)
@@ -263,16 +265,16 @@ function AutorizarApPanel({ etfId, onCerrar, onSolicitada }) {
       >
         <div className="etf-form">
           <Searchbar label="Buscar entidad por nombre o código" showLabel placeholder="Ej.: Santander o SAN" value={texto} onChange={setTexto} />
-          {candidatos.cargando ? (
+          {candidatos.isLoading ? (
             <Cargando lineas={4} />
           ) : candidatos.error ? (
-            <ErrorSeccion error={candidatos.error} onReintentar={candidatos.recargar} />
-          ) : candidatos.datos.length === 0 ? (
+            <ErrorSeccion error={candidatos.error} onReintentar={candidatos.refetch} />
+          ) : candidatos.data.length === 0 ? (
             <p className="etf-nota">No encontramos entidades con ese nombre. El alta de entidades nuevas no es parte del MVP.</p>
           ) : (
             <fieldset className="etf-candidatos" aria-describedby={errorCampo ? 'candidato-error' : undefined}>
               <legend className="visually-hidden">Entidad</legend>
-              {candidatos.datos.map((c) => (
+              {candidatos.data.map((c) => (
                 <div key={c.id} className={['etf-candidatos__opcion', c.bloqueo && 'etf-candidatos__opcion--bloqueada'].filter(Boolean).join(' ')}>
                   <Radiobutton
                     name="entidad"

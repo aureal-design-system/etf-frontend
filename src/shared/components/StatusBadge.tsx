@@ -5,11 +5,20 @@
  * `catalogo` es uno de los mapas de `domain/statusCatalog.js`; `detalle`
  * agrega el dato variable («día 2 de 5», «16/10»).
  */
-import { Tag } from './ui'
+import { Tag } from '../ui'
 import Icon from './Icon'
-import { TONOS } from '../domain/statusCatalog'
+import type { DefEstado } from '../../domain/catalogo'
+import { TONOS } from './tonos'
 
-export default function StatusBadge({ catalogo, estado, detalle, corto = true, className }) {
+interface Props {
+  catalogo: Record<string, DefEstado>
+  estado: string | null | undefined
+  detalle?: string | null
+  corto?: boolean
+  className?: string
+}
+
+export default function StatusBadge({ catalogo, estado, detalle, corto = true, className }: Props) {
   const def = catalogo[estado]
   if (!def) return null
   const tono = TONOS[def.tono]
