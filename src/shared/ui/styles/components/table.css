@@ -630,6 +630,11 @@
    blue-900 sobre claro —, el mismo lenguaje de hover de las filas de
    Dual Panel y Access Panel. La fila sube un nivel para que el halo no
    quede tapado por la de abajo. */
+/* Fila de totales (`totalRow`): última de la página, sin hover. */
+.table__row--total > .table__cell {
+  font-weight: var(--typography-weight-semibold);
+}
+
 .table__row--interactiva {
   position: relative;
   transition: box-shadow var(--motion-fast), background-color var(--motion-fast);

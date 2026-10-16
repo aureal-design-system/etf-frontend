@@ -266,7 +266,7 @@ function PcfDetalle({ etfId, pcfId, etfs }) {
         etfId={etfId}
         etfs={etfs}
         avisos={avisoNuevaVersion}
-        sinPcf={!d.habil ? <NoHabil d={d} etfId={etfId} navigate={navigate} /> : sinPcf}
+        onActualizar={() => carga.refetch()}
       />
     )
   }

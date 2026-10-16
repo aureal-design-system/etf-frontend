@@ -46,6 +46,8 @@ export default function EmptyState({
   secondaryAction,
   onPrimary,
   onSecondary,
+  /** Ícono líder del botón primario (p. ej. «Actualizar» con refresh). */
+  primaryIcon = null,
   className = '',
   ...rest
 }) {
@@ -87,7 +89,7 @@ export default function EmptyState({
               </Button>
             )}
             {primaryAction && (
-              <Button type="primary" size={tamañoBoton} onClick={onPrimary}>
+              <Button type="primary" size={tamañoBoton} leadingIcon={primaryIcon} onClick={onPrimary}>
                 {primaryAction}
               </Button>
             )}

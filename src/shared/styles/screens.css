@@ -402,11 +402,6 @@
   font-weight: var(--typography-weight-bold);
 }
 
-/* El Message va a todo el ancho, entre las migas y el título. */
-.etf-pcf-ap__aviso > .message {
-  width: 100%;
-}
-
 /* — Nueva orden (modal L) — */
 /* El body del Modal L reserva el lado derecho para el scrollbar (sin
    padding): el contenido pone el suyo. */
@@ -463,6 +458,18 @@
 /* El Input de nominales en la celda: angosto, alineado con la fila. */
 .etf-nueva-orden__nominales {
   width: 9rem;
+}
+
+/* — InfoToggletip: el «i» junto a un título, con su burbuja en un portal — */
+.etf-info-toggletip {
+  display: inline-flex;
+  vertical-align: middle;
+  margin-inline-start: var(--spacing-8);
+}
+
+.etf-info-toggletip__burbuja {
+  position: fixed;
+  z-index: 40;
 }
 
 /* — KeyValue (<dl>) — */

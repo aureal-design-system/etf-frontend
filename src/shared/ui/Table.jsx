@@ -172,6 +172,11 @@ export default function Table({
   error = null,
   emptyState,
   emptyMessage,
+  /** Fila de totales: `{ [columnId]: contenido }`. Va siempre al final de
+   *  la página, con el estilo de la grilla, y NO se ordena, filtra ni
+   *  pagina con el resto (una fila de datos «Total» saltaba de lugar al
+   *  ordenar). No se muestra si la tabla está vacía. */
+  totalRow = null,
   // — Varios —
   note,
   label,
@@ -744,6 +749,9 @@ export default function Table({
                 description={emptyState?.description}
                 primaryAction={emptyState?.actionLabel ?? primaryAction?.label}
                 onPrimary={emptyState?.onAction ?? primaryAction?.onClick}
+                primaryIcon={emptyState?.actionIcon}
+                secondaryAction={emptyState?.secondaryLabel}
+                onSecondary={emptyState?.onSecondary}
               />
             )}
           </div>
@@ -813,6 +821,20 @@ export default function Table({
         </TableRow>
       )
     })
+    if (totalRow && filasPagina.length) {
+      cuerpo.push(
+        <tr key="__total" className="table__row table__row--total">
+          {conSeleccion && <td className="table__cell table__cell--control" />}
+          {conExpandir && <td className="table__cell table__cell--control" />}
+          {visibles.map((c) => (
+            <TableTC key={c.id} columna={c} fila={{}}>
+              {totalRow[c.id] ?? ''}
+            </TableTC>
+          ))}
+          {conUltima && <td className="table__cell table__cell--actions" />}
+        </tr>,
+      )
+    }
   }
 
   const grilla = (
