@@ -24,6 +24,8 @@
  *     el AP integra en cash y el monto que calcula el sistema
  *   Nota del cash estimado y del horario vinculante → texto
  *   Errores del servidor / orden del día existente → Alert dentro del modal
+ *   Ventana por cerrar (warning, cuenta regresiva) / cerrada (error, sin
+ *     «Registrar») → Alert dentro del modal: la hora sigue corriendo con él abierto
  *
  * TRAZABILIDAD
  *   HU-2.2 «cantidad entera de UMC, > 0» → validateUmc al confirmar
@@ -42,13 +44,16 @@
  */
 import { useState } from 'react'
 import { useNavigate } from 'react-router'
+import { useAhora } from '../../../core/clock'
 import { REGLAS } from '../../../domain/jornada/reglas'
+import { ventanaDe } from '../../../domain/jornada/ventana'
 import { estimarCashConCashInLieu, montoCashInLieu, nominalesDeLaOrden, sentidoCash, validarCashInLieu, validateUmc, type CashInLieuDeclarado } from '../../../domain/orders/orderRules'
 import { TIPOS_ORDEN } from '../../../domain/orders/estados'
 import type { TipoOrden } from '../../../domain/orders/types'
 import type { Pcf, Valuacion } from '../../../domain/pcf/types'
 import { useToast } from '../../../shared/components/Toaster'
 import { fmtEntero, fmtFecha, fmtNumero } from '../../../shared/format/format'
+import { faltan } from '../../pcf/avisosPcf'
 import { textoDeError } from '../../../core/http/errors'
 import { Alert, Divider, Input, Modal, Table, TextSwitch } from '../../../shared/ui'
 import { useOrdenDelDia, useRegistrarOrden } from '../hooks/useOrdenes'
@@ -79,6 +84,8 @@ export default function NuevaOrdenModal({ etf, fecha, pcf, valuacion, onCerrar }
   const [cashInLieu, setCashInLieu] = useState<Record<string, string>>({})
   const [error, setError] = useState<any>(null)
   const delDia = useOrdenDelDia(etf.id, tipo)
+  // La ventana puede cerrar con el modal abierto: se revisa cada 15 s.
+  const ventana = ventanaDe(useAhora(15000))
 
   const creacion = tipo === 'CREACION'
   const n = /^\d+$/.test(umc.trim()) ? Number(umc) : 0
@@ -136,10 +143,29 @@ export default function NuevaOrdenModal({ etf, fecha, pcf, valuacion, onCerrar }
       onPrimary={confirmar}
       onSecondary={onCerrar}
       primaryLoading={registrar.isPending}
-      primaryDisabled={Boolean(existente)}
+      primaryDisabled={Boolean(existente) || !ventana.abierta}
       onClose={onCerrar}
     >
       <div className="etf-nueva-orden">
+        {!ventana.abierta ? (
+          <Alert
+            feedback="error"
+            size="large"
+            title={`La ventana de órdenes cerró a las ${REGLAS.VENTANA_CIERRE}.`}
+            description={`Las órdenes de hoy ya son vinculantes: no se pueden registrar nuevas. La próxima ventana abre a las ${REGLAS.VENTANA_APERTURA} del próximo día hábil.`}
+            closeIcon={false}
+          />
+        ) : (
+          ventana.porCerrar && (
+            <Alert
+              feedback="warning"
+              size="large"
+              title={`La ventana cierra a las ${REGLAS.VENTANA_CIERRE}: faltan ${faltan(ventana.restanteMs ?? 0)}.`}
+              description="Registrá la orden antes del cierre: después queda fuera de horario."
+              closeIcon={false}
+            />
+          )
+        )}
         {existente && (
           <Alert
             feedback="warning"

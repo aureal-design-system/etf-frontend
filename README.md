@@ -158,6 +158,24 @@ Hechos en el design system (`src/components/ui` del repo) y copiados acá (`src/
 
 ---
 
+## Avisos del PCF según la hora (AP)
+
+Los decide `features/pcf/avisosPcf.ts` (función pura) y se actualizan solos (la pantalla re-evalúa cada 15 s y el PCF se re-pide cada 30 s):
+
+| Franja | Aviso | «Nueva orden» | Tabla |
+|---|---|---|---|
+| Día no hábil | informative · no hay PCF ni se cargan órdenes; próxima jornada | deshabilitado | vacía |
+| Sin PCF, antes de las 10:00 | informative · el Emisor todavía no lo publicó | deshabilitado | vacía |
+| Sin PCF (o rechazado), desde las 10:00 | error · operatoria suspendida | deshabilitado | vacía |
+| PCF vigente, antes de las 10:30 | informative · las órdenes se habilitan a las 10:30 (cuenta regresiva) | deshabilitado | canasta |
+| 10:30 a 17:45 | — | habilitado | canasta |
+| 17:45 a 18:00 | warning · la ventana cierra (cuenta regresiva) | habilitado | canasta |
+| Desde las 18:00 | informative · las órdenes de hoy ya son vinculantes; próxima ventana | deshabilitado | canasta |
+
+El modal «Nueva orden» también sigue la hora: avisa cuando la ventana está por cerrar y, si cierra con el modal abierto, lo dice y deshabilita «Registrar orden». Para verlas, usar los atajos de «Hora simulada»; BLZCD no publica PCF el jueves 15/10 (operatoria suspendida).
+
+---
+
 ## Decisiones de negocio confirmadas (16/10/2026)
 
 | # | Tema | Decisión | Dónde vive |

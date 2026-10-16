@@ -136,8 +136,10 @@ function PcfDetalle({ etfId, pcfId, etfs }) {
   const [mostrado, setMostrado] = useState(null)
 
   // F02: el PCF que cambia mientras se mira NUNCA se reemplaza sin avisar.
+  // Si no había PCF (todavía no se publicó), el que llega se muestra solo:
+  // no hay nada que «reemplazar».
   useEffect(() => {
-    if (carga.data && (!mostrado || historico)) setMostrado(carga.data)
+    if (carga.data && (!mostrado || historico || !mostrado.pcf)) setMostrado(carga.data)
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [carga.data])
 

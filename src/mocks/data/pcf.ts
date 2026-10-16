@@ -168,6 +168,9 @@ const ESPECIALES = {
       detalleDistribucion: 'BYMA no confirmó la recepción (timeout 09:02). Reintento automático pendiente.',
     },
   ],
+  // BLZCD — el jueves 15/10 el Emisor no publica PCF: el AP ve la operatoria
+  // suspendida (atajo «T1 19:00» o cualquier hora del 15/10 desde las 10:00).
+  'BLZCD|2026-10-15': [],
   'BLZCD|2026-10-09': [
     { version: 1, hora: '08:47', estado: 'VALIDO', distribucion: 'DISTRIBUIDO' },
   ],

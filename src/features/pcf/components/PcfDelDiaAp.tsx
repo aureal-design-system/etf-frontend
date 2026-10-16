@@ -41,10 +41,14 @@
  *   F02 «Cargar orden con este PCF» → «Nueva orden» con el ETF activo (modal)
  *   HU-1.3 «sin PCF hoy, decirlo sin mostrar el del día anterior» → EmptyState
  *
+ * AVISOS SEGÚN LA HORA
+ *   `avisosDelPcf` (features/pcf/avisosPcf.ts) decide el Alert de la página,
+ *   los textos de la tabla vacía y si «Nueva orden» está habilitado, para
+ *   cada franja: día no hábil, PCF sin publicar (antes / después de las
+ *   10:00), pre-apertura, ventana abierta, por cerrar y vinculante.
+ *
  * SUPUESTOS
  *   - Los montos van con «$» como en el diseño (el resto de la app usa «ARS»).
- *   - Fuera de la ventana de órdenes, un Alert informativo dice por qué
- *     «Nueva orden» está deshabilitado (el diseño no muestra ese estado).
  *
  * PENDIENTES ⚠️
  *   - Descarga del PCF: no está en el diseño del AP; sigue disponible para
@@ -54,7 +58,6 @@ import { useState, type ReactNode } from 'react'
 import { useNavigate } from 'react-router'
 import { useAhora } from '../../../core/clock'
 import type { EtfConPcfHoy } from '../../../domain/etf/types'
-import { REGLAS } from '../../../domain/jornada/reglas'
 import { ventanaDe } from '../../../domain/jornada/ventana'
 import type { EspecieValuada, PcfDelDia } from '../../../domain/pcf/types'
 import Icon from '../../../shared/components/Icon'
@@ -65,6 +68,7 @@ import { fmtEntero, fmtFecha, fmtNumero } from '../../../shared/format/format'
 import { Alert, Button, Input, Panel, Table, Tag } from '../../../shared/ui'
 import { useEtfActivo } from '../../etf/hooks/useEtfActivo'
 import NuevaOrdenModal from '../../orders/components/NuevaOrdenModal'
+import { avisosDelPcf } from '../avisosPcf'
 
 const pesos = (n: number | null | undefined) => (n == null ? '—' : `${n < 0 ? '-' : ''}$ ${fmtNumero(Math.abs(n))}`)
 const porcentaje = (n: number | null | undefined) => (n == null ? '—' : `${fmtNumero(n)} %`)
@@ -85,12 +89,14 @@ interface Props {
 
 export default function PcfDelDiaAp({ d, etfId, etfs, avisos, onActualizar }: Props) {
   const navigate = useNavigate()
-  const ahora = useAhora(30000)
+  // Cada 15 s: la cuenta regresiva del cierre y los cambios de franja se ven solos.
+  const ahora = useAhora(15000)
   const [, elegirEtfActivo] = useEtfActivo()
   const [nuevaOrdenAbierta, setNuevaOrden] = useState(false)
   const v = ventanaDe(ahora)
   const vigente = Boolean(d.pcf && d.valuacion && d.estado === 'VALIDO')
   const val = vigente ? d.valuacion : null
+  const { aviso, vacio, puedeCargar } = avisosDelPcf({ ahora, ventana: v, vigente, etfId })
 
   const cambiarEtf = (opcion: string) => {
     const elegido = etfs.find((e) => opcionEtf(e) === opcion)
@@ -110,7 +116,7 @@ export default function PcfDelDiaAp({ d, etfId, etfs, avisos, onActualizar }: Pr
         showClear={false}
         inputProps={{ readOnly: true, 'aria-label': 'ETF activo' }}
       />
-      <Button type="primary" leadingIcon={<Icon name="add" />} disabled={!vigente || !v.abierta} onClick={() => setNuevaOrden(true)}>
+      <Button type="primary" leadingIcon={<Icon name="add" />} disabled={!puedeCargar} onClick={() => setNuevaOrden(true)}>
         Nueva orden
       </Button>
     </div>
@@ -143,15 +149,9 @@ export default function PcfDelDiaAp({ d, etfId, etfs, avisos, onActualizar }: Pr
 
       {avisos}
 
-      {vigente && !v.abierta && (
+      {aviso && (
         <div className="layout-span-12">
-          <Alert
-            feedback="informative"
-            size="large"
-            title={v.fase === 'PRE_APERTURA' ? `Las órdenes se habilitan a las ${REGLAS.VENTANA_APERTURA}.` : 'Fuera de horario: la ventana de órdenes de hoy cerró.'}
-            description={`Las órdenes se cargan de ${REGLAS.VENTANA_APERTURA} a ${REGLAS.VENTANA_CIERRE} de días hábiles. El PCF sigue disponible para consultar.`}
-            closeIcon={false}
-          />
+          <Alert feedback={aviso.feedback} size="large" title={aviso.titulo} description={aviso.texto} closeIcon={false} />
         </div>
       )}
 
@@ -264,8 +264,8 @@ export default function PcfDelDiaAp({ d, etfId, etfs, avisos, onActualizar }: Pr
         totalRow={val ? { descripcion: 'Total', valor: pesos(val.valorCanasta), pct: '100,00 %' } : null}
         emptyState={{
           illustrationType: 'no data',
-          title: 'Todavía no hay composición para mostrar',
-          description: 'La canasta aparece acá cuando el Emisor publique el PCF de T0 y supere la validación.',
+          title: vacio.titulo,
+          description: vacio.texto,
           secondaryLabel: 'Ver mis órdenes',
           onSecondary: () => navigate('/ordenes'),
           actionLabel: 'Actualizar',
