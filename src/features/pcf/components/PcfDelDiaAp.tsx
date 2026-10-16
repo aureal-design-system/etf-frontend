@@ -124,7 +124,18 @@ export default function PcfDelDiaAp({ d, etfId, etfs, avisos, onActualizar }: Pr
 
   const subtitulo = (
     <span className="etf-pcf-ap__meta">
-      <strong>{d.etf.id}:</strong> {d.etf.nombre} | <strong>Emisor:</strong> {d.etf.emisor} | <strong>Fecha operativa T0:</strong> {fmtFecha(d.fecha)}
+      {/* Cada dato es indivisible: si la línea no entra, corta entre datos. */}
+      <span>
+        <strong>{d.etf.id}:</strong> {d.etf.nombre}
+      </span>{' '}
+      |{' '}
+      <span>
+        <strong>Emisor:</strong> {d.etf.emisor}
+      </span>{' '}
+      |{' '}
+      <span>
+        <strong>Fecha operativa T0:</strong> {fmtFecha(d.fecha)}
+      </span>
     </span>
   )
 

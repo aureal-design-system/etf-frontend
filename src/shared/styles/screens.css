@@ -207,6 +207,9 @@
 
 .etf-page-header__textos {
   display: flex;
+  /* Ocupa lo que dejan las acciones y, si no entra, el texto envuelve:
+     las acciones se quedan en la misma línea que el título. */
+  flex: 1 1 20rem;
   flex-direction: column;
   gap: var(--spacing-8);
   min-width: 0;
@@ -396,6 +399,15 @@
 /* El selector de ETF tiene el ancho del diseño; el texto largo trunca. */
 .etf-pcf-ap__etf {
   width: 19rem;
+}
+
+.etf-pcf-ap__meta {
+  font-size: var(--typography-size-12);
+  line-height: var(--typography-line-height-1-5);
+}
+
+.etf-pcf-ap__meta > span {
+  white-space: nowrap;
 }
 
 .etf-pcf-ap__meta strong {
