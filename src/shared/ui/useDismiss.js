@@ -12,6 +12,11 @@ const EVENTO = 'aureal:panel-abierto'
  * anterior al abrir otro con el mouse, pero abriendo desde el teclado
  * —Tab hasta otro botón y Enter— quedaban dos abiertos. Al abrirse, el
  * panel avisa con un evento y los demás se cierran.
+ *
+ * Escape cierra SÓLO este panel: se escucha en fase de captura y no se
+ * propaga. Antes, con un desplegable abierto dentro de un Drawer o de un
+ * Modal (p. ej. un filtro en el Drawer de filtros de la Table), Escape
+ * cerraba también el Drawer y se perdía lo que se estaba eligiendo.
  */
 export default function useDismiss(ref, open, onDismiss) {
   const onDismissRef = useRef(onDismiss)
@@ -28,15 +33,19 @@ export default function useDismiss(ref, open, onDismiss) {
     const onDocClick = (e) => {
       if (!ref.current?.contains(e.target)) onDismissRef.current()
     }
-    const onKey = (e) => e.key === 'Escape' && onDismissRef.current()
+    const onKey = (e) => {
+      if (e.key !== 'Escape') return
+      e.stopPropagation()
+      onDismissRef.current()
+    }
 
     window.addEventListener(EVENTO, onOtroAbierto)
     document.addEventListener('mousedown', onDocClick)
-    document.addEventListener('keydown', onKey)
+    document.addEventListener('keydown', onKey, true)
     return () => {
       window.removeEventListener(EVENTO, onOtroAbierto)
       document.removeEventListener('mousedown', onDocClick)
-      document.removeEventListener('keydown', onKey)
+      document.removeEventListener('keydown', onKey, true)
     }
   }, [ref, open])
 }

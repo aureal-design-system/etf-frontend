@@ -23,8 +23,9 @@
  *     (no sale del PCF). Deshabilitado sin PCF vigente o fuera de la ventana.
  *   Valuación por UMC → Panel L + KeyValue en 6 columnas; cash in lieu → Tag
  *     «Habilitado» (green) o «Pendiente» (yellow) sin PCF vigente
- *   Composición de la canasta: por UMC → Table del kit (búsqueda, filtros,
- *     orden, paginación, columnas) con fila de Total (`totalRow`, no se
+ *   Composición de la canasta: por UMC → Table del kit (búsqueda, filtros
+ *     como Chips y en el Drawer de filtros —todos a la vez, con el contador
+ *     de aplicados—, orden, paginación, columnas) con fila de Total (`totalRow`, no se
  *     ordena ni pagina) y el régimen de cash in lieu en un Toggletip («i»
  *     junto al título)
  *
@@ -211,6 +212,7 @@ export default function PcfDelDiaAp({ d, etfId, etfs, avisos, onActualizar }: Pr
             : `Sin PCF vigente | fecha operativa: ${fmtFecha(d.fecha)}`
         }
         searchable={Boolean(val)}
+        filterDrawer={Boolean(val)}
         filters={
           val
             ? [

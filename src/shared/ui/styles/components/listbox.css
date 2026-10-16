@@ -484,6 +484,19 @@
 /* Las filas con checkbox o radiobutton no son botones: el control
    nativo maneja el estado y el teclado. */
 .listbox__option--control {
+  /* El padding lo pone el control: así su <label> cubre TODA la fila y
+     un click en cualquier punto la marca. Antes el label medía lo que su
+     texto y tocar a la derecha de una opción corta («YPFD · YPF S.A.»)
+     no hacía nada, aunque la fila mostraba hover y cursor de mano. */
+  padding: 0;
+  cursor: pointer;
+}
+
+.listbox__option--control > :is(.checkbox, .radiobutton) {
+  flex: 1;
+  align-self: stretch;
+  min-width: 0;
+  padding: var(--spacing-8);
   cursor: pointer;
 }
 
