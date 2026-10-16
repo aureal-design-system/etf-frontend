@@ -406,6 +406,13 @@
   line-height: var(--typography-line-height-1-5);
 }
 
+/* Pantallas muy grandes (1920px o más): un poco más grande. */
+@media (width >= 120rem) {
+  .etf-pcf-ap__meta {
+    font-size: var(--typography-size-14);
+  }
+}
+
 .etf-pcf-ap__meta > span {
   white-space: nowrap;
 }
