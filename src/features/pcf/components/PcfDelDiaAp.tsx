@@ -23,9 +23,10 @@
  *     (no sale del PCF). Deshabilitado sin PCF vigente o fuera de la ventana.
  *   Valuación por UMC → Panel L + KeyValue en 6 columnas; cash in lieu → Tag
  *     «Habilitado» (green) o «Pendiente» (yellow) sin PCF vigente
- *   Composición de la canasta: por UMC → Table del kit (búsqueda, filtros
- *     como Chips y en el Drawer de filtros —todos a la vez, con el contador
- *     de aplicados—, orden, paginación, columnas) con fila de Total (`totalRow`, no se
+ *   Composición de la canasta: por UMC → Table del kit (búsqueda, un filtro
+ *     por columna —como Chips y en el Drawer de filtros, todos a la vez,
+ *     con el contador de aplicados; rangos desde / hasta en los números y
+ *     la vigencia—, orden, paginación, columnas) con fila de Total (`totalRow`, no se
  *     ordena ni pagina) y el régimen de cash in lieu en un Toggletip («i»
  *     junto al título)
  *
@@ -77,6 +78,47 @@ const margen = (n: number | null | undefined) => (n == null ? '—' : `${String(
 const opcionEtf = (e: { id: string; nombre: string }) => `${e.id} - ${e.nombre}`
 
 type Fila = EspecieValuada
+
+/** Un rango numérico desde / hasta sobre una columna (se agrupa en un solo criterio). */
+const rango = (columnId: string, label: string) => [
+  { id: `${columnId}Desde`, columnId, label: `${label} desde`, groupLabel: label, type: 'number', operator: 'from', placeholder: '0' },
+  { id: `${columnId}Hasta`, columnId, label: `${label} hasta`, type: 'number', operator: 'to', placeholder: '0' },
+]
+
+/**
+ * Un filtro por columna de «Composición de la canasta» (Chips + Drawer):
+ * opciones para Ticker, Integrable y Margen; texto para Especie y Cód.
+ * CVSA; rangos desde / hasta para los números y para la vigencia.
+ */
+function filtrosDeComposicion(filas: Fila[]) {
+  return [
+    { id: 'ticker', columnId: 'ticker', label: 'Ticker', type: 'multiselect', options: filas.map((e) => e.ticker) },
+    { id: 'especie', columnId: 'descripcion', label: 'Especie', type: 'text', placeholder: 'Nombre de la especie' },
+    { id: 'codigoCV', columnId: 'codigoCV', label: 'Cód. CVSA', type: 'text', placeholder: '00000' },
+    ...rango('nominalPorUmc', 'Nominal / UMC'),
+    ...rango('precioCierre', 'Cierre T0'),
+    ...rango('valor', 'Valor / UMC'),
+    ...rango('pct', '% Portfolio'),
+    {
+      id: 'integrable',
+      columnId: 'integrableCash',
+      label: 'Integrable en ARS',
+      type: 'select',
+      options: ['Sí', 'No'],
+      match: (r: Fila, valor: string) => (valor === 'Sí' ? r.integrableCash : valor === 'No' ? !r.integrableCash : true),
+    },
+    {
+      id: 'margen',
+      columnId: 'margen',
+      label: 'Margen',
+      type: 'multiselect',
+      options: [...new Set(filas.filter((e) => e.integrableCash).map((e) => margen(e.margen)))],
+      match: (r: Fila, valores: string[]) => r.integrableCash && valores.includes(margen(r.margen)),
+    },
+    { id: 'vigenciaDesde', columnId: 'fechaVigencia', label: 'Vigencia desde', groupLabel: 'Vigencia', type: 'date', operator: 'from' },
+    { id: 'vigenciaHasta', columnId: 'fechaVigencia', label: 'Vigencia hasta', type: 'date', operator: 'to' },
+  ]
+}
 
 interface Props {
   d: PcfDelDia
@@ -213,29 +255,7 @@ export default function PcfDelDiaAp({ d, etfId, etfs, avisos, onActualizar }: Pr
         }
         searchable={Boolean(val)}
         filterDrawer={Boolean(val)}
-        filters={
-          val
-            ? [
-                { id: 'especie', columnId: 'ticker', label: 'Especie', type: 'multiselect', options: val.filas.map((e) => ({ value: e.ticker, label: `${e.ticker} · ${e.descripcion}` })) },
-                {
-                  id: 'integrable',
-                  columnId: 'integrableCash',
-                  label: 'Integrable en ARS',
-                  type: 'select',
-                  options: ['Sí', 'No'],
-                  match: (r: Fila, valor: string) => (valor === 'Sí' ? r.integrableCash : valor === 'No' ? !r.integrableCash : true),
-                },
-                {
-                  id: 'margen',
-                  columnId: 'margen',
-                  label: 'Margen',
-                  type: 'select',
-                  options: [...new Set(val.filas.filter((e) => e.integrableCash).map((e) => margen(e.margen)))],
-                  match: (r: Fila, valor: string) => r.integrableCash && margen(r.margen) === valor,
-                },
-              ]
-            : null
-        }
+        filters={val ? filtrosDeComposicion(val.filas) : null}
         columns={[
           { id: 'ticker', header: 'Ticker', nowrap: true },
           { id: 'descripcion', header: 'Especie' },
@@ -266,7 +286,8 @@ export default function PcfDelDiaAp({ d, etfId, etfs, avisos, onActualizar }: Pr
             sortValue: (r: Fila) => (r.integrableCash ? r.margen : -1),
             cell: (r: Fila) => (r.integrableCash ? margen(r.margen) : '—'),
           },
-          { id: 'fechaVigencia', header: 'Vigencia', type: 'date', cell: (r: Fila) => fmtFecha(r.fechaVigencia) },
+          // DD/MM/AAAA: así lo compara el filtro de fechas de la Table (y ordena igual).
+          { id: 'fechaVigencia', header: 'Vigencia', type: 'date', accessor: (r: Fila) => fmtFecha(r.fechaVigencia) },
         ]}
         data={val?.filas ?? []}
         getRowId={(r: Fila) => r.ticker}

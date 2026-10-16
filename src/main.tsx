@@ -19,13 +19,17 @@ import { App } from './app/App'
 import { createDependencies } from './app/providers/dependencies'
 import type { Tema } from './app/providers/ThemeProvider'
 import { clock } from './core/clock'
-import { env } from './core/env'
 import { createQueryClient } from './core/query/queryClient'
 import type { Rol } from './domain/access/roles'
 import { sesionStore } from './features/auth/session'
 
+/** Estático a propósito (no `env.USE_MOCKS`): Vite reemplaza la variable al
+ *  compilar y, con `VITE_USE_MOCKS=false`, descarta los imports de mocks
+ *  — `src/mocks/` ni siquiera se genera en el bundle. */
+const CON_MOCKS = import.meta.env.VITE_USE_MOCKS !== 'false'
+
 async function iniciar() {
-  if (env.USE_MOCKS) {
+  if (CON_MOCKS) {
     const { worker } = await import('./mocks/browser')
     await worker.start({ onUnhandledRequest: 'bypass', quiet: true })
   }
@@ -34,7 +38,7 @@ async function iniciar() {
   const params = new URLSearchParams(window.location.search)
   const tema = params.get('tema') as Tema | null
   const usuario = params.get('usuario')
-  if (usuario && env.USE_MOCKS) {
+  if (usuario && CON_MOCKS) {
     const { ingresarComoPrueba } = await import('./features/simulacion/ingresarComoPrueba')
     await ingresarComoPrueba(dependencies, usuario, params.get('rol') as Rol | null)
   }

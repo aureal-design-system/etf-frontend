@@ -182,6 +182,10 @@ export function filtroActivo(def, valor) {
       return Array.isArray(valor) && valor.length > 0
     case 'date':
       return aFecha(valor) !== null
+    // Un número a medio escribir o inválido («abc», «1.2.3») no filtra:
+    // antes contaba como activo y dejaba la tabla vacía.
+    case 'number':
+      return aNumero(valor) !== null
     case 'dateRange':
       return aFecha(valor?.from) !== null || aFecha(valor?.to) !== null
     default:
@@ -203,6 +207,8 @@ export function contarFiltrosActivos(defs, valores = {}) {
  *   · Rango invertido: «desde» posterior a «hasta» (guía §11.2). Vale
  *     para un `dateRange` y para el par de filtros `date` con
  *     `operator: 'from' | 'to'` sobre la misma columna.
+ *   · Rango numérico invertido: el par `number` «desde» / «hasta» con
+ *     «hasta» menor que «desde».
  */
 export function erroresDeFiltros(defs, valores = {}) {
   const errores = {}
@@ -224,6 +230,18 @@ export function erroresDeFiltros(defs, valores = {}) {
     const b = aFecha(valores[hasta.id])
     if (a !== null && b !== null && b < a) {
       errores[hasta.id] = `Tiene que ser igual o posterior a «${desde.label}».`
+    }
+  }
+
+  for (const hasta of defs.filter((d) => d.type === 'number' && d.operator === 'to')) {
+    const desde = defs.find(
+      (d) => d.type === 'number' && d.operator === 'from' && d.columnId === hasta.columnId,
+    )
+    if (!desde) continue
+    const a = aNumero(valores[desde.id])
+    const b = aNumero(valores[hasta.id])
+    if (a !== null && b !== null && b < a) {
+      errores[hasta.id] = `Tiene que ser igual o mayor que «${desde.label}».`
     }
   }
 
@@ -262,7 +280,10 @@ export function cumpleFiltro(def, valor, fila, columna) {
     case 'number': {
       const a = aNumero(dato)
       const b = aNumero(valor)
-      return a !== null && b !== null && a === b
+      if (a === null || b === null) return false
+      if (def.operator === 'from') return a >= b
+      if (def.operator === 'to') return a <= b
+      return a === b
     }
     case 'date': {
       const a = aFecha(dato)

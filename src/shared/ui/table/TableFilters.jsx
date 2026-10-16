@@ -46,11 +46,12 @@ export function agruparCriterios(defs) {
   const criterios = []
   for (const d of defs) {
     if (usados.has(d.id)) continue
-    if (d.type === 'date' && (d.operator === 'from' || d.operator === 'to')) {
+    // Rangos desde / hasta: de fechas o de números (misma columna, mismo tipo).
+    if ((d.type === 'date' || d.type === 'number') && (d.operator === 'from' || d.operator === 'to')) {
       const par = defs.find(
         (x) =>
           x !== d &&
-          x.type === 'date' &&
+          x.type === d.type &&
           x.columnId === d.columnId &&
           (x.operator === 'from' || x.operator === 'to') &&
           x.operator !== d.operator,
@@ -187,7 +188,9 @@ export function CampoFiltro({ def, valor, error, onChange }) {
           mask="number"
           placeholder={def.placeholder}
           value={valor ?? ''}
-          inputMode="decimal"
+          state={error ? 'error' : 'default'}
+          feedback={error}
+          inputProps={{ inputMode: 'decimal' }}
           onChange={(v) => onChange(v)}
           onClear={() => onChange(undefined)}
         />
