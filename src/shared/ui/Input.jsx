@@ -3,6 +3,7 @@ import ActionIcon from './ActionIcon'
 import Flag from './Flag'
 import Listbox from './Listbox'
 import useDismiss from './useDismiss'
+import useEnVista from './useEnVista'
 import { ChevronDownIcon, ChevronUpIcon, CloseIcon, CopyIcon } from './icons'
 
 /**
@@ -117,6 +118,8 @@ export default function Input({
   const inputId = useId()
   const feedbackId = `${inputId}-feedback`
   useDismiss(contenedor, abierto, useCallback(() => setAbierto(false), []))
+  const panel = useRef(null)
+  useEnVista(panel, abierto)
 
   const disabled = state === 'disabled'
   const readOnly = type === 'readOnly'
@@ -281,7 +284,7 @@ export default function Input({
           El Listbox del kit ya resuelve las filas de los 5 tipos; acá
           sólo se le da la caja flotante y la posición. */}
       {abierto && tieneOpciones && (
-        <div className="input__dropdown">
+        <div className="input__dropdown" ref={panel}>
           <Listbox
             embedded
             header={dropdownHeader}

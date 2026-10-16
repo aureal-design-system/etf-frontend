@@ -21,8 +21,9 @@
  *     17:45–18:00 pasa a Alert warning con cuenta regresiva)
  *   «Órdenes» + subtítulo → PageHeader
  *   Tabla → Table del kit (tablaOrdenesAp): título «Órdenes», «+ Nueva orden»,
- *     filtros en Inputs (ETF · Estado · Fecha · Tipo), orden por columna,
- *     paginación, acción «Ver detalle»
+ *     un filtro por columna (Chips + buscador + Drawer de filtros, el mismo
+ *     diseño que la tabla del PCF), orden por columna, paginación, acción
+ *     «Ver detalle»
  *
  * DATOS
  *   useOrdenes → OrdersRepository → GET /api/orders (contrato.ts). Hoy lo
@@ -35,7 +36,7 @@
  *   «Nueva orden» del maquetado → NuevaOrdenModal con selector de ETF
  *
  * SUPUESTOS
- *   - «Fecha» filtra por fecha de registro (que es la T0 de la orden).
+ *   - «Registrada» filtra por fecha de registro (que es la T0 de la orden).
  *   - «PCF de referencia» se muestra como PCF-{T0}-{ETF}; el diseño usa
  *     «PCF-D-…» en las destrucciones, pero el PCF es uno solo por día.
  */
@@ -90,8 +91,9 @@ export default function OrdenesAp() {
       <Table
         title="Órdenes"
         primaryAction={{ label: 'Nueva orden', icon: <Icon name="add" />, disabled: !puedeCargar || !etfs.data?.length, onClick: abrirNuevaOrden }}
-        filterPattern="inputs"
-        filters={filtrosOrdenesAp(lista)}
+        searchable
+        filterDrawer
+        filters={filtrosOrdenesAp(lista, ahora)}
         columns={columnasOrdenesAp(ahora)}
         data={lista}
         getRowId={(o: Orden) => o.id}

@@ -3,6 +3,7 @@ import ActionIcon from './ActionIcon'
 import Calendar from './Calendar'
 import DatePicker from './DatePicker'
 import useDismiss from './useDismiss'
+import useEnVista from './useEnVista'
 import { CalendarIcon } from './icons'
 
 /**
@@ -64,6 +65,8 @@ export default function DatePickerInput({
   const ref = useRef(null)
   const idError = useId()
   useDismiss(ref, open, useCallback(() => setOpen(false), []))
+  const panel = useRef(null)
+  useEnVista(panel, open)
 
   return (
     <div
@@ -113,7 +116,7 @@ export default function DatePickerInput({
       )}
 
       {open && !disabled && (
-        <div className="date-picker-input__panel">
+        <div className="date-picker-input__panel" ref={panel}>
           {type === 'calendar' ? (
             <Calendar
               selection="single"

@@ -285,6 +285,16 @@
   z-index: 20;
 }
 
+/* Mismo aire que el desplegable del Input (input.css, `useEnVista`). */
+.date-picker-input__panel::after {
+  content: '';
+  position: absolute;
+  inset-block-start: 100%;
+  inset-inline: 0;
+  block-size: var(--spacing-16);
+  pointer-events: none;
+}
+
 /* ⚠️ Estos alias se declaran acá, sobre el selector del componente, y no
    en el bloque `:root` / `[data-theme]`.
 

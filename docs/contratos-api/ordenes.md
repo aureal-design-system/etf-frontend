@@ -86,6 +86,23 @@ Responde la orden creada (forma del listado). Reglas que valida el backend: vent
 
 Modificar la cantidad (`{ "umc": 3 }`) o dar de baja, sólo antes de las 18:00 de T0. Después: **409 `ETF_ORDER_BINDING`**.
 
+## Tabla de órdenes: filtros, búsqueda y orden
+
+Un filtro por columna (Chips arriba de la tabla + Drawer «Filtros»), el buscador y el orden se resuelven **en el front** sobre `GET /api/orders` (`filtrosOrdenesAp` en `tablaOrdenesAp.tsx`):
+
+| Columna | Filtro |
+|---|---|
+| Nº de orden | contiene (texto) |
+| Tipo | Creación / Destrucción (varios) |
+| ETF | ticker (varios) |
+| UMC · Unidades ETF | rango desde / hasta |
+| PCF de referencia | contiene (texto) |
+| Registrada | rango de fechas desde / hasta |
+| Edición | «Editable hasta 18:00» / «Vinculante» |
+| Estado | estados presentes en la lista (varios) |
+
+Las opciones de ETF, Edición y Estado salen de las órdenes recibidas: no se ofrece un valor que no filtra nada. Si algún día el volumen lo pide, la Table del kit tiene `mode="server"` y estos filtros pasan a ser query params de `GET /api/orders`.
+
 ## Errores
 
 | HTTP | `code` | Ejemplo de `message` |

@@ -364,6 +364,20 @@
 /* El Listbox va `embedded`: la caja flotante (fondo, radio, glow y
    padding) la pone este panel, que es lo que dibuja Figma. Sin esto se
    apilarían dos superficies con dos glows. */
+/* Aire debajo del panel dentro de un contenedor con scroll (Drawer,
+   Modal): el scroll de un contenedor termina en el borde del panel
+   flotante — su `padding` no cuenta para lo posicionado — y el panel del
+   último campo quedaba pegado al borde. Este bloque invisible extiende
+   16px el área scrolleable; no captura clics. Ver `useEnVista`. */
+.input__dropdown::after {
+  content: '';
+  position: absolute;
+  inset-block-start: 100%;
+  inset-inline: 0;
+  block-size: var(--spacing-16);
+  pointer-events: none;
+}
+
 .input__dropdown .listbox {
   width: 100%;
 }

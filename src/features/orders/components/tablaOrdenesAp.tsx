@@ -8,7 +8,8 @@
  *   Nº de orden · Tipo · ETF · UMC · Unidades ETF · PCF de referencia ·
  *   Registrada · Edición · Estado · Acciones (ver detalle)
  *
- * Filtros (Inputs visibles, como el diseño): ETF · Estado · Fecha · Tipo.
+ * Filtros: uno por columna, como Chips, en el Drawer de filtros y con el
+ * buscador (mismo diseño que la composición del PCF).
  */
 import type { ReactNode } from 'react'
 import type { DefEstado } from '../../../domain/catalogo'
@@ -60,39 +61,69 @@ export function columnasOrdenesAp(ahora: Date) {
   ]
 }
 
-export function filtrosOrdenesAp(ordenes: Orden[]) {
-  const estados = [...new Set(ordenes.map((o) => o.derivada.estado))]
+/** Rango numérico desde / hasta sobre una columna (un solo criterio en Chips y Drawer). */
+const rango = (columnId: string, label: string) => [
+  { id: `${columnId}Desde`, columnId, label: `${label} desde`, groupLabel: label, type: 'number', operator: 'from', placeholder: '0' },
+  { id: `${columnId}Hasta`, columnId, label: `${label} hasta`, type: 'number', operator: 'to', placeholder: '0' },
+]
+
+/** Fecha de registro (= T0) contra un «DD/MM/AAAA» del filtro; a medio escribir no filtra. */
+const fechaDeRegistro = (o: Orden) => o.registradaAt.slice(0, 10)
+
+/**
+ * Un filtro por columna (Chips + Drawer + buscador, como la tabla del PCF):
+ * opciones para Tipo, ETF, Edición y Estado; texto para Nº de orden y PCF
+ * de referencia; rangos desde / hasta para UMC, Unidades ETF y Registrada.
+ */
+export function filtrosOrdenesAp(ordenes: Orden[], ahora: Date) {
+  const unicos = <T,>(xs: T[]) => [...new Set(xs)]
+  const edicion = (o: Orden) => edicionDeOrden(o, o.derivada.estado, ahora).texto
   return [
-    { id: 'etf', columnId: 'etfId', label: 'ETF', type: 'select', placeholder: 'Todas', options: [...new Set(ordenes.map((o) => o.etfId))].sort() },
-    {
-      id: 'estado',
-      columnId: 'estado',
-      label: 'Estado',
-      type: 'select',
-      placeholder: 'Todos',
-      options: estados.map((e) => ({ value: e, label: ESTADOS_ORDEN[e]?.label ?? e })),
-      match: (o: Orden, valor: string) => o.derivada.estado === valor,
-    },
-    {
-      id: 'fecha',
-      columnId: 'registradaAt',
-      label: 'Fecha',
-      type: 'date',
-      placeholder: '00/00/0000',
-      // Fecha de registro (= T0); a medio escribir no filtra.
-      match: (o: Orden, valor: string) => {
-        const iso = aIso(valor)
-        return !iso || o.registradaAt.slice(0, 10) === iso
-      },
-    },
+    { id: 'numero', columnId: 'id', label: 'Nº de orden', type: 'text', placeholder: 'CR-0106' },
     {
       id: 'tipo',
       columnId: 'tipo',
       label: 'Tipo',
-      type: 'select',
-      placeholder: 'Todas',
+      type: 'multiselect',
       options: Object.entries(TIPOS_ORDEN).map(([value, t]) => ({ value, label: t.label })),
-      match: (o: Orden, valor: string) => o.tipo === valor,
+      match: (o: Orden, valores: string[]) => valores.includes(o.tipo),
+    },
+    { id: 'etf', columnId: 'etfId', label: 'ETF', type: 'multiselect', options: unicos(ordenes.map((o) => o.etfId)).sort() },
+    ...rango('umc', 'UMC'),
+    ...rango('unidades', 'Unidades ETF'),
+    { id: 'pcf', columnId: 'pcf', label: 'PCF de referencia', type: 'text', placeholder: 'PCF-2026-10-14-ARGBL' },
+    {
+      id: 'registradaDesde',
+      columnId: 'registradaAt',
+      label: 'Registrada desde',
+      groupLabel: 'Registrada',
+      type: 'date',
+      operator: 'from',
+      match: (o: Orden, valor: string) => !aIso(valor) || fechaDeRegistro(o) >= aIso(valor),
+    },
+    {
+      id: 'registradaHasta',
+      columnId: 'registradaAt',
+      label: 'Registrada hasta',
+      type: 'date',
+      operator: 'to',
+      match: (o: Orden, valor: string) => !aIso(valor) || fechaDeRegistro(o) <= aIso(valor),
+    },
+    {
+      id: 'edicion',
+      columnId: 'edicion',
+      label: 'Edición',
+      type: 'select',
+      options: unicos(ordenes.map(edicion)),
+      match: (o: Orden, valor: string) => edicion(o) === valor,
+    },
+    {
+      id: 'estado',
+      columnId: 'estado',
+      label: 'Estado',
+      type: 'multiselect',
+      options: unicos(ordenes.map((o) => o.derivada.estado)).map((e) => ({ value: e, label: ESTADOS_ORDEN[e]?.label ?? e })),
+      match: (o: Orden, valores: string[]) => valores.includes(o.derivada.estado),
     },
   ]
 }
