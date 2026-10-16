@@ -368,6 +368,13 @@
   width: 100%;
 }
 
+/* Las opciones del desplegable van separadas 4px, igual que en el
+   Listbox flotante: el embebido las apila pegadas (es el del modal) y
+   en un dropdown las filas activa / hover se tocaban. */
+.input__dropdown .listbox--embedded .listbox__options {
+  gap: var(--spacing-4);
+}
+
 /* Con el panel abierto el campo queda en estado `active`: el símbolo
    `Type=basic, State=active` muestra el chevron hacia arriba y el borde
    del campo con el glow de foco. */
