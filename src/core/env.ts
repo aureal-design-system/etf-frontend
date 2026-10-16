@@ -12,8 +12,6 @@ export const env = {
   USE_MOCKS: leerBooleano(import.meta.env.VITE_USE_MOCKS, true),
   /** `mock` = login temporal contra la API · `okta` = Okta (no integrado). */
   AUTH_MODE: (import.meta.env.VITE_AUTH_MODE || 'mock') as 'mock' | 'okta',
-  /** Muestra la carga de PCF del Emisor (supuesto S5). */
-  FEATURE_PCF_UPLOAD: leerBooleano(import.meta.env.VITE_FEATURE_PCF_UPLOAD, true),
   /** Prefijo de la API (proxy de Vite a localhost:8080). */
   API_BASE: '/api',
   // TODO-OKTA: completar al integrar Okta.

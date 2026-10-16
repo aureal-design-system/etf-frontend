@@ -5,6 +5,7 @@
 import { http } from 'msw'
 import { EtfError } from '../../core/http/errors'
 import { can } from '../../domain/access/permissions'
+import { bloqueoComoAp, MOTIVO_EMISOR_DEL_ETF } from '../../domain/aps/reglas'
 import { REGLAS } from '../../domain/jornada/reglas'
 import { ENTIDADES, nombreEntidad } from '../data/entities'
 import { etf } from '../data/instruments'
@@ -40,7 +41,7 @@ export function buscarEntidadesCandidatas(session, etfId, texto = '') {
       const enEste = auts.find((a) => a.entidadId === x.id && a.etfId === etfId && ['ACTIVA', 'PENDIENTE_CAJA'].includes(a.estado))
       const otros = auts.filter((a) => a.entidadId === x.id && a.etfId !== etfId && a.estado === 'ACTIVA').length
       let bloqueo = null
-      if (x.id === e.emisorId) bloqueo = 'Es el Emisor de este ETF'
+      if (bloqueoComoAp(x.id, e)) bloqueo = bloqueoComoAp(x.id, e)
       else if (enEste?.estado === 'ACTIVA') bloqueo = 'Ya autorizado en este ETF'
       else if (enEste?.estado === 'PENDIENTE_CAJA') bloqueo = 'Pendiente de Caja en este ETF'
       return { ...x, bloqueo, otrosEtfs: otros }
@@ -54,7 +55,7 @@ export function solicitarAutorizacionAp(session, etfId, entidadId) {
   // HU-0.2: validación de unicidad al confirmar.
   if (candidato.bloqueo) {
     throw new EtfError({
-      message: candidato.bloqueo === 'Es el Emisor de este ETF' ? `${candidato.nombre} es el Emisor de ${etfId}: no puede ser AP del mismo ETF.` : `${candidato.nombre} ya tiene una autorización en ${etfId}.`,
+      message: candidato.bloqueo === MOTIVO_EMISOR_DEL_ETF ? `${candidato.nombre} es el Emisor de ${etfId}: no puede ser AP del mismo ETF.` : `${candidato.nombre} ya tiene una autorización en ${etfId}.`,
       code: 'ETF_CONFLICT',
       httpStatus: 409,
     })
@@ -119,6 +120,10 @@ export function resolverAutorizacion(session, id, decision, motivo) {
     throw conflicto('Esta solicitud fue cancelada por el Emisor.')
   }
   if (a.estado !== 'PENDIENTE_CAJA') throw conflicto('Esta solicitud ya fue resuelta.')
+  // Doble rol: el Emisor del ETF no puede ser AP del mismo ETF (también lo valida Caja al aprobar).
+  if (decision === 'APROBAR' && bloqueoComoAp(a.entidadId, etf(a.etfId))) {
+    throw conflicto(`${nombreEntidad(a.entidadId)} es el Emisor de ${a.etfId}: no puede ser AP del mismo ETF.`)
+  }
   if (decision === 'RECHAZAR' && (!motivo || motivo.trim().length < REGLAS.MOTIVO_RECHAZO_MIN)) {
     throw reglaDeNegocio('ETF_VALIDATION', 'Escribí el motivo del rechazo; el Emisor lo va a ver.')
   }

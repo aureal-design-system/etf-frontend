@@ -14,7 +14,7 @@
 import { REGLAS } from '../../domain/jornada/reglas'
 import { habilesEntre, siguienteHabil, sumarHabiles } from '../../domain/jornada/calendario'
 import { enHora, fmtDiaCorto, fmtFecha, fmtFechaCorta, fmtHora, fmtMonto, fmtEntero, isoFecha, isoFechaHora } from '../../shared/format/format'
-import { calcularT1, momentoVinculante, sentidoCash } from '../../domain/orders/orderRules'
+import { calcularT1, momentoVinculante, montoCashInLieu, sentidoCash } from '../../domain/orders/orderRules'
 
 export const ESCENARIOS = {
   CREACION: [
@@ -421,10 +421,15 @@ export function derivarOrden(orden, ctx) {
           nominal,
           enEspecie: nominal - enCash,
           enCash,
-          montoCash: Math.round(enCash * e.precioCierre * (1 + e.margen / 100) * 100) / 100,
+          montoCash: montoCashInLieu(e, enCash),
           pendiente: 0,
           sustituible: true,
         }
+      }
+      // Lo que el AP declaró integrar en cash al cargar la orden (HU-5.1).
+      const declarado = e.integrableCash ? Math.min(orden.cashInLieu?.[e.ticker] ?? 0, nominal) : 0
+      if (declarado > 0) {
+        return { ticker: e.ticker, nominal, enEspecie: nominal - declarado, enCash: declarado, montoCash: montoCashInLieu(e, declarado), pendiente: 0, sustituible: true }
       }
       return { ticker: e.ticker, nominal, enEspecie: nominal, enCash: 0, pendiente: 0, sustituible: e.integrableCash }
     })

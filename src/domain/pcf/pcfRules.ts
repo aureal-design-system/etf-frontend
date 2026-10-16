@@ -1,18 +1,12 @@
 /**
- * Reglas del PCF — funciones puras, sin React (F02, HU-1.2 a HU-1.6).
+ * Reglas del PCF — funciones puras, sin React (F02, HU-1.3 a HU-1.6).
+ *
+ * El PCF entra SÓLO por la API de ingesta del Emisor: la validación de
+ * campos mínimos (HU-1.2) la hace el backend al ingestarlo. La plataforma
+ * no lo carga ni lo modifica.
  */
 
 const redondear = (n) => Math.round(n * 100) / 100
-
-/** HU-1.2: campos mínimos por especie. */
-export const CAMPOS_MINIMOS = [
-  { id: 'ticker', label: 'Ticker' },
-  { id: 'codigoCV', label: 'Código de Caja de Valores' },
-  { id: 'nominalPorUmc', label: 'Cantidad nominal por UMC' },
-  { id: 'pct', label: '% del portfolio' },
-  { id: 'fechaVigencia', label: 'Fecha de vigencia' },
-  { id: 'integrableCash', label: 'Integrable en cash' },
-]
 
 /**
  * Valuación por UMC y composición calculada.
@@ -57,23 +51,4 @@ export function estadoPcfDelDia(versionesDelDia) {
   const rechazado = ordenadas.find((p) => p.estado === 'RECHAZADO') ?? null
   if (rechazado) return { estado: 'RECHAZADO', pcf: rechazado, versiones: ordenadas }
   return { estado: 'SIN_PCF', pcf: null, versiones: ordenadas }
-}
-
-/** Validación de campos mínimos de una composición leída de un archivo (ayuda del front, HU-1.2). */
-export function validarComposicion(filas) {
-  const errores = []
-  filas.forEach((f, i) => {
-    CAMPOS_MINIMOS.forEach((campo) => {
-      const v = f[campo.id]
-      if (v === null || v === undefined || v === '') {
-        errores.push({
-          fila: i + 1,
-          ticker: f.ticker || `fila ${i + 1}`,
-          campo: campo.id,
-          mensaje: `Falta ${campo.label.toLowerCase()} en ${f.ticker || 'la especie'} (fila ${i + 1}).`,
-        })
-      }
-    })
-  })
-  return errores
 }

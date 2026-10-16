@@ -46,7 +46,6 @@ export type Accion =
   | 'pcf.ver'
   | 'pcf.descargar'
   | 'pcf.historial'
-  | 'pcf.cargar'
   | 'ordenes.ver'
   | 'ordenes.columnaAp'
   | 'ordenes.cargar'
@@ -57,11 +56,6 @@ export type Accion =
   | 'cronograma.ver'
   | 'notificaciones.ver'
 
-/** Flags de producto que apagan acciones (S5: carga manual del PCF). */
-export interface OpcionesAcceso {
-  cargaPcfHabilitada?: boolean
-}
-
 /** Doc 01 §3 — matriz por pantalla y acción. */
 const ACCIONES_POR_ROL: Record<Rol, Accion[]> = {
   EMISOR: [
@@ -69,7 +63,6 @@ const ACCIONES_POR_ROL: Record<Rol, Accion[]> = {
     'pcf.ver',
     'pcf.descargar',
     'pcf.historial',
-    'pcf.cargar',
     'ordenes.ver',
     'ordenes.columnaAp',
     'liquidacion.ver',
@@ -95,7 +88,7 @@ const ACCIONES_POR_ROL: Record<Rol, Accion[]> = {
 }
 
 /** Acciones que exigen al menos un ETF en el alcance aunque no se pase `etfId`. */
-const REQUIEREN_ALCANCE: Accion[] = ['ordenes.cargar', 'aps.gestionar', 'pcf.cargar']
+const REQUIEREN_ALCANCE: Accion[] = ['ordenes.cargar', 'aps.gestionar']
 
 /** Roles distintos que tiene el usuario (cualquier estado de asignación). */
 export function rolesDe(session: ContextoAcceso | null): Rol[] {
@@ -115,19 +108,17 @@ export function asignacionesPendientes(session: ContextoAcceso | null): Asignaci
   return session.assignments.filter((a) => a.role === session.activeRole && a.status === 'PENDIENTE_CAJA')
 }
 
-export function scopeEtfs(session: ContextoAcceso | null, action: Accion, { cargaPcfHabilitada = true }: OpcionesAcceso = {}): string[] {
+export function scopeEtfs(session: ContextoAcceso | null, action: Accion): string[] {
   if (!session?.activeRole) return []
   if (!ACCIONES_POR_ROL[session.activeRole].includes(action)) return []
-  if (action === 'pcf.cargar' && !cargaPcfHabilitada) return []
   return asignacionesActivas(session).map((a) => a.etfId)
 }
 
-export function can(session: ContextoAcceso | null, action: Accion, etfId?: string | null, opciones: OpcionesAcceso = {}): boolean {
+export function can(session: ContextoAcceso | null, action: Accion, etfId?: string | null): boolean {
   if (!session?.activeRole) return false
   if (!ACCIONES_POR_ROL[session.activeRole].includes(action)) return false
-  if (action === 'pcf.cargar' && opciones.cargaPcfHabilitada === false) return false
-  if (etfId) return scopeEtfs(session, action, opciones).includes(etfId)
-  if (REQUIEREN_ALCANCE.includes(action)) return scopeEtfs(session, action, opciones).length > 0
+  if (etfId) return scopeEtfs(session, action).includes(etfId)
+  if (REQUIEREN_ALCANCE.includes(action)) return scopeEtfs(session, action).length > 0
   return true
 }
 

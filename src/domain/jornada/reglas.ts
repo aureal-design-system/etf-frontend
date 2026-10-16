@@ -1,9 +1,26 @@
 /**
  * Reglas de negocio configurables — README «Decisiones tomadas para poder
  * avanzar». Cada supuesto vive acá para cambiarlo sin tocar pantallas.
+ *
+ * DECISIONES CONFIRMADAS POR NEGOCIO (16/10/2026)
+ *   1. Modelo de estados único en dos niveles: estados de la orden y de
+ *      la instrucción, con la regla de agregación (domain/orders/estados).
+ *   2. Matriz de permisos por pantalla y acción (domain/access/permissions).
+ *   3. Horario de vinculación: 18:00 (VENTANA_CIERRE).
+ *   4. Cash in lieu: el AP declara cuántos nominales de cada especie
+ *      sustituible integra en cash; el sistema calcula el monto
+ *      (domain/orders/orderRules · montoCashInLieu).
+ *   5. El PCF entra SÓLO por la API del Emisor: la plataforma no lo carga
+ *      ni lo modifica (no hay pantalla de carga).
+ *   6. Roles: los asigna Okta a pedido; no hay rol administrador en la
+ *      plataforma (TODO-OKTA: claims / alta de usuarios).
+ *   7. El Emisor de un ETF no puede ser AP del mismo ETF; sí de otro
+ *      (domain/aps/reglas · bloqueoComoAp).
+ *   8. Emisor y Caja consultan el PCF de otros días (historial y versiones),
+ *      además del vigente (permiso pcf.historial).
  */
 export const REGLAS = {
-  // TODO-NEGOCIO (S1): confirmar 17:30 vs 18:00 como horario de vinculación.
+  // S1 (confirmado 16/10/2026): las órdenes son vinculantes a las 18:00.
   VENTANA_APERTURA: '10:30',
   VENTANA_CIERRE: '18:00',
   /** Minutos antes del cierre en los que aparece la cuenta regresiva. */

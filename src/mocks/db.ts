@@ -1,7 +1,7 @@
 /**
  * MOCK: la «base de datos» del backend de la demo. Se elimina al integrar.
  *
- *  - Estado mutable (órdenes, autorizaciones, PCF cargados, notificaciones
+ *  - Estado mutable (órdenes, autorizaciones, notificaciones
  *    leídas, fallas forzadas). Vive en memoria y se guarda en
  *    sessionStorage para que las acciones sobrevivan a un recargo.
  *    «Reiniciar simulación» lo vuelve a los fixtures de `data/`.
@@ -16,6 +16,7 @@
 import type { Asignacion, ContextoAcceso } from '../domain/access/permissions'
 import { puedeVerOrden } from '../domain/access/permissions'
 import { anteriorHabil, esHabil } from '../domain/jornada/calendario'
+import { bloqueoComoAp } from '../domain/aps/reglas'
 import { estadoPcfDelDia, valuarPcf } from '../domain/pcf/pcfRules'
 import { isoFecha, isoFechaHora } from '../shared/format/format'
 import { AUTORIZACIONES_INICIALES } from './data/authorizations'
@@ -28,14 +29,12 @@ import { derivarOrden } from './engine/liquidacion'
 import { relojSimulado } from './http/reloj'
 
 const CLAVE = 'etf.mock'
-const VERSION = 4
+const VERSION = 5
 
 const inicial = () => ({
   version: VERSION,
   ordenes: structuredClone(ORDENES_INICIALES) as any[],
   autorizaciones: structuredClone(AUTORIZACIONES_INICIALES) as any[],
-  pcfsCargados: [] as any[],
-  pcfOverrides: {} as Record<string, any>,
   leidas: {} as Record<string, string[]>, // { [userId]: [notifId] }
   /** MOCK: forzar errores para ver los estados de error en la demo. */
   fallas: { carga: false, accion: false },
@@ -75,8 +74,8 @@ export const db = {
     estado = inicial()
     guardar()
   },
-  /** Todos los PCF: los de la ingesta + los cargados por el Emisor. */
-  pcfs: (): any[] => [...PCFS_INICIALES, ...estado.pcfsCargados],
+  /** Todos los PCF: los que entraron por la API de ingesta del Emisor. */
+  pcfs: (): any[] => PCFS_INICIALES,
   siguienteId(clave: string): number {
     estado.contadores[clave] += 1
     guardar()
@@ -121,7 +120,8 @@ export function asignacionesDe(entityId: string): Asignacion[] {
   if (entityId === 'caja') return ETFS.map((e) => ({ etfId: e.id, role: 'CAJA', status: 'ACTIVA' }))
   const emisor: Asignacion[] = ETFS.filter((e) => e.emisorId === entityId).map((e) => ({ etfId: e.id, role: 'EMISOR', status: 'ACTIVA' }))
   const ap: Asignacion[] = autorizacionesVigentes()
-    .filter((a) => a.entidadId === entityId && ['ACTIVA', 'PENDIENTE_CAJA'].includes(a.estado))
+    // Doble rol: aunque hubiera una autorización, el Emisor no opera como AP de su ETF.
+    .filter((a) => a.entidadId === entityId && ['ACTIVA', 'PENDIENTE_CAJA'].includes(a.estado) && !bloqueoComoAp(entityId, etf(a.etfId)))
     .map((a) => ({ etfId: a.etfId, role: 'AP', status: a.estado }))
   return [...emisor, ...ap]
 }
@@ -143,11 +143,7 @@ export const contarPendientesCaja = () => autorizacionesVigentes().filter((a) =>
 
 export function pcfsVisibles(): any[] {
   const momento = ahoraIso()
-  const overrides = estado.pcfOverrides ?? {}
-  return db
-    .pcfs()
-    .filter((p) => p.recibidoAt <= momento)
-    .map((p) => (overrides[p.id] ? { ...p, ...overrides[p.id] } : p))
+  return db.pcfs().filter((p) => p.recibidoAt <= momento)
 }
 
 export function pcfDelDia(etfId: string, fecha: string) {

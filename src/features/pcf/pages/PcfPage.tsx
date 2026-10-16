@@ -13,7 +13,8 @@
  *   Actor: Emisor / AP / Caja · Objetivo: consultar · Entidad: PCF ·
  *   Atributos: versión, recepción, validación, distribución, valuación,
  *   composición por especie · Acciones: Descargar, Historial (Emisor/Caja),
- *   Cargar orden con este PCF (AP), Cargar PCF (Emisor, flag S5).
+ *   Cargar orden con este PCF (AP). El PCF entra sólo por API: nadie lo
+ *   carga ni lo modifica en la plataforma.
  *   Rutas: /pcf · /pcf/:etfId · /pcf/:etfId/version/:pcfId (modo lectura).
  *
  * CONTENIDO
@@ -210,11 +211,6 @@ function PcfDetalle({ etfId, pcfId, etfs }) {
       )}
       {pcf && d.valuacion && (
         <ButtonDropdown size="small" label="Descargar" options={['CSV', { label: 'PDF (a definir)', disabled: true }]} onSelect={descargar} />
-      )}
-      {can('pcf.cargar', etfId) && !historico && (
-        <Button type="secondary" size="small" leadingIcon={<Icon name="upload_file" />} onClick={() => navigate(`/pcf/cargar?etf=${etfId}`)}>
-          Cargar PCF
-        </Button>
       )}
       {rol === 'AP' && !historico && estado === 'VALIDO' &&
         (v.abierta ? (

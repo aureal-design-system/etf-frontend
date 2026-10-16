@@ -64,6 +64,3 @@ export interface PcfVersion {
   valuacion: Valuacion
   esHoy: boolean
 }
-
-/** Una fila de la composición leída de un archivo (carga del Emisor, S5). */
-export type FilaComposicion = Omit<Especie, 'faltantes'>

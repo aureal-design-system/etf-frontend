@@ -1,6 +1,6 @@
-import { useMutation, useQuery } from '@tanstack/react-query'
+import { useQuery } from '@tanstack/react-query'
 import { useDependencies } from '../../../app/providers/DependenciesProvider'
-import type { FilaComposicion, Pcf } from '../../../domain/pcf/types'
+import type { Pcf } from '../../../domain/pcf/types'
 import { pcfKeys } from '../queryKeys'
 
 /** PCF del día: se refresca cada 30 s (un PCF nuevo o una corrección cambian la operatoria). */
@@ -22,17 +22,6 @@ export function usePcfVersion(pcfId: string | null | undefined, { enabled = true
 export function usePcfHistorial(etfId: string | undefined) {
   const { pcf } = useDependencies()
   return useQuery({ queryKey: pcfKeys.custom('historial', etfId), queryFn: () => pcf.historial(etfId as string), enabled: Boolean(etfId) })
-}
-
-export function useCargarPcf() {
-  const { pcf } = useDependencies()
-  return useMutation({ mutationFn: ({ etfId, filas }: { etfId: string; filas: FilaComposicion[] }) => pcf.cargar(etfId, filas) })
-}
-
-/** El CSV de una versión, como texto (base del archivo de ejemplo de la carga). */
-export function useCsvDePcf() {
-  const { pcf } = useDependencies()
-  return (pcfId: string) => pcf.csv(pcfId)
 }
 
 /** Descarga del PCF (F02): pide el CSV al servidor y lo baja con su nombre. */

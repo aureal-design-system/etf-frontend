@@ -460,11 +460,9 @@
   line-height: var(--typography-line-height-1-5);
 }
 
-.etf-nueva-orden__especies {
-  display: flex;
-  flex-wrap: wrap;
-  gap: var(--spacing-12) var(--spacing-24);
-  padding-block-start: var(--spacing-4);
+/* El Input de nominales en la celda: angosto, alineado con la fila. */
+.etf-nueva-orden__nominales {
+  width: 9rem;
 }
 
 /* — KeyValue (<dl>) — */

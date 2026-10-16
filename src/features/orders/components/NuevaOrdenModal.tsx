@@ -19,13 +19,17 @@
  *   Tipo de orden → TextSwitch del kit (Creación | Destrucción)
  *   ETF · PCF de referencia → Input deshabilitados (contexto, no se editan)
  *   Cantidad de UMC* → Input (teclado numérico) · Unidades y Cash estimado → Input deshabilitados
- *   Cash in lieu (sólo creación) → Checkbox por especie sustituible, con su margen
+ *   Cash in lieu (sólo creación) → Table estática del kit: por especie
+ *     sustituible, los nominales de la orden, un Input con los nominales que
+ *     el AP integra en cash y el monto que calcula el sistema
  *   Nota del cash estimado y del horario vinculante → texto
  *   Errores del servidor / orden del día existente → Alert dentro del modal
  *
  * TRAZABILIDAD
  *   HU-2.2 «cantidad entera de UMC, > 0» → validateUmc al confirmar
- *   HU-5.1 «integración en cash a precio de cierre T0 + margen» → estimarCashConCashInLieu
+ *   Negocio (16/10/2026) «el AP declara qué nominales por especie integra en cash;
+ *     el sistema calcula el monto» → validarCashInLieu + estimarCashConCashInLieu
+ *     (nominales × cierre T0 con el margen del PCF)
  *   S3 «una orden por AP + ETF + tipo + día» → useOrdenDelDia: Alert + «Registrar» deshabilitado
  *   F04 «el PCF cambió mientras cargabas» → 409 ETF_PCF_CHANGED: Alert, se recalcula con el nuevo
  *   S2 «modificar o dar de baja hasta las 18:00 de T0» → nota del pie
@@ -39,19 +43,21 @@
 import { useState } from 'react'
 import { useNavigate } from 'react-router'
 import { REGLAS } from '../../../domain/jornada/reglas'
-import { estimarCashConCashInLieu, sentidoCash, validateUmc } from '../../../domain/orders/orderRules'
+import { estimarCashConCashInLieu, montoCashInLieu, nominalesDeLaOrden, sentidoCash, validarCashInLieu, validateUmc, type CashInLieuDeclarado } from '../../../domain/orders/orderRules'
 import { TIPOS_ORDEN } from '../../../domain/orders/estados'
 import type { TipoOrden } from '../../../domain/orders/types'
 import type { Pcf, Valuacion } from '../../../domain/pcf/types'
 import { useToast } from '../../../shared/components/Toaster'
 import { fmtEntero, fmtFecha, fmtNumero } from '../../../shared/format/format'
 import { textoDeError } from '../../../core/http/errors'
-import { Alert, Checkbox, Divider, Input, Modal, TextSwitch } from '../../../shared/ui'
+import { Alert, Divider, Input, Modal, Table, TextSwitch } from '../../../shared/ui'
 import { useOrdenDelDia, useRegistrarOrden } from '../hooks/useOrdenes'
 
 const pesos = (n: number) => `${n < 0 ? '-' : ''}$ ${fmtNumero(Math.abs(n))}`
 const margen = (n: number | null) => `${String(n ?? 0).replace('.', ',')} %`
 const TIPOS: Record<string, TipoOrden> = { Creación: 'CREACION', Destrucción: 'DESTRUCCION' }
+
+type Sustituible = Valuacion['filas'][number]
 
 interface Props {
   etf: { id: string; nombre: string }
@@ -69,15 +75,23 @@ export default function NuevaOrdenModal({ etf, fecha, pcf, valuacion, onCerrar }
   const [tipo, setTipo] = useState<TipoOrden>('CREACION')
   const [umc, setUmc] = useState('')
   const [errorUmc, setErrorUmc] = useState<string | null>(null)
-  const [cashInLieu, setCashInLieu] = useState<string[]>([])
+  // Lo que escribe el AP, por ticker (texto: puede estar a medio tipear).
+  const [cashInLieu, setCashInLieu] = useState<Record<string, string>>({})
   const [error, setError] = useState<any>(null)
   const delDia = useOrdenDelDia(etf.id, tipo)
 
   const creacion = tipo === 'CREACION'
   const n = /^\d+$/.test(umc.trim()) ? Number(umc) : 0
   const sustituibles = valuacion.filas.filter((e) => e.integrableCash)
-  const elegidas = creacion ? cashInLieu : []
-  const cash = estimarCashConCashInLieu(valuacion, n, elegidas)
+  const declarado: CashInLieuDeclarado = creacion
+    ? Object.fromEntries(Object.entries(cashInLieu).filter(([, v]) => /^\d+$/.test(v.trim()) && Number(v) > 0).map(([t, v]) => [t, Number(v)]))
+    : {}
+  const noNumericos = creacion ? Object.entries(cashInLieu).filter(([, v]) => v.trim() && !/^\d+$/.test(v.trim())).map(([t]) => t) : []
+  const erroresCil: Record<string, string> = {
+    ...validarCashInLieu(valuacion.filas, n, declarado),
+    ...Object.fromEntries(noNumericos.map((t) => [t, 'Tiene que ser un número entero de nominales.'])),
+  }
+  const cash = estimarCashConCashInLieu(valuacion, n, declarado)
   const sentido = sentidoCash(tipo, cash.total)
   const existente = delDia.data && !delDia.data.canceladaAt ? delDia.data : null
 
@@ -86,15 +100,14 @@ export default function NuevaOrdenModal({ etf, fecha, pcf, valuacion, onCerrar }
     setError(null)
   }
 
-  const alternarEspecie = (ticker: string) => setCashInLieu((t) => (t.includes(ticker) ? t.filter((x) => x !== ticker) : [...t, ticker]))
 
   const confirmar = async () => {
     const problema = validateUmc(umc)
     setErrorUmc(problema)
     setError(null)
-    if (problema) return
+    if (problema || Object.keys(erroresCil).length) return
     try {
-      const orden = await registrar.mutateAsync({ tipo, etfId: etf.id, umc: n, pcfId: pcf.id, cashInLieu: elegidas })
+      const orden = await registrar.mutateAsync({ tipo, etfId: etf.id, umc: n, pcfId: pcf.id, cashInLieu: declarado })
       toast.mostrar({
         estado: 'positive',
         titulo: `Orden de ${TIPOS_ORDEN[tipo].label.toLowerCase()} #${orden.id} registrada.`,
@@ -107,7 +120,9 @@ export default function NuevaOrdenModal({ etf, fecha, pcf, valuacion, onCerrar }
   }
 
   const nota = creacion
-    ? `El cash estimado incluye el cash component (${pesos(cash.cashComponent)})${elegidas.length ? ` y el cash in lieu de ${elegidas.join(', ')}` : ''}. `
+    ? `El cash estimado incluye el cash component (${pesos(cash.cashComponent)})${
+        cash.porEspecie.length ? ` y el cash in lieu de ${cash.porEspecie.map((e) => `${e.ticker} (${fmtEntero(e.nominales)} nominales)`).join(', ')}` : ''
+      }. `
     : `En destrucción no aplica cash in lieu: la canasta se entrega completa en especie. El cash component queda ${sentido.texto}. `
 
   return (
@@ -179,19 +194,42 @@ export default function NuevaOrdenModal({ etf, fecha, pcf, valuacion, onCerrar }
           <fieldset className="etf-nueva-orden__cil">
             <legend className="etf-nueva-orden__titulo">Integración en efectivo (cash in lieu) · opcional</legend>
             <p className="etf-nota">
-              Seleccioná los títulos que vas a integrar en $ en lugar de entregarlos en especie. Solo se listan los sustituibles según el PCF de T0; se
-              valúan a precio de cierre más el margen.
+              Declará cuántos nominales de cada especie vas a integrar en $ en lugar de entregarlos en especie. Solo se listan las sustituibles según el
+              PCF de T0; el sistema calcula el monto a precio de cierre más el margen.
             </p>
-            <div className="etf-nueva-orden__especies">
-              {sustituibles.map((e) => (
-                <Checkbox
-                  key={e.ticker}
-                  label={`${e.ticker} · margen ${margen(e.margen)}`}
-                  checked={cashInLieu.includes(e.ticker)}
-                  onChange={() => alternarEspecie(e.ticker)}
-                />
-              ))}
-            </div>
+            <Table
+              label="Cash in lieu por especie"
+              interactive={false}
+              pagination={false}
+              columns={[
+                { id: 'ticker', header: 'Especie', cell: (e: Sustituible) => `${e.ticker} · margen ${margen(e.margen)}`, nowrap: true },
+                { id: 'nominales', header: 'Nominales de la orden', type: 'number', cell: (e: Sustituible) => (n ? fmtEntero(nominalesDeLaOrden(e, n)) : '—') },
+                {
+                  id: 'enCash',
+                  header: 'En cash',
+                  cell: (e: Sustituible) => (
+                    <Input
+                      className="etf-nueva-orden__nominales"
+                      value={cashInLieu[e.ticker] ?? ''}
+                      onChange={(v: string) => setCashInLieu((c) => ({ ...c, [e.ticker]: v }))}
+                      placeholder="0"
+                      state={!n ? 'disabled' : erroresCil[e.ticker] ? 'error' : 'default'}
+                      feedback={erroresCil[e.ticker]}
+                      showClear={false}
+                      inputProps={{ inputMode: 'numeric', 'aria-label': `Nominales de ${e.ticker} a integrar en cash` }}
+                    />
+                  ),
+                },
+                {
+                  id: 'monto',
+                  header: 'Monto en cash',
+                  type: 'number',
+                  cell: (e: Sustituible) => (declarado[e.ticker] && !erroresCil[e.ticker] ? pesos(montoCashInLieu(e, declarado[e.ticker])) : '—'),
+                },
+              ]}
+              data={sustituibles}
+              getRowId={(e: Sustituible) => e.ticker}
+            />
           </fieldset>
         )}
 

@@ -1,5 +1,5 @@
 import type { HttpClient } from '../../../core/http/apiClient'
-import type { FilaComposicion, Pcf, PcfDelDia, PcfVersion } from '../../../domain/pcf/types'
+import type { Pcf, PcfDelDia, PcfVersion } from '../../../domain/pcf/types'
 import type { PcfRepository } from './PcfRepository'
 
 export class HttpPcfRepository implements PcfRepository {
@@ -15,10 +15,6 @@ export class HttpPcfRepository implements PcfRepository {
 
   historial(etfId: string, desde?: string, hasta?: string) {
     return this.http.get<Pcf[]>(`/pcf/${encodeURIComponent(etfId)}/history`, { desde, hasta })
-  }
-
-  cargar(etfId: string, filas: FilaComposicion[]) {
-    return this.http.post<Pcf>(`/pcf/${encodeURIComponent(etfId)}`, { filas })
   }
 
   csv(pcfId: string) {

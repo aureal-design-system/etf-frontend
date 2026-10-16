@@ -67,21 +67,61 @@ export function estimarOrden(valuacion, tipo, umc) {
   }
 }
 
+/* ─── Cash in lieu (HU-5.1, decisión de negocio 16/10/2026) ───────────
+ * El AP DECLARA cuántos nominales de cada especie sustituible integra en
+ * cash en lugar de entregarlos en especie; el SISTEMA calcula el monto:
+ * nominales × precio de cierre de T0, con el margen de la especie que
+ * fija el PCF. Sólo en creación (en destrucción la canasta se entrega
+ * completa en especie). */
+
+/** Nominales en cash por ticker, tal como los declara el AP. */
+export type CashInLieuDeclarado = Record<string, number>
+
+interface EspecieConPrecio {
+  ticker: string
+  integrableCash: boolean
+  nominalPorUmc: number | null
+  precioCierre: number
+  margen: number | null
+}
+
+const redondear2 = (n: number) => Math.round(n * 100) / 100
+
+/** Monto en cash de `nominales` de una especie: nominales × cierre T0 × (1 + margen). */
+export function montoCashInLieu(especie: EspecieConPrecio, nominales: number): number {
+  return redondear2(nominales * especie.precioCierre * (1 + (especie.margen ?? 0) / 100))
+}
+
+/** Nominales de la especie en la orden: nominal por UMC × UMC (el tope del cash in lieu). */
+export const nominalesDeLaOrden = (especie: EspecieConPrecio, umc: number) => (especie.nominalPorUmc ?? 0) * (Number(umc) || 0)
+
+/** Errores por ticker (vacío si todo está bien). */
+export function validarCashInLieu(filas: EspecieConPrecio[], umc: number, declarado: CashInLieuDeclarado): Record<string, string> {
+  const errores: Record<string, string> = {}
+  Object.entries(declarado).forEach(([ticker, nominales]) => {
+    if (!nominales) return
+    const especie = filas.find((e) => e.ticker === ticker)
+    if (!especie || !especie.integrableCash) errores[ticker] = `${ticker} no es sustituible según el PCF de T0.`
+    else if (!Number.isInteger(nominales) || nominales < 0) errores[ticker] = 'Tiene que ser un número entero de nominales.'
+    else if (nominales > nominalesDeLaOrden(especie, umc)) errores[ticker] = `Máximo ${nominalesDeLaOrden(especie, umc).toLocaleString('es-AR')} nominales (los de la orden).`
+  })
+  return errores
+}
+
 /**
- * Cash a integrar en una creación con cash in lieu (HU-5.1): el cash
- * component más el valor de integración en cash (cierre T0 + margen) de
- * las especies sustituibles que el AP elige integrar en $ en lugar de en
- * especie. En destrucción no aplica cash in lieu.
+ * Cash a integrar en una creación: el cash component más el cash in lieu
+ * de lo declarado. `porEspecie` desglosa el monto de cada especie.
  */
 export function estimarCashConCashInLieu(
-  valuacion: { cashComponentPorUmc: number; filas: { ticker: string; integrableCash: boolean; valorCash: number | null }[] },
+  valuacion: { cashComponentPorUmc: number; filas: EspecieConPrecio[] },
   umc: number,
-  tickers: string[],
-): { cashComponent: number; cashInLieu: number; total: number } {
+  declarado: CashInLieuDeclarado,
+): { cashComponent: number; cashInLieu: number; total: number; porEspecie: { ticker: string; nominales: number; monto: number }[] } {
   const n = Number(umc) || 0
   const cashComponent = valuacion.cashComponentPorUmc * n
-  const cashInLieu = valuacion.filas
-    .filter((e) => e.integrableCash && tickers.includes(e.ticker))
-    .reduce((s, e) => s + (e.valorCash ?? 0) * n, 0)
-  return { cashComponent, cashInLieu, total: Math.round((cashComponent + cashInLieu) * 100) / 100 }
+  const porEspecie = valuacion.filas
+    .filter((e) => e.integrableCash && declarado[e.ticker] > 0)
+    .map((e) => ({ ticker: e.ticker, nominales: declarado[e.ticker], monto: montoCashInLieu(e, declarado[e.ticker]) }))
+  const cashInLieu = porEspecie.reduce((s, e) => s + e.monto, 0)
+  return { cashComponent, cashInLieu, total: redondear2(cashComponent + cashInLieu), porEspecie }
 }

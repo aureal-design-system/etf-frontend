@@ -29,7 +29,7 @@ pnpm preview
 
 Sin corepack: `npx pnpm@9.15.0 install`. Sólo `esbuild` corre su script de instalación (`pnpm.onlyBuiltDependencies`).
 
-Variables en `.env` (ver `.env.example` y [doc 02 §10](./docs/02-arquitectura-frontend.md)): `VITE_USE_MOCKS=true`, `VITE_AUTH_MODE=mock`, `VITE_FEATURE_PCF_UPLOAD=true`, `VITE_OKTA_*` vacías.
+Variables en `.env` (ver `.env.example` y [doc 02 §10](./docs/02-arquitectura-frontend.md)): `VITE_USE_MOCKS=true`, `VITE_AUTH_MODE=mock`, `VITE_OKTA_*` vacías.
 
 ---
 
@@ -39,7 +39,7 @@ Variables en `.env` (ver `.env.example` y [doc 02 §10](./docs/02-arquitectura-f
 
 | Usuario | Qué permite probar |
 |---|---|
-| `emisor.galicia` | Emisor de ARGTR (PCF válido) y ARGBND (PCF rechazado: operatoria suspendida); gestión de APs; carga de PCF |
+| `emisor.galicia` | Emisor de ARGTR (PCF válido) y ARGBND (PCF rechazado: operatoria suspendida); gestión de APs; historial de PCF |
 | `ap.santander` | AP en ARGBL, ARGTR y BLZCD: alta, modificación y cancelación de órdenes. ARGBL trae el contenido del maquetado del PCF del AP |
 | `ap.macro` | Segundo AP de ARGTR: no ve las órdenes de Santander |
 | `balanz.operador` | Multi-rol (Emisor de BLZCD · AP en ARGTR): selección y cambio de rol |
@@ -67,7 +67,6 @@ Los datos de la API mock (órdenes, autorizaciones, PCF cargados, notificaciones
 | F02 | `/pcf`, `/pcf/:etfId` | PCF del día | Table (búsqueda, orden), Panel, Alert, Tag, ButtonDropdown (ETF, Descargar) |
 | F02 | `/pcf/:etfId/version/:pcfId` | Versión histórica (lectura) | Ídem + Alert «No es el vigente» |
 | F02 | `/pcf/:etfId/historial` | Historial de PCF | Table (filtros fecha desde/hasta + estado, fila clickeable) |
-| F02 | `/pcf/cargar` | Carga de PCF (Emisor, flag S5) | Radiobutton, Input, DragAndDrop, Archive, Table, Alert, Modal |
 | F03 | `/gestion-aps` | Gestión de APs (Emisor) | Table, Drawer, Searchbar, Radiobutton, Tag, Modal |
 | F03 | `/autorizaciones` | Autorizaciones (Caja) | Tabs, Table (filtros), Button, Modal, Input textArea |
 | F04/F05 | `/ordenes/nueva/:tipo` | Nueva orden de creación / destrucción | Radiobutton, Input + CircularButton (−/+), Accordion, Drawer, Table, Alert, Modal, Panel |
@@ -159,6 +158,21 @@ Hechos en el design system (`src/components/ui` del repo) y copiados acá (`src/
 
 ---
 
+## Decisiones de negocio confirmadas (16/10/2026)
+
+| # | Tema | Decisión | Dónde vive |
+|---|---|---|---|
+| 1 | Modelo de estados | Único, en dos niveles: estados de la orden y de la instrucción, con la regla de agregación | `domain/orders/estados.ts` |
+| 2 | Permisos | Matriz por pantalla y acción (no sólo por rol) | `domain/access/permissions.ts` |
+| 3 | Horario de vinculación | **18:00** | `REGLAS.VENTANA_CIERRE` |
+| 4 | Cash in lieu | El **AP declara** cuántos nominales de cada especie sustituible integra en cash; el **sistema calcula** el monto (nominales × cierre T0 con el margen del PCF) | `domain/orders/orderRules.ts` · modal «Nueva orden» |
+| 5 | Carga del PCF | **Sólo por API** del Emisor: la plataforma no lo carga ni lo modifica (se eliminó la pantalla de carga) | `mocks/handlers/pcf.ts` |
+| 6 | Asignación de roles | La maneja **Okta** (se solicitan usuarios); no hay rol administrador | TODO-OKTA |
+| 7 | Doble rol | El Emisor de un ETF **no** puede ser AP del mismo ETF; sí de otro | `domain/aps/reglas.ts` |
+| 8 | PCF de otros días | Emisor y Caja consultan historial y versiones, además del vigente | permiso `pcf.historial` |
+
+---
+
 ## Decisiones respecto de la documentación funcional
 
 | Doc | Decisión | Motivo |
@@ -170,7 +184,7 @@ Hechos en el design system (`src/components/ui` del repo) y copiados acá (`src/
 | doc 02 §8 tooltip de glosario la primera vez | No implementado | ⚠️ Pendiente: definir con negocio el glosario (PCF, UMC, NAV, DVP…). |
 | doc 02 «carpetas `base.css`, `utilities.css`» | `style.css` del kit + `screens.css` | Los tokens y la base son los del kit AUREAL. |
 
-Los supuestos S1–S10 están centralizados en `src/domain/jornada/reglas.ts` y los puntos abiertos, en [`docs/README.md`](./docs/README.md).
+Las reglas y los supuestos que quedan abiertos están centralizados en `src/domain/jornada/reglas.ts` y los puntos abiertos, en [`docs/README.md`](./docs/README.md).
 
 ---
 

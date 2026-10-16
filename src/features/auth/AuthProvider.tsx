@@ -42,9 +42,6 @@ interface ValorAuth {
 
 const Contexto = createContext<ValorAuth | null>(null)
 
-/** S5: la carga manual del PCF va detrás de un flag de producto. */
-const OPCIONES = { cargaPcfHabilitada: env.FEATURE_PCF_UPLOAD }
-
 export function AuthProvider({ children }: { children: ReactNode }) {
   const { auth } = useDependencies()
   const queryClient = useQueryClient()
@@ -116,8 +113,8 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       rol: sesion?.activeRole ?? null,
       roles: rolesDe(sesion),
       vencida,
-      can: (accion, etfId) => can(sesion, accion, etfId, OPCIONES),
-      scope: (accion) => scopeEtfs(sesion, accion, OPCIONES),
+      can: (accion, etfId) => can(sesion, accion, etfId),
+      scope: (accion) => scopeEtfs(sesion, accion),
       activas: () => asignacionesActivas(sesion),
       pendientes: () => asignacionesPendientes(sesion),
       login,

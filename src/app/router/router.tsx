@@ -18,7 +18,6 @@ import NotFoundPage from './NotFoundPage'
 import PanelPage from '../../features/panel/pages/PanelPage'
 import PcfPage from '../../features/pcf/pages/PcfPage'
 import PcfHistorialPage from '../../features/pcf/pages/PcfHistorialPage'
-import PcfCargarPage from '../../features/pcf/pages/PcfCargarPage'
 import GestionApsPage from '../../features/aps/pages/GestionApsPage'
 import AutorizacionesPage from '../../features/aps/pages/AutorizacionesPage'
 import OrdenesPage from '../../features/orders/pages/OrdenesPage'
@@ -52,7 +51,6 @@ export const router = createBrowserRouter([
                 element: <RequirePermission accion="pcf.ver" />,
                 children: [{ path: '/pcf', element: <PcfPage /> }],
               },
-              { path: '/pcf/cargar', element: <RequirePermission accion="pcf.cargar"><PcfCargarPage /></RequirePermission> },
               { path: '/pcf/:etfId', element: <RequirePermission accion="pcf.ver" conEtf><PcfPage /></RequirePermission> },
               { path: '/pcf/:etfId/version/:pcfId', element: <RequirePermission accion="pcf.ver" conEtf><PcfPage /></RequirePermission> },
               { path: '/pcf/:etfId/historial', element: <RequirePermission accion="pcf.historial" conEtf><PcfHistorialPage /></RequirePermission> },

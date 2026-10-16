@@ -1,11 +1,12 @@
 /**
- * MOCK: PCF del día, versiones, historial y carga del Emisor (F02, S5).
+ * MOCK: PCF del día, versiones e historial (F02). El PCF entra SÓLO por la
+ * API de ingesta del Emisor: la plataforma no lo carga ni lo modifica.
  * Se elimina al integrar.
  */
 import { http, HttpResponse } from 'msw'
 import { env } from '../../core/env'
 import { can } from '../../domain/access/permissions'
-import { validarComposicion, valuarPcf } from '../../domain/pcf/pcfRules'
+import { valuarPcf } from '../../domain/pcf/pcfRules'
 import { fmtFecha } from '../../shared/format/format'
 import { nombreEntidad } from '../data/entities'
 import { etf } from '../data/instruments'
@@ -60,40 +61,6 @@ export function getPcfResumenHoy(session) {
   return scopeEtfs(session, 'pcf.ver').map((id) => resumenEtf(session, etf(id)))
 }
 
-/** S5: carga del Emisor detrás de flag. Valida en el mock y responde válido / inválido. */
-export function cargarPcf(session, etfId, filas) {
-  quizasFallar('accion')
-  if (!can(session, 'pcf.cargar', etfId, { cargaPcfHabilitada: env.FEATURE_PCF_UPLOAD })) throw prohibido('Sólo el Emisor del ETF puede cargar su PCF.')
-  const errores = validarComposicion(filas)
-  const fecha = hoy()
-  const actuales = db.pcfs().filter((p) => p.etfId === etfId && p.fecha === fecha)
-  const version = actuales.reduce((m, p) => Math.max(m, p.version), 0) + 1
-  const pcf = {
-    id: `PCF-${etfId}-${fecha.replaceAll('-', '')}-${version}`,
-    etfId,
-    fecha,
-    version,
-    recibidoAt: ahoraIso(),
-    estado: errores.length ? 'RECHAZADO' : 'VALIDO',
-    motivoRechazo: errores.length ? errores.map((e) => e.mensaje).join(' ') : null,
-    especiesAfectadas: [...new Set(errores.map((e) => e.ticker))],
-    distribucion: errores.length ? null : 'PENDIENTE',
-    cashComponentPorUmc: actuales[0]?.cashComponentPorUmc ?? 0,
-    composicion: filas.map((f) => ({ ...f, faltantes: [] })),
-    origen: 'Carga manual del Emisor',
-  }
-  db.mutar((s) => {
-    s.pcfsCargados.push(pcf)
-    // TODO-NEGOCIO: regla de versionado. Supuesto: la versión válida nueva reemplaza a la anterior.
-    if (!errores.length) {
-      s.pcfOverrides = s.pcfOverrides ?? {}
-      actuales.filter((p) => p.estado === 'VALIDO').forEach((p) => {
-        s.pcfOverrides[p.id] = { estado: 'REEMPLAZADO', motivoRechazo: `Reemplazado por la versión ${version} (carga manual).` }
-      })
-    }
-  })
-  return pcf
-}
 
 /** Genera el CSV en el navegador. TODO-NEGOCIO: formatos de descarga (CSV / PDF). */
 export function csvDePcf(etfId, pcf, valuacion) {
@@ -128,5 +95,4 @@ export const pcfHandlers = [
   http.get(api('/pcf/versions/:pcfId'), ruta(({ session, params }) => getPcfVersion(session, params.pcfId))),
   http.get(api('/pcf/:ticker/history'), ruta(({ session, params, query }) => getPcfHistorial(session, params.ticker, query.get('desde'), query.get('hasta')))),
   http.get(api('/pcf/:ticker'), ruta(({ session, params }) => getPcfDelDia(session, params.ticker))),
-  http.post(api('/pcf/:ticker'), ruta(({ session, params, body }) => cargarPcf(session, params.ticker, body.filas), { ms: 900 })),
 ]

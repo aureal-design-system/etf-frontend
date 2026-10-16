@@ -7,7 +7,7 @@ import { EtfError } from '../../core/http/errors'
 import { can, puedeVerOrden } from '../../domain/access/permissions'
 import { REGLAS } from '../../domain/jornada/reglas'
 import { ventanaDe } from '../../domain/jornada/ventana'
-import { isBinding, validateUmc } from '../../domain/orders/orderRules'
+import { isBinding, validarCashInLieu, validateUmc } from '../../domain/orders/orderRules'
 import { ahora, ahoraIso, conDerivada, db, hoy, ordenesEnAlcance, pcfDelDia } from '../db'
 import { noEncontrado, prohibido, reglaDeNegocio } from '../http/errors'
 import { api, ruta } from '../http/ruta'
@@ -91,12 +91,10 @@ export function registrarOrden(session, datos) {
     const tipoTxt = datos.tipo === 'CREACION' ? 'creación' : 'destrucción'
     throw reglaDeNegocio('ETF_DUPLICATE', `Ya tenés una orden de ${tipoTxt} de ${datos.etfId} para hoy. Modificala en lugar de cargar otra.`, 409)
   }
-  // HU-5.1: el cash in lieu sólo vale en creación y sobre especies sustituibles del PCF.
-  const cashInLieu: string[] = datos.tipo === 'CREACION' ? (datos.cashInLieu ?? []) : []
-  const noSustituibles = cashInLieu.filter((t) => !pcf.composicion.some((e) => e.ticker === t && e.integrableCash))
-  if (noSustituibles.length) {
-    throw reglaDeNegocio('ETF_CASH_IN_LIEU', `${noSustituibles.join(', ')} no se puede integrar en $: no es sustituible según el PCF de T0.`)
-  }
+  // HU-5.1: el AP declara nominales por especie sustituible (sólo creación); el sistema valúa.
+  const cashInLieu = datos.tipo === 'CREACION' ? (datos.cashInLieu ?? {}) : {}
+  const errores = Object.values(validarCashInLieu(pcf.composicion, Number(datos.umc), cashInLieu))
+  if (errores.length) throw reglaDeNegocio('ETF_CASH_IN_LIEU', errores.join(' '))
   const prefijo = datos.tipo === 'CREACION' ? 'C' : 'D'
   const numero = db.siguienteId(datos.tipo)
   const orden = {
