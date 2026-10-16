@@ -53,6 +53,10 @@ import { ChevronDownIcon, ChevronUpIcon, CloseIcon, CopyIcon } from './icons'
  *    chevron, que se lee como desplegable. Sin `options` el chevron no
  *    se renderiza salvo pedido explícito con `showToggle`.
  *
+ * **Chip con opciones** (`type="chip"` + `options`): el campo muestra los
+ * valores elegidos como Chips (`chip` acepta varios) y tocarlos abre el
+ * panel, igual que el chevron — un multiselect con chips.
+ *
  * Props de panel: `options` (mismo contrato que `Listbox`), `dropdownType`
  * (`basic` | `checkbox` | `radiobutton` | `icon` | `notification` | `flag`),
  * `dropdownHeader` (el "Header del dropdown" del símbolo `Type=icon`) y
@@ -107,6 +111,9 @@ export default function Input({
   // — Íconos derechos —
   showClear,
   showToggle,
+  /** `readOnly`: el Action Icon de copiar (default `true`, como el símbolo).
+   *  `false` cuando el valor es contexto que no se copia. */
+  showCopy = true,
   onClear,
   /** Props del control nativo (ver docblock). */
   inputProps = {},
@@ -145,6 +152,7 @@ export default function Input({
   // La X limpia el campo. Aparece cuando hay algo que limpiar.
   const hayValor = esChip ? Boolean(chip) : Boolean(value)
   const verClear = showClear ?? (hayValor && !disabled && !readOnly && !loading && !textarea)
+  const verCopiar = readOnly && showCopy
 
   const classes = [
     'input',
@@ -190,7 +198,9 @@ export default function Input({
 
         {/* §9: en type=chip el Chip reemplaza el texto del campo. */}
         {esChip && chip ? (
-          <span className="input__chip">{chip}</span>
+          <span className="input__chip" onClick={tieneOpciones ? alternar : undefined}>
+            {chip}
+          </span>
         ) : textarea ? (
           <textarea
             id={inputId}
@@ -233,7 +243,7 @@ export default function Input({
 
         {/* RightIcons — 56px: Action Icon + Line 24px + right icon.
             Verificado nodo por nodo sobre 14293:1170. */}
-        {(verClear || verToggle || readOnly || loading) && (
+        {(verClear || verToggle || verCopiar || loading) && (
           <span className="input__right">
             {verClear && (
               <ActionIcon
@@ -249,13 +259,13 @@ export default function Input({
             {/* El Divider vertical de 24px separa los dos íconos. En
                 Figma está en todos los símbolos de una línea, no sólo en
                 chip/readOnly. */}
-            {verClear && (verToggle || readOnly || loading) && (
+            {verClear && (verToggle || verCopiar || loading) && (
               <span className="input__separator" />
             )}
 
             {loading && <span className="input__spinner" aria-label="Cargando" role="status" />}
 
-            {readOnly && (
+            {verCopiar && (
               <ActionIcon
                 type="accent"
                 size={20}

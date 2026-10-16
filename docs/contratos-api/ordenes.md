@@ -80,6 +80,8 @@ La orden del AP para ese ETF, tipo y día, o `null`. El modal la usa para avisar
 { "tipo": "CREACION", "etfId": "BLZCD", "umc": 1, "pcfId": "PCF-BLZCD-20261014-1", "cashInLieu": { "AAPL": 40 } }
 ```
 
+`cashInLieu`: nominales por ticker sustituible. El modal del diseño elige **títulos** («Títulos a integrar en efectivo») y manda, por cada uno, los nominales completos de la orden (nominal por UMC × UMC); el monto lo calcula el backend. Con 2 UMC de ARGBL y GGAL: `{ "GGAL": 14400 }` → cash estimado $ 125.941.901,50 (cash component $ 256.901,50 + GGAL 14.400 × 8.312,50 × 1,05).
+
 Responde la orden creada (forma del listado). Reglas que valida el backend: ventana 10:30–18:00, PCF válido y el mismo `pcfId`, UMC entero 1–9.999, una orden por ETF + tipo + día, cash in lieu sólo en creación y sobre sustituibles (≤ nominales de la orden).
 
 ### 5. `PATCH /api/orders/{id}` · `POST /api/orders/{id}/cancel`

@@ -2,79 +2,80 @@
  * ETF Mercado Primario — Nueva orden (modal) · arquetipo formulario
  *
  * FUENTE
- *   Figma «ETF — Wireframes en alta», modal «Nueva orden» (desde captura)
- *   y F04 / F05 (alta de órdenes de creación y destrucción).
+ *   Figma «ETF — Wireframes en alta», modal «Nueva orden» sobre «Órdenes»
+ *   (captura) y F04 / F05 (alta de órdenes de creación y destrucción).
  *
  * REQUERIMIENTO
- *   «Cuando haga click en Nueva orden quiero que se vea este modal, así no
- *   me voy de la pantalla.» El AP carga la orden sobre el ETF activo y el
- *   PCF vigente sin salir del PCF del día.
+ *   «Necesito este diseño de modal para el botón Nueva orden.» El AP carga
+ *   la orden sobre un ETF y su PCF vigente sin salir de la pantalla (Órdenes
+ *   o PCF del día).
  *
  * FICHA
  *   Actor: AP · Objetivo: registrar una orden · Entidad: orden ·
  *   Acciones: primaria «Registrar orden» · secundaria «Cancelar».
  *
- * CONTENIDO (en el orden del diseño)
- *   «Nueva orden» + ETF · nombre · Rueda T0 → título y subtítulo del Modal L
+ * CONTENIDO (en el orden del diseño: grilla de 2 columnas)
+ *   «Nueva orden» + ETF · nombre · T0 → título y subtítulo del Modal L
  *   Tipo de orden → TextSwitch del kit (Creación | Destrucción)
- *   ETF · PCF de referencia → Input deshabilitados (contexto, no se editan)
- *   Cantidad de UMC* → Input (teclado numérico) · Unidades y Cash estimado → Input deshabilitados
- *   Cash in lieu (sólo creación) → Table estática del kit: por especie
- *     sustituible, los nominales de la orden, un Input con los nominales que
- *     el AP integra en cash y el monto que calcula el sistema
- *   Nota del cash estimado y del horario vinculante → texto
- *   Errores del servidor / orden del día existente → Alert dentro del modal
- *   Ventana por cerrar (warning, cuenta regresiva) / cerrada (error, sin
- *     «Registrar») → Alert dentro del modal: la hora sigue corriendo con él abierto
+ *   ETF | PCF de referencia → Input readOnly (contexto, no se edita). Desde
+ *     «Órdenes», con más de un ETF, el ETF es un selector
+ *   Cantidad de UMC* (ayuda «1 UMC = N unidades ETF») | Unidades ETF a crear
+ *     (readOnly)
+ *   Títulos a integrar en efectivo → Input chip + desplegable con checkbox:
+ *     sólo los sustituibles del PCF; opcional | Cash estimado a integrar
+ *     (readOnly, «Cash component + cash in lieu»)
+ *   «Podés modificarla o darla de baja hasta las 18:00 de T0.» → nota del pie
+ *   Errores del servidor / orden del día existente / ventana por cerrar o
+ *     cerrada / sin PCF vigente → Alert arriba del formulario
  *
  * TRAZABILIDAD
  *   HU-2.2 «cantidad entera de UMC, > 0» → validateUmc al confirmar
- *   Negocio (16/10/2026) «el AP declara qué nominales por especie integra en cash;
- *     el sistema calcula el monto» → validarCashInLieu + estimarCashConCashInLieu
- *     (nominales × cierre T0 con el margen del PCF)
+ *   Negocio (16/10/2026) cash in lieu: el sistema calcula el monto
+ *     (nominales × cierre T0 con el margen del PCF) → estimarCashConCashInLieu
  *   S3 «una orden por AP + ETF + tipo + día» → useOrdenDelDia: Alert + «Registrar» deshabilitado
  *   F04 «el PCF cambió mientras cargabas» → 409 ETF_PCF_CHANGED: Alert, se recalcula con el nuevo
  *   S2 «modificar o dar de baja hasta las 18:00 de T0» → nota del pie
  *
  * SUPUESTOS
- *   - El cash estimado de una destrucción es el cash component (a favor o
- *     a cargo del AP según el signo); no hay cash in lieu en destrucción.
+ *   - El diseño elige TÍTULOS, no nominales: cada título elegido se integra
+ *     completo en efectivo (los nominales de la orden, cashInLieuPorTitulos).
+ *     El contrato sigue mandando nominales por especie: una integración
+ *     parcial sólo cambiaría este modal.
+ *   - En destrucción no hay cash in lieu (la canasta se entrega completa en
+ *     especie): el campo queda deshabilitado y el cash estimado es el cash
+ *     component, a favor o a cargo del AP según el signo.
  *   - Al registrar, el modal se cierra y un Toast confirma con el número
  *     de orden: el AP sigue en la pantalla desde la que lo abrió.
  *
  * DATOS
  *   Recibe sólo el ETF: pide su PCF del día con `usePcfDelDia` (desde el
- *   PCF ya está en caché). Desde «Órdenes» el campo ETF es un selector; sin
- *   PCF vigente para ese ETF, lo dice y no deja registrar.
+ *   PCF ya está en caché). Sin PCF vigente para ese ETF, lo dice y no deja
+ *   registrar.
  */
 import { useEffect, useState } from 'react'
 import { useNavigate } from 'react-router'
 import { useAhora } from '../../../core/clock'
+import { textoDeError } from '../../../core/http/errors'
 import { REGLAS } from '../../../domain/jornada/reglas'
 import { ventanaDe } from '../../../domain/jornada/ventana'
-import { estimarCashConCashInLieu, montoCashInLieu, nominalesDeLaOrden, sentidoCash, validarCashInLieu, validateUmc, type CashInLieuDeclarado } from '../../../domain/orders/orderRules'
 import { TIPOS_ORDEN } from '../../../domain/orders/estados'
+import { cashInLieuPorTitulos, estimarCashConCashInLieu, sentidoCash, validarCashInLieu, validateUmc } from '../../../domain/orders/orderRules'
 import type { TipoOrden } from '../../../domain/orders/types'
 import type { Valuacion } from '../../../domain/pcf/types'
-import { Cargando } from '../../../shared/components/EstadoSeccion'
-import { usePcfDelDia } from '../../pcf/hooks/usePcf'
 import { useToast } from '../../../shared/components/Toaster'
 import { fmtEntero, fmtFecha, fmtNumero } from '../../../shared/format/format'
+import { Alert, Chip, Input, Modal, TextSwitch } from '../../../shared/ui'
 import { faltan } from '../../pcf/avisosPcf'
-import { textoDeError } from '../../../core/http/errors'
-import { Alert, Divider, Input, Modal, Table, TextSwitch } from '../../../shared/ui'
+import { usePcfDelDia } from '../../pcf/hooks/usePcf'
 import { useOrdenDelDia, useRegistrarOrden } from '../hooks/useOrdenes'
 
 const pesos = (n: number) => `${n < 0 ? '-' : ''}$ ${fmtNumero(Math.abs(n))}`
-const margen = (n: number | null) => `${String(n ?? 0).replace('.', ',')} %`
 const TIPOS: Record<string, TipoOrden> = { Creación: 'CREACION', Destrucción: 'DESTRUCCION' }
-
-type Sustituible = Valuacion['filas'][number]
 
 interface Props {
   /** ETF de la orden. El modal pide su PCF del día (misma caché que la pantalla de PCF). */
   etfId: string
-  /** Si se pasa, el campo ETF es un selector (desde «Órdenes»); si no, queda fijo (desde el PCF). */
+  /** Si se pasa con más de un ETF, el campo ETF es un selector (desde «Órdenes»); si no, queda fijo. */
   etfs?: { id: string; nombre: string }[]
   onCambiarEtf?: (etfId: string) => void
   onCerrar: () => void
@@ -108,8 +109,8 @@ export default function NuevaOrdenModal({ etfId, etfs, onCambiarEtf, onCerrar }:
   const [tipo, setTipo] = useState<TipoOrden>('CREACION')
   const [umc, setUmc] = useState('')
   const [errorUmc, setErrorUmc] = useState<string | null>(null)
-  // Lo que escribe el AP, por ticker (texto: puede estar a medio tipear).
-  const [cashInLieu, setCashInLieu] = useState<Record<string, string>>({})
+  // Tickers que el AP integra en efectivo (cash in lieu), en el orden en que los eligió.
+  const [titulos, setTitulos] = useState<string[]>([])
   const [error, setError] = useState<any>(null)
   const delDia = useOrdenDelDia(etfId, tipo)
   // La ventana puede cerrar con el modal abierto: se revisa cada 15 s.
@@ -118,21 +119,16 @@ export default function NuevaOrdenModal({ etfId, etfs, onCambiarEtf, onCerrar }:
   const creacion = tipo === 'CREACION'
   const n = /^\d+$/.test(umc.trim()) ? Number(umc) : 0
   const sustituibles = valuacion.filas.filter((e) => e.integrableCash)
-  const declarado: CashInLieuDeclarado = creacion
-    ? Object.fromEntries(Object.entries(cashInLieu).filter(([, v]) => /^\d+$/.test(v.trim()) && Number(v) > 0).map(([t, v]) => [t, Number(v)]))
-    : {}
-  const noNumericos = creacion ? Object.entries(cashInLieu).filter(([, v]) => v.trim() && !/^\d+$/.test(v.trim())).map(([t]) => t) : []
-  const erroresCil: Record<string, string> = {
-    ...validarCashInLieu(valuacion.filas, n, declarado),
-    ...Object.fromEntries(noNumericos.map((t) => [t, 'Tiene que ser un número entero de nominales.'])),
-  }
+  const declarado = creacion ? cashInLieuPorTitulos(valuacion.filas, n, titulos) : {}
+  const erroresCil = validarCashInLieu(valuacion.filas, n, declarado)
   const cash = estimarCashConCashInLieu(valuacion, n, declarado)
   const sentido = sentidoCash(tipo, cash.total)
   const existente = delDia.data && !delDia.data.canceladaAt ? delDia.data : null
+  const elegirEtf = etfs && etfs.length > 1
 
-  // Otro ETF: lo cargado era de la canasta anterior.
+  // Otro ETF: los títulos elegidos eran de la canasta anterior.
   useEffect(() => {
-    setCashInLieu({})
+    setTitulos([])
     setError(null)
   }, [etfId])
 
@@ -141,6 +137,10 @@ export default function NuevaOrdenModal({ etfId, etfs, onCambiarEtf, onCerrar }:
     setError(null)
   }
 
+  const alternarTitulo = (etiqueta: string) => {
+    const ticker = sustituibles.find((e) => opcionTitulo(e) === etiqueta)?.ticker
+    if (ticker) setTitulos((ts) => (ts.includes(ticker) ? ts.filter((t) => t !== ticker) : [...ts, ticker]))
+  }
 
   const confirmar = async () => {
     const problema = validateUmc(umc)
@@ -160,18 +160,12 @@ export default function NuevaOrdenModal({ etfId, etfs, onCambiarEtf, onCerrar }:
     }
   }
 
-  const nota = creacion
-    ? `El cash estimado incluye el cash component (${pesos(cash.cashComponent)})${
-        cash.porEspecie.length ? ` y el cash in lieu de ${cash.porEspecie.map((e) => `${e.ticker} (${fmtEntero(e.nominales)} nominales)`).join(', ')}` : ''
-      }. `
-    : `En destrucción no aplica cash in lieu: la canasta se entrega completa en especie. El cash component queda ${sentido.texto}. `
-
   return (
     <Modal
       size="L"
       className="modal--compact"
       title="Nueva orden"
-      subtitle={d ? `${etf.id} · ${etf.nombre} · Rueda T0 ${fmtFecha(d.fecha)}` : etf.id}
+      subtitle={d ? `${etf.id} · ${etf.nombre} · T0 ${fmtFecha(d.fecha)}` : etf.id}
       primaryAction="Registrar orden"
       secondaryAction="Cancelar"
       onPrimary={confirmar}
@@ -217,39 +211,43 @@ export default function NuevaOrdenModal({ etfId, etfs, onCambiarEtf, onCerrar }:
             feedback="error"
             size="large"
             title={pcfDelDia.error ? `No pudimos cargar el PCF de ${etfId}.` : `${etfId} no tiene PCF válido hoy: no se pueden cargar órdenes.`}
-            description={etfs ? 'Elegí otro ETF o esperá a que el Emisor publique el PCF de T0.' : 'Esperá a que el Emisor publique el PCF de T0.'}
+            description={elegirEtf ? 'Elegí otro ETF o esperá a que el Emisor publique el PCF de T0.' : 'Esperá a que el Emisor publique el PCF de T0.'}
             closeIcon={false}
           />
         )}
 
-        {etfs && (
-          <Input
-            label="ETF"
-            value={opcionEtf(etf)}
-            options={etfs.map((e) => ({ label: opcionEtf(e), selected: e.id === etfId }))}
-            onSelect={(op: string) => onCambiarEtf?.(etfs.find((e) => opcionEtf(e) === op)?.id ?? etfId)}
-            showClear={false}
-            inputProps={{ readOnly: true, 'aria-label': 'ETF de la orden' }}
-          />
+        {vigente && (
+          <div className="etf-nueva-orden__tipo">
+            <span className="etf-nueva-orden__etiqueta" aria-hidden="true">
+              Tipo de orden
+            </span>
+            <TextSwitch label="Tipo de orden" options={['Creación', 'Destrucción']} value={TIPOS_ORDEN[tipo].label} onChange={cambiarTipo} />
+          </div>
         )}
 
-        {pcfDelDia.isLoading && <Cargando lineas={4} label="Cargando el PCF del ETF" />}
+        <div className="etf-nueva-orden__grilla">
+          {elegirEtf ? (
+            <Input
+              label="ETF"
+              value={opcionEtf(etf)}
+              options={etfs.map((e) => ({ label: opcionEtf(e), selected: e.id === etfId }))}
+              onSelect={(op: string) => onCambiarEtf?.(etfs.find((e) => opcionEtf(e) === op)?.id ?? etfId)}
+              showClear={false}
+              inputProps={{ readOnly: true, 'aria-label': 'ETF de la orden' }}
+            />
+          ) : (
+            <Input type="readOnly" label="ETF" value={opcionEtf(etf)} showCopy={false} inputProps={{ readOnly: true }} />
+          )}
+          <Input
+            type="readOnly"
+            label="PCF de referencia"
+            value={pcfDelDia.isLoading ? 'Cargando…' : pcf ? `PCF-${pcf.fecha}-${pcf.etfId} · Vigente` : 'Sin PCF válido hoy'}
+            showCopy={false}
+            inputProps={{ readOnly: true }}
+          />
 
-        {vigente && (
-          <>
-            <div className="etf-nueva-orden__tipo">
-              <span className="etf-nueva-orden__etiqueta" aria-hidden="true">
-                Tipo de orden
-              </span>
-              <TextSwitch label="Tipo de orden" options={['Creación', 'Destrucción']} value={TIPOS_ORDEN[tipo].label} onChange={cambiarTipo} />
-            </div>
-
-            <div className="etf-nueva-orden__fila etf-nueva-orden__fila--2">
-              {!etfs && <Input label="ETF" value={opcionEtf(etf)} state="disabled" showClear={false} />}
-              <Input label="PCF de referencia" value={`PCF-${pcf.fecha}-${pcf.etfId} · Vigente`} state="disabled" showClear={false} />
-            </div>
-
-            <div className="etf-nueva-orden__fila etf-nueva-orden__fila--3">
+          {vigente && (
+            <>
               <Input
                 label="Cantidad de UMC *"
                 value={umc}
@@ -259,70 +257,60 @@ export default function NuevaOrdenModal({ etfId, etfs, onCambiarEtf, onCerrar }:
                 }}
                 placeholder="0"
                 state={errorUmc ? 'error' : 'default'}
-                feedback={errorUmc}
+                feedback={errorUmc ?? `1 UMC = ${fmtEntero(valuacion.unidadesPorUmc)} unidades ETF`}
                 showClear={false}
                 inputProps={{ name: 'umc', inputMode: 'numeric', autoFocus: true, onBlur: () => umc && setErrorUmc(validateUmc(umc)) }}
               />
-              <Input label={creacion ? 'Unidades ETF a crear' : 'Unidades ETF a destruir'} value={fmtEntero(n * valuacion.unidadesPorUmc)} state="disabled" showClear={false} />
               <Input
+                type="readOnly"
+                label={creacion ? 'Unidades ETF a crear' : 'Unidades ETF a destruir'}
+                value={fmtEntero(n * valuacion.unidadesPorUmc)}
+                showCopy={false}
+                inputProps={{ readOnly: true }}
+              />
+              <Input
+                type="chip"
+                label="Títulos a integrar en efectivo"
+                placeholder={creacion ? 'Elegí los títulos' : 'No aplica'}
+                value=""
+                chip={creacion && titulos.length ? titulos.map((t) => <Chip key={t} as="span" label={t} />) : null}
+                dropdownType="checkbox"
+                options={sustituibles.map((e) => ({ label: opcionTitulo(e), checked: titulos.includes(e.ticker) }))}
+                onSelect={alternarTitulo}
+                state={creacion && sustituibles.length ? 'default' : 'disabled'}
+                feedback={
+                  !creacion
+                    ? 'En destrucción la canasta se entrega completa en especie.'
+                    : sustituibles.length
+                      ? 'Opcional. Solo títulos sustituibles del PCF.'
+                      : 'El PCF de T0 no tiene títulos sustituibles.'
+                }
+                showClear={false}
+                inputProps={{ readOnly: true, 'aria-label': 'Títulos a integrar en efectivo' }}
+              />
+              <Input
+                type="readOnly"
                 label={sentido.aCargoDelAp || cash.total === 0 ? 'Cash estimado a integrar' : 'Cash estimado a recibir'}
                 value={pesos(Math.abs(cash.total))}
-                state="disabled"
-                showClear={false}
+                feedback={creacion ? 'Cash component + cash in lieu' : 'Cash component'}
+                showCopy={false}
+                inputProps={{ readOnly: true }}
               />
-            </div>
+            </>
+          )}
+        </div>
 
-            <Divider />
-
-            {creacion && (
-              <fieldset className="etf-nueva-orden__cil">
-                <legend className="etf-nueva-orden__titulo">Integración en efectivo (cash in lieu) · opcional</legend>
-                <p className="etf-nota">
-                  Declará cuántos nominales de cada especie vas a integrar en $ en lugar de entregarlos en especie. Solo se listan las sustituibles según el
-                  PCF de T0; el sistema calcula el monto a precio de cierre más el margen.
-                </p>
-                <Table
-                  label="Cash in lieu por especie"
-                  interactive={false}
-                  pagination={false}
-                  columns={[
-                    { id: 'ticker', header: 'Especie', cell: (e: Sustituible) => `${e.ticker} · margen ${margen(e.margen)}`, nowrap: true },
-                    { id: 'nominales', header: 'Nominales de la orden', type: 'number', cell: (e: Sustituible) => (n ? fmtEntero(nominalesDeLaOrden(e, n)) : '—') },
-                    {
-                      id: 'enCash',
-                      header: 'En cash',
-                      cell: (e: Sustituible) => (
-                        <Input
-                          className="etf-nueva-orden__nominales"
-                          value={cashInLieu[e.ticker] ?? ''}
-                          onChange={(v: string) => setCashInLieu((c) => ({ ...c, [e.ticker]: v }))}
-                          placeholder="0"
-                          state={!n ? 'disabled' : erroresCil[e.ticker] ? 'error' : 'default'}
-                          feedback={erroresCil[e.ticker]}
-                          showClear={false}
-                          inputProps={{ inputMode: 'numeric', 'aria-label': `Nominales de ${e.ticker} a integrar en cash` }}
-                        />
-                      ),
-                    },
-                    {
-                      id: 'monto',
-                      header: 'Monto en cash',
-                      type: 'number',
-                      cell: (e: Sustituible) => (declarado[e.ticker] && !erroresCil[e.ticker] ? pesos(montoCashInLieu(e, declarado[e.ticker])) : '—'),
-                    },
-                  ]}
-                  data={sustituibles}
-                  getRowId={(e: Sustituible) => e.ticker}
-                />
-              </fieldset>
-            )}
-
-            <p className="etf-nota">
-              {nota}Podés modificar o dar de baja la orden hasta las {REGLAS.VENTANA_CIERRE} de T0; después queda vinculante.
-            </p>
-          </>
+        {vigente && (
+          <p className="etf-nota">
+            Podés modificarla o darla de baja hasta las {REGLAS.VENTANA_CIERRE} de T0.
+          </p>
         )}
       </div>
     </Modal>
   )
+}
+
+/** Opción del desplegable de títulos: ticker y especie («GGAL · Grupo Financiero Galicia»). */
+function opcionTitulo(e: Valuacion['filas'][number]) {
+  return `${e.ticker} · ${e.descripcion}`
 }

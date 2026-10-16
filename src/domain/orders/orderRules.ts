@@ -106,6 +106,18 @@ export function montoCashInLieu(especie: EspecieConPrecio, nominales: number): n
 /** Nominales de la especie en la orden: nominal por UMC × UMC (el tope del cash in lieu). */
 export const nominalesDeLaOrden = (especie: EspecieConPrecio, umc: number) => (especie.nominalPorUmc ?? 0) * (Number(umc) || 0)
 
+/**
+ * Cash in lieu por títulos (modal «Nueva orden»): el AP elige QUÉ títulos
+ * sustituibles integra en efectivo y cada uno va completo — los nominales
+ * de la orden. Devuelve la misma forma que el contrato (`nominales` por
+ * ticker), así que una integración parcial sólo cambiaría el modal.
+ */
+export function cashInLieuPorTitulos(filas: EspecieConPrecio[], umc: number, titulos: string[]): CashInLieuDeclarado {
+  return Object.fromEntries(
+    filas.filter((e) => e.integrableCash && titulos.includes(e.ticker) && nominalesDeLaOrden(e, umc) > 0).map((e) => [e.ticker, nominalesDeLaOrden(e, umc)]),
+  )
+}
+
 /** Errores por ticker (vacío si todo está bien). */
 export function validarCashInLieu(filas: EspecieConPrecio[], umc: number, declarado: CashInLieuDeclarado): Record<string, string> {
   const errores: Record<string, string> = {}

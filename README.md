@@ -187,7 +187,7 @@ El modal «Nueva orden» también sigue la hora: avisa cuando la ventana está p
 | 1 | Modelo de estados | Único, en dos niveles: estados de la orden y de la instrucción, con la regla de agregación | `domain/orders/estados.ts` |
 | 2 | Permisos | Matriz por pantalla y acción (no sólo por rol) | `domain/access/permissions.ts` |
 | 3 | Horario de vinculación | **18:00** | `REGLAS.VENTANA_CIERRE` |
-| 4 | Cash in lieu | El **AP declara** cuántos nominales de cada especie sustituible integra en cash; el **sistema calcula** el monto (nominales × cierre T0 con el margen del PCF) | `domain/orders/orderRules.ts` · modal «Nueva orden» |
+| 4 | Cash in lieu | El **AP declara** cuántos nominales de cada especie sustituible integra en cash; el **sistema calcula** el monto (nominales × cierre T0 con el margen del PCF). En el modal (diseño) el AP elige los **títulos** y cada uno va completo: los nominales de la orden (`cashInLieuPorTitulos`) | `domain/orders/orderRules.ts` · modal «Nueva orden» |
 | 5 | Carga del PCF | **Sólo por API** del Emisor: la plataforma no lo carga ni lo modifica (se eliminó la pantalla de carga) | `mocks/handlers/pcf.ts` |
 | 6 | Asignación de roles | La maneja **Okta** (se solicitan usuarios); no hay rol administrador | TODO-OKTA |
 | 7 | Doble rol | El Emisor de un ETF **no** puede ser AP del mismo ETF; sí de otro | `domain/aps/reglas.ts` |
