@@ -13,7 +13,7 @@ export const ESTADOS_ORDEN = {
   VERIFICADA: { label: 'Verificada, lista para liquidar', corto: 'Verificada', tono: 'info', icono: 'task_alt' },
   LIQUIDADA: { label: 'Liquidada', tono: 'success', icono: 'check_circle' },
   CERRADA: { label: 'Cerrada', tono: 'success', icono: 'verified' },
-  DIFERIDA: { label: 'Diferida', tono: 'warning', icono: 'event_repeat' },
+  DIFERIDA: { label: 'Diferida', tono: 'attention', icono: 'event_repeat' },
   REPROGRAMADA: { label: 'Reprogramada', tono: 'warning', icono: 'event_upcoming' },
   CAIDA: { label: 'Caída', tono: 'danger', icono: 'error' },
   FALLA_TOTAL: { label: 'Falla total', tono: 'danger', icono: 'dangerous' },
@@ -42,8 +42,8 @@ export const MATCHING = {
 } satisfies Record<string, DefEstado>
 
 export const TIPOS_ORDEN = {
-  CREACION: { label: 'Creación', slug: 'creacion', prefijo: 'C', icono: 'add_circle', color: 'teal' },
-  DESTRUCCION: { label: 'Destrucción', slug: 'destruccion', prefijo: 'D', icono: 'remove_circle', color: 'orange' },
+  CREACION: { label: 'Creación', slug: 'creacion', prefijo: 'CR', icono: 'add_circle', color: 'teal' },
+  DESTRUCCION: { label: 'Destrucción', slug: 'destruccion', prefijo: 'RD', icono: 'remove_circle', color: 'orange' },
 }
 
 /** «Cargada por» — rol interviniente de una instrucción (F07). */

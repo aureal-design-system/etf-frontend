@@ -421,6 +421,11 @@
   font-weight: var(--typography-weight-bold);
 }
 
+/* — Órdenes (AP): el Message de la ventana de carga, a todo el ancho — */
+.etf-ordenes-ap__aviso > .message {
+  width: 100%;
+}
+
 /* — Nueva orden (modal L) — */
 /* El body del Modal L reserva el lado derecho para el scrollbar (sin
    padding): el contenido pone el suyo. */

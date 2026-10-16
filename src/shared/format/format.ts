@@ -111,3 +111,9 @@ export function fmtHace(iso, ahora) {
   if (isoFecha(d) === isoFecha(ayer)) return `ayer ${fmtHora(d)}`
   return fmtFechaHoraCorta(isoFechaHora(d))
 }
+
+/** «14/10/2026» (lo que se escribe en un campo de fecha) → «2026-10-14». `null` si no está completa. */
+export function aIso(ddmmaaaa: string | null | undefined): string | null {
+  const m = String(ddmmaaaa ?? '').match(/^(\d{2})\/(\d{2})\/(\d{4})$/)
+  return m ? `${m[3]}-${m[2]}-${m[1]}` : null
+}

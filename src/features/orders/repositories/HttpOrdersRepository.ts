@@ -1,31 +1,39 @@
 import type { HttpClient } from '../../../core/http/apiClient'
 import type { NuevaOrden, Orden, TipoOrden } from '../../../domain/orders/types'
+import { aNuevaOrdenDto, aOrden, ENDPOINTS_ORDENES as E, type OrdenDto } from './contrato'
 import type { FiltrosOrdenes, OrdersRepository } from './OrdersRepository'
 
+/**
+ * Implementación HTTP de órdenes: pide a la API (`ENDPOINTS_ORDENES`) y
+ * traduce el DTO al modelo. Con `VITE_USE_MOCKS=true` responde la API
+ * mock (MSW, `mocks/handlers/orders.ts`) con el mismo contrato: para
+ * integrar el backend real no hay que tocar este archivo.
+ */
 export class HttpOrdersRepository implements OrdersRepository {
   constructor(private readonly http: HttpClient) {}
 
-  listar(filtros: FiltrosOrdenes = {}) {
-    return this.http.get<Orden[]>('/orders', { ...filtros })
+  async listar(filtros: FiltrosOrdenes = {}): Promise<Orden[]> {
+    return (await this.http.get<OrdenDto[]>(E.listar, { ...filtros })).map(aOrden)
   }
 
-  obtener(id: string) {
-    return this.http.get<Orden>(`/orders/${encodeURIComponent(id)}`)
+  async obtener(id: string): Promise<Orden> {
+    return aOrden(await this.http.get<OrdenDto>(E.detalle(id)))
   }
 
-  delDia(etfId: string, tipo: TipoOrden) {
-    return this.http.get<Orden | null>('/orders/del-dia', { etf: etfId, tipo })
+  async delDia(etfId: string, tipo: TipoOrden): Promise<Orden | null> {
+    const dto = await this.http.get<OrdenDto | null>(E.delDia, { etf: etfId, tipo })
+    return dto ? aOrden(dto) : null
   }
 
-  registrar(datos: NuevaOrden) {
-    return this.http.post<Orden>('/orders', datos)
+  async registrar(datos: NuevaOrden): Promise<Orden> {
+    return aOrden(await this.http.post<OrdenDto>(E.alta, aNuevaOrdenDto(datos)))
   }
 
-  modificar(id: string, cambios: { umc: number }) {
-    return this.http.patch<Orden>(`/orders/${encodeURIComponent(id)}`, cambios)
+  async modificar(id: string, cambios: { umc: number }): Promise<Orden> {
+    return aOrden(await this.http.patch<OrdenDto>(E.modificar(id), cambios))
   }
 
-  cancelar(id: string) {
-    return this.http.post<Orden>(`/orders/${encodeURIComponent(id)}/cancel`)
+  async cancelar(id: string): Promise<Orden> {
+    return aOrden(await this.http.post<OrdenDto>(E.cancelar(id)))
   }
 }

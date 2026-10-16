@@ -210,7 +210,7 @@ export default function PcfDelDiaAp({ d, etfId, etfs, avisos, onActualizar }: Pr
       )}
 
       {nuevaOrdenAbierta && vigente && (
-        <NuevaOrdenModal etf={d.etf} fecha={d.fecha} pcf={d.pcf} valuacion={d.valuacion} onCerrar={() => setNuevaOrden(false)} />
+        <NuevaOrdenModal etfId={etfId} onCerrar={() => setNuevaOrden(false)} />
       )}
 
       <Panel

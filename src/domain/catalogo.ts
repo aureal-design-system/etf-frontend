@@ -6,7 +6,7 @@
  * TODO-BACKEND: los códigos son del front; alinear con los valores reales.
  * Donde el DDL v0 ya los define (PCF), se usan esos.
  */
-export type Tono = 'neutral' | 'info' | 'success' | 'warning' | 'danger' | 'muted'
+export type Tono = 'neutral' | 'info' | 'success' | 'warning' | 'attention' | 'danger' | 'muted'
 
 export interface DefEstado {
   label: string

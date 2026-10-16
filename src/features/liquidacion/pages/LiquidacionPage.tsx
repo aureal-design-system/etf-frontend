@@ -49,16 +49,12 @@ import { useFechaLiquidacionPorDefecto, useMonitorLiquidacion } from '../hooks/u
 import { useAhora } from '../../../core/clock'
 import { REGLAS } from '../../../domain/jornada/reglas'
 import { ESTADOS_INSTRUCCION, ESTADOS_ORDEN, INTERVINIENTES, TIPOS_ORDEN } from '../../../domain/orders/estados'
-import { fmtDiaCorto, fmtFecha, isoFecha } from '../../../shared/format/format'
+import { aIso, fmtDiaCorto, fmtFecha, isoFecha } from '../../../shared/format/format'
 import { cicloDe } from '../../../domain/jornada/ventana'
 import { columnasInstrucciones } from '../../orders/pages/OrdenDetallePage'
 import { EstadoOrden, TipoBadge } from '../../orders/components/ordenes.shared'
 
 const VISTAS = ['Por orden', 'Todas las instrucciones']
-const aIso = (t) => {
-  const m = String(t ?? '').match(/^(\d{2})\/(\d{2})\/(\d{4})$/)
-  return m ? `${m[3]}-${m[2]}-${m[1]}` : null
-}
 
 export default function LiquidacionPage() {
   const { rol, can } = useAuth()

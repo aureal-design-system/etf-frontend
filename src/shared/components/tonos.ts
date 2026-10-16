@@ -6,6 +6,7 @@ export const TONOS: Record<Tono, { color: string; icono: string }> = {
   info: { color: 'light-blue', icono: 'schedule' },
   success: { color: 'green', icono: 'check_circle' },
   warning: { color: 'yellow', icono: 'warning' },
+  attention: { color: 'orange', icono: 'event_repeat' },
   danger: { color: 'red', icono: 'error' },
   muted: { color: 'gray', icono: 'block' },
 }

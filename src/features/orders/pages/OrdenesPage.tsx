@@ -15,7 +15,9 @@
  *   Filtros: fecha, ETF, estado (multi), AP (Emisor/Caja) · Vistas: Todas /
  *   Creación / Destrucción.
  *
- * CONTENIDO
+ * AP → la vista del maquetado en alta (`components/OrdenesAp`).
+ *
+ * CONTENIDO (Emisor y Caja)
  *   Vistas → Tabs · Grilla → Table (filtros del kit en Chips, 3+ criterios)
  *   Estado → StatusBadge con el dato variable · Tipo → Tag con ícono
  *   «Requiere tu acción» → Tag naranja en la fila
@@ -40,18 +42,21 @@ import { useAuth } from '../../auth/AuthProvider'
 import { useAhora } from '../../../core/clock'
 import { REGLAS } from '../../../domain/jornada/reglas'
 import { ESTADOS_ORDEN, TIPOS_ORDEN, tipoDesdeSlug } from '../../../domain/orders/estados'
-import { aDate, fmtFecha, fmtFechaCorta, fmtFechaHoraCorta, fmtHace, isoFecha } from '../../../shared/format/format'
+import { aDate, aIso, fmtFecha, fmtFechaCorta, fmtFechaHoraCorta, fmtHace, isoFecha } from '../../../shared/format/format'
 import { ventanaDe } from '../../../domain/jornada/ventana'
 import { EstadoOrden, TipoBadge, requiereMiAccion, textoCash } from '../components/ordenes.shared'
 import { useOrdenes } from '../hooks/useOrdenes'
+import OrdenesAp from '../components/OrdenesAp'
 
 const ABIERTAS = ['DIFERIDA', 'REPROGRAMADA', 'PENDIENTE_FONDEO', 'VINCULANTE', 'PENDIENTE_ENTREGA', 'PENDIENTE_VERIFICACION', 'VERIFICADA', 'CANASTA_MATCHEADA', 'ETF_EMITIDO', 'LIQUIDADA']
-const aIso = (ddmmaaaa) => {
-  const m = String(ddmmaaaa ?? '').match(/^(\d{2})\/(\d{2})\/(\d{4})$/)
-  return m ? `${m[3]}-${m[2]}-${m[1]}` : null
+
+/** AP: la vista del maquetado (sus órdenes). Emisor y Caja: el listado de gestión. */
+export default function OrdenesPage() {
+  const { rol } = useAuth()
+  return rol === 'AP' ? <OrdenesAp /> : <OrdenesGestion />
 }
 
-export default function OrdenesPage() {
+function OrdenesGestion() {
   const { rol, can, sesion } = useAuth()
   const navigate = useNavigate()
   const [params, setParams] = useSearchParams()

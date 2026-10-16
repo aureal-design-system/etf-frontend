@@ -27,6 +27,17 @@ export function puedeEditar(orden, estado, ahora) {
   return { puede: true, motivo: null }
 }
 
+/**
+ * Columna «Edición» del listado (S2 + HU-2.5): si el AP todavía puede
+ * modificarla o darla de baja, o si ya es vinculante.
+ */
+export function edicionDeOrden(orden, estado, ahora: Date): { editable: boolean; texto: string } {
+  if (estado === 'CANCELADA') return { editable: false, texto: 'Cancelada' }
+  return puedeEditar(orden, estado, ahora).puede
+    ? { editable: true, texto: `Editable hasta ${REGLAS.VENTANA_CIERRE}` }
+    : { editable: false, texto: 'Vinculante' }
+}
+
 /** HU-2.2: cantidad entera de UMC, > 0. Devuelve el mensaje del catálogo o null. */
 export function validateUmc(valor) {
   const texto = String(valor ?? '').trim()

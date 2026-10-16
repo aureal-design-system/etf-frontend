@@ -9,14 +9,173 @@
  * Escenarios (F07, simulación): NORMAL · FALTA_FONDEO ·
  * FALTANTE_NO_SUSTITUIBLE · FALLA_TOTAL · FALLA_EMISOR.
  *
+ * `congeladaAl` (sólo órdenes de muestra): el estado se deriva a ESA hora
+ * y no a la simulada. Las usa el maquetado de Órdenes (Figma) para mostrar
+ * a las 11:05 estados que el ciclo recién alcanza a la tarde («Canasta
+ * matcheada», «Pendiente de fondeo»), con historial e instrucciones
+ * coherentes con ese momento.
+ *
  * Calendario de los datos: lun 12/10 es feriado. T0 jue 08/10 → T1 vie
  * 09/10; T0 vie 09/10 → T1 mar 13/10; T0 mar 13/10 → T1 mié 14/10;
  * T0 mié 14/10 (hoy) → T1 jue 15/10.
  */
 export const ORDENES_INICIALES = [
+  // — ARGBL · AP Santander: las órdenes del maquetado de Órdenes (Figma) —
+  {
+    id: 'CR-0106',
+    tipo: 'CREACION',
+    etfId: 'ARGBL',
+    apId: 'santander',
+    umc: 2,
+    fechaT0: '2026-10-14',
+    registradaAt: '2026-10-14T10:42',
+    registradaPor: 'Martín Gómez',
+    pcfId: 'PCF-ARGBL-20261014-1',
+    escenario: 'NORMAL',
+  },
+  {
+    id: 'RD-0105',
+    tipo: 'DESTRUCCION',
+    etfId: 'ARGBL',
+    apId: 'santander',
+    umc: 1,
+    fechaT0: '2026-10-14',
+    registradaAt: '2026-10-14T10:05',
+    registradaPor: 'Martín Gómez',
+    pcfId: 'PCF-ARGBL-20261014-1',
+    escenario: 'NORMAL',
+  },
+  // Canasta matcheada: congelada en el ciclo de T1 (14/10 17:41).
+  {
+    id: 'CR-0104',
+    tipo: 'CREACION',
+    etfId: 'ARGBL',
+    apId: 'santander',
+    umc: 4,
+    fechaT0: '2026-10-13',
+    registradaAt: '2026-10-13T16:20',
+    registradaPor: 'Martín Gómez',
+    pcfId: 'PCF-ARGBL-20261013-1',
+    escenario: 'NORMAL',
+    congeladaAl: '2026-10-14T17:41',
+  },
+  // Pendiente de fondeo: congelada en el ciclo de T1 (14/10 18:15).
+  {
+    id: 'RD-0103',
+    tipo: 'DESTRUCCION',
+    etfId: 'ARGBL',
+    apId: 'santander',
+    umc: 2,
+    fechaT0: '2026-10-13',
+    registradaAt: '2026-10-13T14:10',
+    registradaPor: 'Martín Gómez',
+    pcfId: 'PCF-ARGBL-20261013-1',
+    escenario: 'FALTA_FONDEO',
+    congeladaAl: '2026-10-14T18:15',
+  },
+  // Diferida: le faltó una no sustituible en el ciclo del 13/10.
+  {
+    id: 'CR-0102',
+    tipo: 'CREACION',
+    etfId: 'ARGBL',
+    apId: 'santander',
+    umc: 1,
+    fechaT0: '2026-10-09',
+    registradaAt: '2026-10-09T12:30',
+    registradaPor: 'Martín Gómez',
+    pcfId: 'PCF-ARGBL-20261009-1',
+    escenario: 'FALTANTE_NO_SUSTITUIBLE',
+  },
+  // Liquidada: congelada al terminar su ciclo (09/10 19:30).
+  {
+    id: 'CR-0101',
+    tipo: 'CREACION',
+    etfId: 'ARGBL',
+    apId: 'santander',
+    umc: 3,
+    fechaT0: '2026-10-08',
+    registradaAt: '2026-10-08T10:15',
+    registradaPor: 'Martín Gómez',
+    pcfId: 'PCF-ARGBL-20261008-1',
+    escenario: 'NORMAL',
+    congeladaAl: '2026-10-09T19:30',
+  },
+  // — ARGBL · historial cerrado —
+  {
+    id: 'CR-0100',
+    tipo: 'CREACION',
+    etfId: 'ARGBL',
+    apId: 'santander',
+    umc: 5,
+    fechaT0: '2026-10-07',
+    registradaAt: '2026-10-07T11:20',
+    registradaPor: 'Martín Gómez',
+    pcfId: 'PCF-ARGBL-20261007-1',
+    escenario: 'NORMAL',
+  },
+  {
+    id: 'RD-0099',
+    tipo: 'DESTRUCCION',
+    etfId: 'ARGBL',
+    apId: 'santander',
+    umc: 2,
+    fechaT0: '2026-10-06',
+    registradaAt: '2026-10-06T15:05',
+    registradaPor: 'Martín Gómez',
+    pcfId: 'PCF-ARGBL-20261006-1',
+    escenario: 'NORMAL',
+  },
+  {
+    id: 'CR-0098',
+    tipo: 'CREACION',
+    etfId: 'ARGBL',
+    apId: 'santander',
+    umc: 3,
+    fechaT0: '2026-10-05',
+    registradaAt: '2026-10-05T10:48',
+    registradaPor: 'Martín Gómez',
+    pcfId: 'PCF-ARGBL-20261005-1',
+    escenario: 'NORMAL',
+  },
+  {
+    id: 'CR-0097',
+    tipo: 'CREACION',
+    etfId: 'ARGBL',
+    apId: 'santander',
+    umc: 1,
+    fechaT0: '2026-10-02',
+    registradaAt: '2026-10-02T13:30',
+    registradaPor: 'Martín Gómez',
+    pcfId: 'PCF-ARGBL-20261002-1',
+    escenario: 'NORMAL',
+  },
+  {
+    id: 'RD-0096',
+    tipo: 'DESTRUCCION',
+    etfId: 'ARGBL',
+    apId: 'santander',
+    umc: 4,
+    fechaT0: '2026-10-01',
+    registradaAt: '2026-10-01T16:45',
+    registradaPor: 'Martín Gómez',
+    pcfId: 'PCF-ARGBL-20261001-1',
+    escenario: 'NORMAL',
+  },
+  {
+    id: 'CR-0095',
+    tipo: 'CREACION',
+    etfId: 'ARGBL',
+    apId: 'santander',
+    umc: 2,
+    fechaT0: '2026-09-30',
+    registradaAt: '2026-09-30T11:10',
+    registradaPor: 'Martín Gómez',
+    pcfId: 'PCF-ARGBL-20260930-1',
+    escenario: 'NORMAL',
+  },
   // — Hoy (T0 14/10, liquidan T1 15/10) —
   {
-    id: 'C-0012',
+    id: 'CR-0012',
     tipo: 'CREACION',
     etfId: 'ARGTR',
     apId: 'santander',
@@ -28,7 +187,7 @@ export const ORDENES_INICIALES = [
     escenario: 'FALTA_FONDEO',
   },
   {
-    id: 'D-0004',
+    id: 'RD-0004',
     tipo: 'DESTRUCCION',
     etfId: 'BLZCD',
     apId: 'santander',
@@ -40,7 +199,7 @@ export const ORDENES_INICIALES = [
     escenario: 'FALLA_EMISOR',
   },
   {
-    id: 'C-0013',
+    id: 'CR-0013',
     tipo: 'CREACION',
     etfId: 'ARGTR',
     apId: 'macro',
@@ -52,7 +211,7 @@ export const ORDENES_INICIALES = [
     escenario: 'NORMAL',
   },
   {
-    id: 'D-0005',
+    id: 'RD-0005',
     tipo: 'DESTRUCCION',
     etfId: 'ARGTR',
     apId: 'macro',
@@ -66,7 +225,7 @@ export const ORDENES_INICIALES = [
 
   // — Ayer (T0 13/10, liquidan hoy T1 14/10) —
   {
-    id: 'C-0010',
+    id: 'CR-0010',
     tipo: 'CREACION',
     etfId: 'ARGTR',
     apId: 'santander',
@@ -78,7 +237,7 @@ export const ORDENES_INICIALES = [
     escenario: 'NORMAL',
   },
   {
-    id: 'C-0011',
+    id: 'CR-0011',
     tipo: 'CREACION',
     etfId: 'ARGTR',
     apId: 'balanz',
@@ -90,7 +249,7 @@ export const ORDENES_INICIALES = [
     escenario: 'FALTANTE_NO_SUSTITUIBLE',
   },
   {
-    id: 'D-0003',
+    id: 'RD-0003',
     tipo: 'DESTRUCCION',
     etfId: 'ARGTR',
     apId: 'santander',
@@ -102,7 +261,7 @@ export const ORDENES_INICIALES = [
     escenario: 'NORMAL',
   },
   {
-    id: 'D-0002',
+    id: 'RD-0002',
     tipo: 'DESTRUCCION',
     etfId: 'BLZCD',
     apId: 'santander',
@@ -114,7 +273,7 @@ export const ORDENES_INICIALES = [
     escenario: 'FALLA_EMISOR',
   },
   {
-    id: 'C-0006',
+    id: 'CR-0006',
     tipo: 'CREACION',
     etfId: 'ARGTR',
     apId: 'macro',
@@ -129,7 +288,7 @@ export const ORDENES_INICIALES = [
 
   // — Días anteriores —
   {
-    id: 'C-0009',
+    id: 'CR-0009',
     tipo: 'CREACION',
     etfId: 'ARGTR',
     apId: 'macro',
@@ -141,7 +300,7 @@ export const ORDENES_INICIALES = [
     escenario: 'FALTA_FONDEO',
   },
   {
-    id: 'C-0008',
+    id: 'CR-0008',
     tipo: 'CREACION',
     etfId: 'BLZCD',
     apId: 'santander',
@@ -153,7 +312,7 @@ export const ORDENES_INICIALES = [
     escenario: 'NORMAL',
   },
   {
-    id: 'C-0007',
+    id: 'CR-0007',
     tipo: 'CREACION',
     etfId: 'ARGTR',
     apId: 'santander',
@@ -165,7 +324,7 @@ export const ORDENES_INICIALES = [
     escenario: 'FALLA_TOTAL',
   },
   {
-    id: 'C-0005',
+    id: 'CR-0005',
     tipo: 'CREACION',
     etfId: 'BLZCD',
     apId: 'santander',
@@ -177,7 +336,7 @@ export const ORDENES_INICIALES = [
     escenario: 'FALTA_FONDEO',
   },
   {
-    id: 'D-0001',
+    id: 'RD-0001',
     tipo: 'DESTRUCCION',
     etfId: 'ARGTR',
     apId: 'balanz',

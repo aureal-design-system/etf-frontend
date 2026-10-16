@@ -18,7 +18,7 @@ import { puedeVerOrden } from '../domain/access/permissions'
 import { anteriorHabil, esHabil } from '../domain/jornada/calendario'
 import { bloqueoComoAp } from '../domain/aps/reglas'
 import { estadoPcfDelDia, valuarPcf } from '../domain/pcf/pcfRules'
-import { isoFecha, isoFechaHora } from '../shared/format/format'
+import { aDate, isoFecha, isoFechaHora } from '../shared/format/format'
 import { AUTORIZACIONES_INICIALES } from './data/authorizations'
 import { entidad, nombreEntidad } from './data/entities'
 import { etf, ETFS } from './data/instruments'
@@ -29,7 +29,7 @@ import { derivarOrden } from './engine/liquidacion'
 import { relojSimulado } from './http/reloj'
 
 const CLAVE = 'etf.mock'
-const VERSION = 5
+const VERSION = 6
 
 const inicial = () => ({
   version: VERSION,
@@ -38,7 +38,7 @@ const inicial = () => ({
   leidas: {} as Record<string, string[]>, // { [userId]: [notifId] }
   /** MOCK: forzar errores para ver los estados de error en la demo. */
   fallas: { carga: false, accion: false },
-  contadores: { CREACION: 14, DESTRUCCION: 6, AUT: 11, NOTIF: 1 } as Record<string, number>,
+  contadores: { ORDEN: 106, AUT: 11, NOTIF: 1 } as Record<string, number>,
 })
 
 type Estado = ReturnType<typeof inicial>
@@ -190,7 +190,8 @@ export function conDerivada(orden: any) {
     ...orden,
     etf: e,
     apNombre: ap.nombre,
-    derivada: derivarOrden(orden, { pcf, etf: e, cuentaAp: ap.cuenta, nombreAp: ap.nombre, ahora: ahora() }),
+    // MOCK: las órdenes de muestra del maquetado se derivan a su hora congelada.
+    derivada: derivarOrden(orden, { pcf, etf: e, cuentaAp: ap.cuenta, nombreAp: ap.nombre, ahora: orden.congeladaAl ? aDate(orden.congeladaAl) : ahora() }),
   }
 }
 

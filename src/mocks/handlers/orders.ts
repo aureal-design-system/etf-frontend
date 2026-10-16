@@ -7,6 +7,7 @@ import { EtfError } from '../../core/http/errors'
 import { can, puedeVerOrden } from '../../domain/access/permissions'
 import { REGLAS } from '../../domain/jornada/reglas'
 import { ventanaDe } from '../../domain/jornada/ventana'
+import { TIPOS_ORDEN } from '../../domain/orders/estados'
 import { isBinding, validarCashInLieu, validateUmc } from '../../domain/orders/orderRules'
 import { ahora, ahoraIso, conDerivada, db, hoy, ordenesEnAlcance, pcfDelDia } from '../db'
 import { noEncontrado, prohibido, reglaDeNegocio } from '../http/errors'
@@ -95,8 +96,9 @@ export function registrarOrden(session, datos) {
   const cashInLieu = datos.tipo === 'CREACION' ? (datos.cashInLieu ?? {}) : {}
   const errores = Object.values(validarCashInLieu(pcf.composicion, Number(datos.umc), cashInLieu))
   if (errores.length) throw reglaDeNegocio('ETF_CASH_IN_LIEU', errores.join(' '))
-  const prefijo = datos.tipo === 'CREACION' ? 'C' : 'D'
-  const numero = db.siguienteId(datos.tipo)
+  // Nº de orden: CR-0107 / RD-0108 — una sola secuencia para los dos tipos.
+  const prefijo = TIPOS_ORDEN[datos.tipo].prefijo
+  const numero = db.siguienteId('ORDEN')
   const orden = {
     id: `${prefijo}-${String(numero).padStart(4, '0')}`,
     tipo: datos.tipo,

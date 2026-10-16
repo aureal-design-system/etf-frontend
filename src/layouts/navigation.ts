@@ -16,11 +16,11 @@ export interface ItemMenu {
 export const MENU: ItemMenu[] = [
   { id: 'panel', label: 'Inicio', ruta: '/panel', icono: 'home', accion: 'panel.ver' },
   { id: 'pcf', label: 'PCF', ruta: '/pcf', icono: 'fact_check', accion: 'pcf.ver' },
-  { id: 'ordenes', label: 'Órdenes', ruta: '/ordenes', icono: 'payments', accion: 'ordenes.ver' },
-  { id: 'liquidacion', label: 'Monitor de T1', ruta: '/liquidacion', icono: 'request_quote', accion: 'liquidacion.ver' },
+  { id: 'ordenes', label: 'Órdenes', ruta: '/ordenes', icono: 'edit_note', accion: 'ordenes.ver' },
+  { id: 'liquidacion', label: 'Monitor de T1', ruta: '/liquidacion', icono: 'currency_exchange', accion: 'liquidacion.ver' },
   { id: 'aps', label: 'Gestión de APs', ruta: '/gestion-aps', icono: 'group', accion: 'aps.gestionar' },
   { id: 'autorizaciones', label: 'Autorizaciones', ruta: '/autorizaciones', icono: 'how_to_reg', accion: 'aps.aprobar' },
-  { id: 'cronograma', label: 'Cronograma', ruta: '/cronograma', icono: 'event_note', accion: 'cronograma.ver' },
+  { id: 'cronograma', label: 'Cronograma', ruta: '/cronograma', icono: 'calendar_month', accion: 'cronograma.ver' },
 ]
 
 /** Sección del menú que corresponde a una ruta (para `Sidebar.active`). */

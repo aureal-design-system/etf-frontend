@@ -160,7 +160,7 @@ Hechos en el design system (`src/components/ui` del repo) y copiados acá (`src/
 
 ## Integración con el backend
 
-El contrato de la pantalla PCF del día (endpoints, ejemplos, quién calcula qué y códigos de error) está en [`docs/contratos-api/pcf-del-dia.md`](./docs/contratos-api/pcf-del-dia.md). La API mock responde exactamente ese contrato; para conectar el backend real: `VITE_USE_MOCKS=false` (proxy `/api` → `localhost:8080`). Con esa variable en `false`, `src/mocks/` no se genera en el bundle.
+Los contratos de las pantallas del AP (endpoints, ejemplos, quién calcula qué y códigos de error) están en [`docs/contratos-api/pcf-del-dia.md`](./docs/contratos-api/pcf-del-dia.md) y [`docs/contratos-api/ordenes.md`](./docs/contratos-api/ordenes.md). Cada feature tiene su `repositories/contrato.ts` (endpoints, DTO y mapper): la pantalla consume el modelo y nunca el DTO. La API mock responde exactamente ese contrato; para conectar el backend real: `VITE_USE_MOCKS=false` (proxy `/api` → `localhost:8080`). Con esa variable en `false`, `src/mocks/` no se genera en el bundle.
 
 ## Avisos del PCF según la hora (AP)
 
