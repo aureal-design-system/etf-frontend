@@ -145,19 +145,12 @@ export function filtrosOrdenesAp(ordenes: Orden[], ahora: Date) {
    HISTORIAL — «Órdenes › Historial» (Figma 2234:17218): ruedas anteriores
    =================================================================== */
 
-/** Franjas de la ventana de carga (10:30 a 18:00) para el filtro «Hora de registro». */
-const FRANJAS_HORARIAS = [
-  { value: '10:30-12:00', label: '10:30 a 12:00' },
-  { value: '12:00-14:00', label: '12:00 a 14:00' },
-  { value: '14:00-16:00', label: '14:00 a 16:00' },
-  { value: '16:00-18:00', label: '16:00 a 18:00' },
-]
 const horaDeRegistro = (o: Orden) => o.registradaAt.slice(11, 16)
 
 /**
- * Columnas del historial: las de «Órdenes» con «Liquidación» en lugar de
- * «Edición» (en una rueda anterior ya no se edita) y «Registrada» como
- * «Fecha de registro» — con la hora, que sigue en la celda.
+ * Columnas del historial (Figma 2234:17218): las de «Órdenes» con
+ * «Liquidación» en lugar de «Edición» (en una rueda anterior ya no se
+ * edita) y «Registrada» partida en «Fecha de registro» y «Hora de registro».
  */
 export function columnasHistorialOrdenes(liquidacion: (o: Orden) => string) {
   return [
@@ -172,8 +165,10 @@ export function columnasHistorialOrdenes(liquidacion: (o: Orden) => string) {
       header: 'Fecha de registro',
       nowrap: true,
       sortValue: (o: Orden) => o.registradaAt,
-      accessor: (o: Orden) => `${fmtFecha(o.registradaAt)} · ${fmtHora(o.registradaAt)}`,
+      // DD/MM/AAAA: así lo compara el filtro de rango de fechas de la Table.
+      accessor: (o: Orden) => fmtFecha(o.registradaAt),
     },
+    { id: 'hora', header: 'Hora de registro', nowrap: true, sortValue: horaDeRegistro, accessor: (o: Orden) => fmtHora(o.registradaAt) },
     { id: 'liquidacion', header: 'Liquidación', nowrap: true, accessor: liquidacion },
     {
       id: 'estado',
@@ -186,8 +181,9 @@ export function columnasHistorialOrdenes(liquidacion: (o: Orden) => string) {
 
 /**
  * Filtros del historial: uno por columna como en «Órdenes», con «Fecha de
- * registro» como date picker desde / hasta acotado a la ventana (3 meses)
- * y la hora como otro filtro («Hora de registro», por franjas).
+ * registro» como un solo calendario de rango («Seleccionar rango de
+ * fechas»), acotado a la ventana (3 meses), y la hora como otro filtro
+ * («Hora de registro», la rueda del Time Picker).
  */
 export function filtrosHistorialOrdenes(ordenes: Orden[], liquidacion: (o: Orden) => string, { min, max }: { min: string; max: string }) {
   const unicos = <T,>(xs: T[]) => [...new Set(xs)]
@@ -205,40 +201,10 @@ export function filtrosHistorialOrdenes(ordenes: Orden[], liquidacion: (o: Orden
     ...rango('umc', 'UMC'),
     ...rango('unidades', 'Unidades ETF'),
     { id: 'pcf', columnId: 'pcf', label: 'PCF de referencia', type: 'text', placeholder: 'PCF-2026-10-08-ARGBL' },
-    {
-      id: 'registroDesde',
-      columnId: 'registradaAt',
-      label: 'Fecha de registro desde',
-      groupLabel: 'Fecha de registro',
-      type: 'date',
-      operator: 'from',
-      min,
-      max,
-      match: (o: Orden, valor: string) => !aIso(valor) || fechaDeRegistro(o) >= aIso(valor),
-    },
-    {
-      id: 'registroHasta',
-      columnId: 'registradaAt',
-      label: 'Fecha de registro hasta',
-      type: 'date',
-      operator: 'to',
-      min,
-      max,
-      match: (o: Orden, valor: string) => !aIso(valor) || fechaDeRegistro(o) <= aIso(valor),
-    },
-    {
-      id: 'hora',
-      columnId: 'registradaAt',
-      label: 'Hora de registro',
-      type: 'multiselect',
-      options: FRANJAS_HORARIAS,
-      match: (o: Orden, valores: string[]) =>
-        valores.some((v) => {
-          const [desdeH, hastaH] = v.split('-')
-          const h = horaDeRegistro(o)
-          return h >= desdeH && h < hastaH
-        }),
-    },
+    { id: 'registro', columnId: 'registradaAt', label: 'Fecha de registro', type: 'dateRange', min, max },
+    // Una sola rueda HH · MM · SS (pedido del usuario: «solo uno, no desde / hasta»);
+    // abre en el inicio de la ventana de carga.
+    { id: 'hora', columnId: 'hora', label: 'Hora de registro', type: 'time', placeholder: '10:30:00' },
     { id: 'liquidacion', columnId: 'liquidacion', label: 'Liquidación', type: 'multiselect', options: unicos(ordenes.map(liquidacion)) },
     {
       id: 'estado',

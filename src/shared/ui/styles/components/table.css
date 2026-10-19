@@ -310,6 +310,37 @@
   padding: var(--spacing-8);
 }
 
+/* — Rango de horas en el Chip — dos ruedas del Time Picker, lado a lado. */
+.table__horas {
+  display: flex;
+  gap: var(--spacing-16);
+  padding: var(--spacing-8);
+}
+
+.table__hora {
+  display: flex;
+  flex-direction: column;
+  gap: var(--spacing-8);
+}
+
+.table__hora-label {
+  color: var(--listbox-typography-default);
+  font-size: var(--typography-size-14);
+  font-weight: var(--typography-weight-semibold);
+}
+
+/* Adentro del Popover, la rueda no necesita su glow: ya flota el panel. */
+.table__hora .time-picker-panel {
+  box-shadow: none;
+}
+
+.table__horas-error {
+  margin: 0;
+  padding-inline: var(--spacing-8);
+  color: var(--input-typography-error);
+  font-size: var(--typography-size-12);
+}
+
 .table__chip-form .input,
 .table__chip-form .date-picker-input {
   width: 100%;

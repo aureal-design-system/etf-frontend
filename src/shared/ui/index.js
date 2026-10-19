@@ -57,6 +57,7 @@ export { default as ComboBox } from './ComboBox'
 export { default as Dropdown } from './Dropdown'
 export { default as Searchbar } from './Searchbar'
 export { default as TimePicker } from './TimePicker'
+export { default as TimePickerPanel } from './TimePickerPanel'
 export { default as DragAndDrop } from './DragAndDrop'
 export { default as Archive } from './Archive'
 

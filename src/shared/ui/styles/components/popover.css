@@ -56,6 +56,27 @@
   animation-name: popover-entrar-arriba;
 }
 
+/* Con un panel que trae su propia superficie (el Calendar o la rueda
+   del Time Picker, en los filtros de la Table): el panel trae fondo,
+   borde, radio y glow; el Popover sólo lo posiciona y lo cierra. */
+.popover--sin-superficie {
+  max-width: none;
+  max-height: none;
+  background-color: transparent;
+  box-shadow: none;
+}
+
+.popover--sin-superficie > .popover__contenido {
+  padding: 0;
+}
+
+/* Contenido que no entra en 360 (las dos ruedas del filtro de horas de
+   la Table): el ancho lo da el contenido, con tope en la ventana. */
+.popover--ancho {
+  max-width: calc(100vw - 2rem);
+  max-height: none;
+}
+
 @keyframes popover-entrar-arriba {
   from {
     opacity: 0;

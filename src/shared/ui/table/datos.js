@@ -56,6 +56,15 @@ export function aNumero(valor) {
  * El año de dos dígitos se lee como 20xx: es como lo muestran las tablas
  * del producto ("18/08/26"), y no hay datos del siglo pasado.
  */
+/** 'H:MM', 'HH:MM' o 'HH:MM:SS' → 'HH:MM:SS' (comparable como texto), o null. */
+export function aHora(valor) {
+  const m = /^(\d{1,2}):(\d{2})(?::(\d{2}))?$/.exec(String(valor ?? '').trim())
+  if (!m) return null
+  const [h, mi, s] = [Number(m[1]), Number(m[2]), Number(m[3] ?? 0)]
+  if (h > 23 || mi > 59 || s > 59) return null
+  return [h, mi, s].map((n) => String(n).padStart(2, '0')).join(':')
+}
+
 export function aFecha(valor) {
   if (valor instanceof Date) {
     if (Number.isNaN(valor.getTime())) return null
@@ -188,6 +197,8 @@ export function filtroActivo(def, valor) {
       return aNumero(valor) !== null
     case 'dateRange':
       return aFecha(valor?.from) !== null || aFecha(valor?.to) !== null
+    case 'time':
+      return aHora(valor) !== null
     default:
       return String(valor).trim() !== ''
   }
@@ -233,6 +244,22 @@ export function erroresDeFiltros(defs, valores = {}) {
     if (!desde || errores[hasta.id]) continue
     const a = aFecha(valores[desde.id])
     const b = aFecha(valores[hasta.id])
+    if (a !== null && b !== null && b < a) {
+      errores[hasta.id] = `Tiene que ser igual o posterior a «${desde.label}».`
+    }
+  }
+
+  for (const d of defs) {
+    if (d.type !== 'time') continue
+    const v = valores[d.id]
+    if (typeof v === 'string' && v.length === 8 && aHora(v) === null) errores[d.id] = 'No es una hora válida.'
+  }
+
+  for (const hasta of defs.filter((d) => d.type === 'time' && d.operator === 'to')) {
+    const desde = defs.find((d) => d.type === 'time' && d.operator === 'from' && d.columnId === hasta.columnId)
+    if (!desde || errores[hasta.id]) continue
+    const a = aHora(valores[desde.id])
+    const b = aHora(valores[hasta.id])
     if (a !== null && b !== null && b < a) {
       errores[hasta.id] = `Tiene que ser igual o posterior a «${desde.label}».`
     }
@@ -293,6 +320,15 @@ export function cumpleFiltro(def, valor, fila, columna) {
     case 'date': {
       const a = aFecha(dato)
       const b = aFecha(valor)
+      if (a === null) return false
+      if (def.operator === 'from') return a >= b
+      if (def.operator === 'to') return a <= b
+      return a === b
+    }
+    case 'time': {
+      // HH:MM:SS como texto: el orden alfabético es el cronológico.
+      const a = aHora(dato)
+      const b = aHora(valor)
       if (a === null) return false
       if (def.operator === 'from') return a >= b
       if (def.operator === 'to') return a <= b

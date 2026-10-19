@@ -2,6 +2,7 @@ import { useEffect, useId, useLayoutEffect, useRef, useState } from 'react'
 
 import ActionIcon from '../ActionIcon'
 import Button from '../Button'
+import Calendar from '../Calendar'
 import Checkbox from '../Checkbox'
 import CircularButton from '../CircularButton'
 import ComboBox from '../ComboBox'
@@ -11,6 +12,8 @@ import Input from '../Input'
 import Popover from '../Popover'
 import Radiobutton from '../Radiobutton'
 import Searchbar from '../Searchbar'
+import TimePicker from '../TimePicker'
+import TimePickerPanel from '../TimePickerPanel'
 import TooltipTrigger from '../TooltipTrigger'
 import { ChevronDownIcon, ChevronUpIcon, CloseIcon, FilterIcon, SearchIcon } from '../icons'
 import { erroresDeFiltros, filtroActivo, mascaraFecha, normalizar } from './datos'
@@ -39,7 +42,27 @@ import { erroresDeFiltros, filtroActivo, mascaraFecha, normalizar } from './dato
    borrador que nace de ese estado cada vez que se abre: al abrirse
    muestra exactamente lo mismo que los Chips, y nada cambia hasta
    «Aplicar filtros».
+
+   RANGO DE FECHAS EN UN SOLO SELECTOR. Un `dateRange` es un criterio y
+   se elige con un solo calendario en modo rango: en el Chip, el panel ES
+   el Calendar del kit («Seleccionar rango de fechas», Borrar · Cancelar
+   · Aplicar); en el Drawer, un solo DatePickerInput con
+   `selection="range"` («DD/MM/AAAA - DD/MM/AAAA»), no dos campos.
+
+   HORA. Un filtro `time` se elige con la rueda del Time Picker (HH · MM
+   · SS). En el Chip, el panel ES la rueda, sin pie: girar ya aplica y
+   la ✕ del chip lo quita. En el Drawer, un Time Picker. El `placeholder`,
+   si es una hora, es donde abre la rueda. Dos `time` con `operator:
+   'from'` / `'to'` sobre la misma columna también se aceptan: son un
+   criterio, con una rueda «Desde» y otra «Hasta» y Limpiar · Aplicar.
    =================================================================== */
+
+/** {year, month, day} del Calendar → DD/MM/AAAA, como compara el filtro. */
+const aTexto = ({ year, month, day }) =>
+  `${String(day).padStart(2, '0')}/${String(month + 1).padStart(2, '0')}/${year}`
+
+/** El valor de un `dateRange` ({ from, to }) como lo lee el Calendar. */
+const rangoParaCalendario = (v) => (v?.from || v?.to ? { from: v.from || v.to, to: v.to || v.from } : undefined)
 
 /** Agrupa los filtros en criterios: un par desde/hasta es uno solo. */
 export function agruparCriterios(defs) {
@@ -48,7 +71,7 @@ export function agruparCriterios(defs) {
   for (const d of defs) {
     if (usados.has(d.id)) continue
     // Rangos desde / hasta: de fechas o de números (misma columna, mismo tipo).
-    if ((d.type === 'date' || d.type === 'number') && (d.operator === 'from' || d.operator === 'to')) {
+    if ((d.type === 'date' || d.type === 'number' || d.type === 'time') && (d.operator === 'from' || d.operator === 'to')) {
       const par = defs.find(
         (x) =>
           x !== d &&
@@ -93,7 +116,11 @@ function resumen(def, valor) {
     const etiquetas = valor.map((v) => opcionDe(def, v)?.label ?? v)
     return etiquetas.length === 1 ? etiquetas[0] : `${etiquetas[0]} +${etiquetas.length - 1}`
   }
-  if (def.type === 'dateRange') return [valor.from, valor.to].filter(Boolean).join(' – ')
+  if (def.type === 'dateRange') {
+    if (valor.from && valor.to && valor.from !== valor.to) return `${valor.from} – ${valor.to}`
+    if (valor.from && !valor.to) return `desde ${valor.from}`
+    return valor.to ?? valor.from
+  }
   if (def.type === 'select') return opcionDe(def, valor)?.label ?? valor
   return String(valor)
 }
@@ -172,24 +199,36 @@ export function CampoFiltro({ def, valor, error, onChange }) {
       )
 
     case 'dateRange': {
+      // Un solo campo para el rango: «DD/MM/AAAA - DD/MM/AAAA».
       const rango = valor ?? {}
+      const texto = rango.from ? `${rango.from}${rango.to ? ` - ${rango.to}` : ''}` : ''
       return (
-        <fieldset className="table__rango">
-          <legend className="visually-hidden">{def.label}</legend>
-          <DatePickerInput
-            label={`${def.label} desde`}
-            value={rango.from ?? ''}
-            onChange={(v) => onChange({ ...rango, from: mascaraFecha(v) })}
-          />
-          <DatePickerInput
-            label={`${def.label} hasta`}
-            value={rango.to ?? ''}
-            error={error}
-            onChange={(v) => onChange({ ...rango, to: mascaraFecha(v) })}
-          />
-        </fieldset>
+        <DatePickerInput
+          selection="range"
+          label={def.label}
+          placeholder={def.placeholder}
+          value={texto}
+          error={error}
+          min={def.min}
+          max={def.max}
+          onChange={(v) => {
+            const [from = '', to = ''] = v.split(' - ')
+            onChange(from ? { from, to: to || undefined } : undefined)
+          }}
+        />
       )
     }
+
+    case 'time':
+      return (
+        <TimePicker
+          label={def.label}
+          placeholder={def.placeholder}
+          value={valor ?? ''}
+          error={error}
+          onChange={(v) => onChange(v || undefined)}
+        />
+      )
 
     case 'number':
       return (
@@ -236,6 +275,75 @@ function PanelDeChip({ criterio, valores, onAplicar, onCerrar }) {
   const aplicar = (valoresNuevos = borrador) => {
     onAplicar(valoresNuevos)
     onCerrar()
+  }
+
+  // Rango de fechas: el panel es el Calendar del kit en modo rango.
+  if (criterio.defs.length === 1 && def.type === 'dateRange') {
+    return (
+      <Calendar
+        selection="range"
+        value={rangoParaCalendario(valores[def.id])}
+        min={def.min}
+        max={def.max}
+        confirmLabel="Aplicar"
+        aria-label={def.label}
+        onClose={onCerrar}
+        onClear={() => onAplicar({ [def.id]: undefined })}
+        onSelect={({ from, to }) => onAplicar({ [def.id]: { from: aTexto(from), to: aTexto(to) } })}
+      />
+    )
+  }
+
+  // Una hora: el panel es la rueda; girar ya aplica.
+  if (criterio.defs.length === 1 && def.type === 'time') {
+    return (
+      <TimePickerPanel
+        label={def.label}
+        value={valores[def.id] ?? def.placeholder}
+        onChange={(v) => onAplicar({ [def.id]: v })}
+      />
+    )
+  }
+
+  // Rango de horas: una rueda por campo («Desde» / «Hasta»), Limpiar · Aplicar.
+  if (criterio.defs.every((d) => d.type === 'time')) {
+    const errorHora = criterio.defs.map((d) => errores[d.id]).find(Boolean)
+    return (
+      <>
+        <div className="table__horas">
+          {criterio.defs.map((d) => {
+            const titulo = d.operator === 'from' ? 'Desde' : d.operator === 'to' ? 'Hasta' : d.label
+            return (
+              <div className="table__hora" key={d.id}>
+                <span className="table__hora-label">{titulo}</span>
+                <TimePickerPanel
+                  label={d.label}
+                  value={borrador[d.id] ?? d.placeholder}
+                  onChange={(v) => setBorrador((b) => ({ ...b, [d.id]: v }))}
+                />
+              </div>
+            )
+          })}
+        </div>
+        {errorHora && (
+          <p className="table__horas-error" role="alert">
+            {errorHora}
+          </p>
+        )}
+        <div className="popover__pie">
+          <Button
+            type="tertiary"
+            size="small"
+            onClick={() => setBorrador(Object.fromEntries(criterio.defs.map((d) => [d.id, undefined])))}
+          >
+            Limpiar
+          </Button>
+          <Button type="primary" size="small" disabled={hayErrores} onClick={() => !hayErrores && aplicar()}>
+            Aplicar
+          </Button>
+        </div>
+      </>
+    )
   }
 
   // Opción única: elegir ya es aplicar.
@@ -329,6 +437,10 @@ function ChipFiltro({ criterio, valores, onAplicar }) {
   const activo = texto !== null
 
   const quitar = () => onAplicar(Object.fromEntries(criterio.defs.map((d) => [d.id, undefined])))
+  // El Calendar y la rueda de hora traen su superficie: el Popover sólo los posiciona.
+  const superficiePropia = criterio.defs.length === 1 && ['dateRange', 'time'].includes(criterio.defs[0].type)
+  // Las dos ruedas de un rango de horas no entran en los 360 del Popover.
+  const conHoras = criterio.defs.length > 1 && criterio.defs.every((d) => d.type === 'time')
 
   return (
     <span className={['table__chip', activo && 'table__chip--activo'].filter(Boolean).join(' ')}>
@@ -373,8 +485,9 @@ function ChipFiltro({ criterio, valores, onAplicar }) {
         open={abierto}
         onClose={() => setAbierto(false)}
         label={`Filtro ${criterio.label}`}
+        className={superficiePropia ? 'popover--sin-superficie' : conHoras ? 'popover--ancho' : ''}
       >
-        <p className="popover__titulo">{criterio.label}</p>
+        {!superficiePropia && <p className="popover__titulo">{criterio.label}</p>}
         <PanelDeChip
           criterio={criterio}
           valores={valores}

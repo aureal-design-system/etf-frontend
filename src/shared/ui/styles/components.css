@@ -74,6 +74,7 @@
 @import './components/calendar.css';
 @import './components/calendar-panel.css';
 @import './components/date-picker.css';
+@import './components/time-picker-panel.css';
 
 /* Estados de pantalla */
 @import './components/state-screen.css';

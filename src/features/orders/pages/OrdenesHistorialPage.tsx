@@ -16,7 +16,8 @@
  *   backend) · Objetivo: consultar órdenes de ruedas anteriores · Entidad:
  *   orden · Acción de fila: ícono de documento → OrdenModal en modo historial
  *   (sólo consulta, «Cerrar») · Filtros: uno por columna (Chips + buscador +
- *   Drawer), «Fecha de registro» con date picker y «Hora de registro».
+ *   Drawer), «Fecha de registro» con un solo calendario de rango (el Chip
+ *   abre el Calendar del kit) y «Hora de registro» como columna y filtro.
  *
  * CONTENIDO
  *   Migas «Inicio › Órdenes › Historial» (sin título de página: el título es
@@ -31,8 +32,10 @@
  * SUPUESTOS
  *   - «Últimos 3 meses» = desde la misma fecha de hace 3 meses hasta el día
  *     hábil anterior a hoy (las órdenes de hoy están en «Órdenes»).
- *   - «Hora de registro» filtra por franjas de la ventana de carga
- *     (10:30 a 18:00): un rango «HH:MM» desde / hasta no lo agrupa la Table.
+ *   - «Hora de registro» es una sola rueda HH · MM · SS («solo uno, no
+ *     desde / hasta»): muestra las órdenes registradas a esa hora (el dato
+ *     viene en HH:MM, así que 14:30:00 trae las de las 14:30). Abre en
+ *     10:30:00, el inicio de la ventana de carga.
  */
 import { useEffect, useState } from 'react'
 import { clock } from '../../../core/clock'

@@ -40,26 +40,43 @@ import { CalendarIcon } from './icons'
  *     elegibles: el Calendar del kit ya los soporta y deshabilita los días
  *     de afuera; acá sólo se le pasan. Lo pide el historial de PCF del
  *     proyecto ETF (hasta 7 días hábiles). Sin los props, nada cambia.
+ *   · `selection="range"` (sólo con type="calendar"): un solo campo para
+ *     un rango, «DD/MM/AAAA - DD/MM/AAAA», que abre el Calendar en modo
+ *     rango («Seleccionar rango de fechas»). El valor es ese texto. Lo
+ *     usa el filtro `dateRange` de la Table en el Drawer: un rango es un
+ *     criterio, un campo, no dos selectores de fecha.
  */
-const formatearMascara = (valor) => {
-  const digitos = valor.replace(/\D/g, '').slice(0, 8)
-  const partes = [digitos.slice(0, 2), digitos.slice(2, 4), digitos.slice(4, 8)]
-  return partes.filter(Boolean).join('/')
+const unaFecha = (digitos) => [digitos.slice(0, 2), digitos.slice(2, 4), digitos.slice(4, 8)].filter(Boolean).join('/')
+
+const formatearMascara = (valor, rango = false) => {
+  const digitos = valor.replace(/\D/g, '').slice(0, rango ? 16 : 8)
+  if (rango && digitos.length > 8) return `${unaFecha(digitos.slice(0, 8))} - ${unaFecha(digitos.slice(8))}`
+  return unaFecha(digitos)
+}
+
+const dd = ({ year, month, day }) => `${String(day).padStart(2, '0')}/${String(month + 1).padStart(2, '0')}/${year}`
+
+/** «DD/MM/AAAA - DD/MM/AAAA» → { from, to } para el Calendar en modo rango. */
+const partesDeRango = (texto) => {
+  const [from, to] = String(texto ?? '').split(' - ')
+  return from ? { from, to: to || from } : undefined
 }
 
 export default function DatePickerInput({
   type = 'calendar',
+  selection = 'single',
   label = 'Seleccionar una fecha',
   feedback,
   error,
   value,
   onChange,
-  placeholder = 'DD/MM/AAAA',
+  placeholder,
   disabled = false,
   min,
   max,
   className = '',
 }) {
+  const rango = selection === 'range' && type === 'calendar'
   const [open, setOpen] = useState(false)
   const [interno, setInterno] = useState('')
   const controlado = value !== undefined
@@ -91,14 +108,14 @@ export default function DatePickerInput({
       <div className="date-picker-input__field">
         <input
           className="date-picker-input__mask"
-          placeholder={placeholder}
+          placeholder={placeholder ?? (rango ? 'DD/MM/AAAA - DD/MM/AAAA' : 'DD/MM/AAAA')}
           inputMode="numeric"
           value={valor}
           disabled={disabled}
           aria-label={label}
           aria-invalid={error ? true : undefined}
           aria-describedby={error ? idError : undefined}
-          onChange={(e) => setValor(formatearMascara(e.target.value))}
+          onChange={(e) => setValor(formatearMascara(e.target.value, rango))}
         />
         <ActionIcon
           type="accent"
@@ -123,7 +140,17 @@ export default function DatePickerInput({
 
       {open && !disabled && (
         <div className="date-picker-input__panel" ref={panel}>
-          {type === 'calendar' ? (
+          {rango ? (
+            <Calendar
+              selection="range"
+              value={partesDeRango(valor)}
+              min={min}
+              max={max}
+              onClose={() => setOpen(false)}
+              onClear={() => setValor('')}
+              onSelect={({ from, to }) => setValor(`${dd(from)} - ${dd(to)}`)}
+            />
+          ) : type === 'calendar' ? (
             <Calendar
               selection="single"
               /* Reabrir muestra la fecha ya elegida y su mes. */

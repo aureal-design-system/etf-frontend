@@ -30,6 +30,13 @@ import {
  * Auditoría pixel-perfect (docs/Calendar.md): ícono de editar corregido
  * a type="accent" (teal, era base/blanco); Divider con gap propio hacia
  * la navegación de mes (calendar__day-divider).
+ *
+ * ── Agregado para los filtros de la tabla ──
+ *   · `confirmLabel` (opcional, «Ok» por defecto): el texto del link que
+ *     confirma. El filtro de rango de fechas de la Table dice «Aplicar».
+ *   · `onClear` (opcional): se llama al confirmar sin fecha elegida
+ *     (después de «Borrar»), para que quien lo usa pueda quitar el valor.
+ *     Sin el prop, confirmar vacío sólo cierra, como antes.
  */
 const WEEKDAYS = ['L', 'M', 'M', 'J', 'V', 'S', 'D']
 const WEEKDAYS_LARGOS = ['Lunes', 'Martes', 'Miércoles', 'Jueves', 'Viernes', 'Sábado', 'Domingo']
@@ -83,6 +90,10 @@ export default function Calendar({
   /** Fechas válidas: lo que quede afuera se ve deshabilitado. */
   min,
   max,
+  /** Texto del link que confirma. */
+  confirmLabel = 'Ok',
+  /** Confirmar sin fecha elegida (después de «Borrar»). */
+  onClear,
   className = '',
   onClose,
   onSelect,
@@ -172,6 +183,8 @@ export default function Calendar({
           ? { from: { year: from.y, month: from.m, day: from.d }, to: { year: (to ?? from).y, month: (to ?? from).m, day: (to ?? from).d } }
           : { year: from.y, month: from.m, day: from.d }
       )
+    } else {
+      onClear?.()
     }
     onClose?.()
   }
@@ -380,7 +393,7 @@ export default function Calendar({
             Cancelar
           </Link>
           <Link type="accent" size="small" as="button" onClick={confirm}>
-            Ok
+            {confirmLabel}
           </Link>
         </span>
       </div>
