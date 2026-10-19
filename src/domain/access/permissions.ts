@@ -71,7 +71,8 @@ const ACCIONES_POR_ROL: Record<Rol, Accion[]> = {
     'cronograma.ver',
     'notificaciones.ver',
   ],
-  AP: ['panel.ver', 'pcf.ver', 'pcf.descargar', 'ordenes.ver', 'ordenes.cargar', 'liquidacion.ver', 'cronograma.ver', 'notificaciones.ver'],
+  // pcf.historial (19/10/2026): el AP consulta los PCF publicados de sus ETFs (Figma 2218:951).
+  AP: ['panel.ver', 'pcf.ver', 'pcf.descargar', 'pcf.historial', 'ordenes.ver', 'ordenes.cargar', 'liquidacion.ver', 'cronograma.ver', 'notificaciones.ver'],
   CAJA: [
     'panel.ver',
     'pcf.ver',

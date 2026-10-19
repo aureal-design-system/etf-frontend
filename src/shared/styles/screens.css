@@ -179,11 +179,13 @@
 }
 
 /* — Toasts: el kit no define su posición; abajo a la derecha — */
+/* Por encima de Backdrop (40) y de Modal / Drawer (41): el resultado de
+   una acción se lee aunque haya una modal abierta. */
 .etf-toasts {
   position: fixed;
   inset-block-end: var(--spacing-24);
   inset-inline-end: var(--spacing-24);
-  z-index: 40;
+  z-index: 42;
   display: flex;
   flex-direction: column;
   gap: var(--spacing-12);
@@ -421,11 +423,6 @@
   font-weight: var(--typography-weight-bold);
 }
 
-/* — Órdenes (AP): el Message de la ventana de carga, a todo el ancho — */
-.etf-ordenes-ap__aviso > .message {
-  width: 100%;
-}
-
 /* — Nueva orden (modal L) — */
 /* El body del Modal L reserva el lado derecho para el scrollbar (sin
    padding): el contenido pone el suyo. */
@@ -469,6 +466,263 @@
   .etf-nueva-orden__grilla {
     grid-template-columns: minmax(0, 1fr);
   }
+}
+
+/* — Orden (modal L, Figma 07b 2173:63210) — */
+/* Medidas del frame: 36 entre bloques (resumen → grilla → nota) y filas
+   de la grilla cada 105 (campo con ayuda 95 + 10). Como «Nueva orden»,
+   el body del Modal L no tiene padding derecho: lo pone el contenido. */
+.etf-orden-modal {
+  display: flex;
+  flex-direction: column;
+  gap: calc(var(--spacing-32) + var(--spacing-4));
+  padding-inline-end: var(--spacing-32);
+}
+
+/* Estado | Próximo paso: dos columnas de 368 (no el auto-fill de 24rem
+   de KeyValue, que en 768 deja una sola) y el valor en Lato 14 semibold. */
+.etf-orden-modal__resumen.etf-kv--2 {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  column-gap: var(--spacing-32);
+}
+
+.etf-orden-modal__resumen .etf-kv__fila {
+  gap: var(--spacing-8);
+}
+
+.etf-orden-modal__resumen .etf-kv__valor {
+  font-size: var(--typography-size-14);
+  font-weight: var(--typography-weight-semibold);
+}
+
+.etf-orden-modal__grilla {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  column-gap: var(--spacing-32);
+  row-gap: var(--spacing-10);
+  align-items: start;
+}
+
+.etf-orden-modal__grilla > .input {
+  min-height: 5.9375rem; /* lo que mide el Input editable con ayuda (95): todas las filas con el mismo paso */
+}
+
+.etf-orden-modal__cargando {
+  display: flex;
+  justify-content: center;
+}
+
+@media (max-width: 40rem) {
+  .etf-orden-modal__grilla,
+  .etf-orden-modal__resumen.etf-kv--2 {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+/* — Títulos a integrar en efectivo · opcional (Figma 07i 2220:26909) —
+     Título, ayuda, buscador y tabla separados 12px. La tabla es la Table
+     del kit sin su Panel (la modal es el contenedor): columnas de 64 / 400 /
+     304 sobre los 768 del cuerpo, filas de 52. */
+.etf-titulos {
+  display: flex;
+  flex-direction: column;
+  gap: var(--spacing-12);
+}
+
+.etf-titulos__encabezado {
+  display: flex;
+  flex-direction: column;
+  gap: var(--spacing-12);
+}
+
+.etf-titulos__titulo {
+  margin: 0;
+  font-family: var(--typography-family-montserrat);
+  font-size: var(--typography-size-16);
+  font-weight: var(--typography-weight-semibold);
+  line-height: var(--typography-line-height-1-5);
+}
+
+.etf-titulos__ayuda {
+  margin: 0;
+  font-size: var(--typography-size-14);
+  line-height: var(--typography-line-height-1-5);
+  color: var(--typography-secondary);
+}
+
+.etf-titulos .searchbar-field,
+.etf-titulos .searchbar {
+  width: 100%;
+}
+
+.etf-titulos__tabla .table__th:first-child,
+.etf-titulos__tabla .table__cell:first-child {
+  width: 4rem; /* 64px, columna del Checkbox en el frame */
+}
+
+.etf-titulos__tabla .table__th:last-child,
+.etf-titulos__tabla .table__cell:last-child {
+  width: 19rem; /* 304px, columna «Cantidad nominal» en el frame */
+}
+
+.etf-titulos__tabla .table__cell .input {
+  width: 100%;
+}
+
+/* En el frame 07i la sección arranca 36 debajo del CAMPO de UMC (69),
+   con su ayuda «1 UMC = …» dentro de esos 36. La grilla reserva 95 por
+   campo (la ayuda incluida), así que se descuentan los 26 de la ayuda. */
+.etf-orden-modal__grilla + .etf-titulos {
+  margin-block-start: calc((var(--spacing-24) + var(--spacing-2)) * -1);
+}
+
+/* Filas de 52 como el frame (Input de 40 + 6 arriba y abajo): con el
+   padding de 10 de la celda medían 61. */
+.etf-titulos__tabla .table__cell {
+  padding-block: calc(var(--spacing-4) + var(--spacing-2));
+}
+
+/* Modales de órdenes («Nueva orden», «Orden» / «Modificar orden»): 832 × 656
+   FIJOS, como el symbol Modal L (docs/Modal.md: 832×656) y el frame 07i,
+   donde el cuerpo scrollea con la tabla de títulos. El kit implementa ese
+   alto como mínimo (la modal crece con el contenido); acá se fija. */
+.modal--l.etf-modal-orden {
+  /* Mismo arreglo que el detalle de PCF: sin el mínimo del kit, la modal
+     entra en ventanas de menos de ~690 px de alto. */
+  min-height: 0;
+  height: min(41rem, calc(100dvh - var(--spacing-32)));
+}
+
+/* — Detalle de PCF (modal XL, Figma 2218:951) —
+     1408 × 920 fijos (el symbol Modal XL), el cuerpo scrollea. 24 entre
+     bloques; el body del XL no tiene padding derecho: lo pone el contenido. */
+.modal--xl.etf-detalle-pcf {
+  /* Alto por contenido, con tope: un PCF de pocas especies no ocupa toda
+     la pantalla y su tabla se ve entera, sin scroll interno; uno largo
+     llega al tope (920, o la ventana menos 64) y scrollea la tabla.
+     `min-height: 0`: el mínimo de 920 del kit le ganaba al tope y en
+     ventanas bajas la modal se salía por arriba. `dvh`: el alto visible. */
+  min-height: 0;
+  height: auto;
+  max-height: min(57.5rem, calc(100dvh - var(--spacing-64)));
+}
+
+/* El contenido llena el cuerpo de la modal: los datos de arriba quedan
+   fijos y la tabla toma el alto que sobra. */
+.etf-detalle-pcf__contenido {
+  flex: 1 1 auto;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  gap: var(--spacing-24);
+  padding-inline-end: var(--spacing-32);
+}
+
+.etf-detalle-pcf__contenido > :not(.etf-detalle-pcf__tabla) {
+  flex-shrink: 0;
+}
+
+/* La tabla: scroll vertical y horizontal en el área de la grilla (la de
+   la Table del kit, que ya scrollea en horizontal). Un mínimo de 5 filas
+   aprox.: con menos alto scrollea el cuerpo de la modal. */
+.etf-detalle-pcf__tabla {
+  flex: 1 1 auto;
+  min-height: min(18rem, 100%); /* encabezado + ~4 filas + Total */
+  display: flex;
+  flex-direction: column;
+}
+
+.etf-detalle-pcf__tabla > .table {
+  flex: 1 1 auto;
+  min-height: 0;
+}
+
+.etf-detalle-pcf__tabla .table__grilla {
+  flex: 1 1 auto;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+}
+
+.etf-detalle-pcf__tabla .table__scroll {
+  flex: 1 1 auto;
+  min-height: 0;
+  overflow: auto;
+}
+
+/* Encabezado y Total quedan a la vista mientras se scrollea. Fondo propio
+   (el de la modal) para tapar las filas que pasan por debajo. */
+.etf-detalle-pcf__tabla .table__th {
+  position: sticky;
+  inset-block-start: 0;
+  z-index: 2;
+  background-color: var(--modal-background);
+  /* Con `border-collapse` el borde no viaja con la celda fija: la línea
+     del encabezado se redibuja como sombra interna. */
+  box-shadow: inset 0 calc(var(--border-weight-1) * -1) 0 var(--table-stroke-th);
+}
+
+.etf-detalle-pcf__tabla .table__row--total > .table__cell {
+  position: sticky;
+  inset-block-end: 0;
+  z-index: 1;
+  background-color: var(--modal-background);
+  box-shadow: inset 0 var(--border-weight-1) 0 var(--table-stroke-tr);
+}
+
+.etf-detalle-pcf__cargando {
+  display: flex;
+  justify-content: center;
+}
+
+.etf-detalle-pcf__meta {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--spacing-12);
+  margin: 0;
+  font-size: var(--typography-size-14);
+  line-height: var(--typography-line-height-1-5);
+  color: var(--typography-secondary);
+}
+
+/* Valuación del frame: etiqueta lato/14 regular y valor lato/14 semibold
+   (en «PCF del día» el KeyValue de 6 columnas usa 12 y 16 bold). */
+.etf-detalle-pcf .etf-kv--6 .etf-kv__clave {
+  font-size: var(--typography-size-14);
+}
+
+.etf-detalle-pcf .etf-kv--6 .etf-kv__valor {
+  font-size: var(--typography-size-14);
+  font-weight: var(--typography-weight-semibold);
+}
+
+.etf-detalle-pcf__composicion {
+  display: flex;
+  flex-direction: column;
+  gap: var(--spacing-4);
+}
+
+.etf-detalle-pcf__titulo {
+  margin: 0;
+  font-family: var(--typography-family-montserrat);
+  font-size: var(--typography-size-16);
+  font-weight: var(--typography-weight-semibold);
+  line-height: var(--typography-line-height-1-5);
+}
+
+.etf-detalle-pcf__bajada {
+  margin: 0;
+  font-size: var(--typography-size-14);
+  line-height: var(--typography-line-height-1-5);
+  color: var(--typography-secondary);
+}
+
+.etf-detalle-pcf__nota {
+  margin: 0;
+  font-size: var(--typography-size-12);
+  line-height: var(--typography-line-height-1-5);
+  color: var(--typography-secondary);
 }
 
 /* — InfoToggletip: el «i» junto a un título, con su burbuja en un portal — */

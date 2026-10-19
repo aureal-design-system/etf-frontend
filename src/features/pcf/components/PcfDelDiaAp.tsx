@@ -66,15 +66,13 @@ import Icon from '../../../shared/components/Icon'
 import InfoToggletip from '../../../shared/components/InfoToggletip'
 import KeyValue from '../../../shared/components/KeyValue'
 import PageHeader from '../../../shared/components/PageHeader'
-import { fmtEntero, fmtFecha, fmtNumero } from '../../../shared/format/format'
-import { Alert, Button, Input, Panel, Table, Tag } from '../../../shared/ui'
+import { fmtFecha } from '../../../shared/format/format'
+import { Alert, Button, Input, Panel, Table } from '../../../shared/ui'
 import { useEtfActivo } from '../../etf/hooks/useEtfActivo'
+import { columnasComposicion, itemsValuacion, margen, totalComposicion } from './composicionPcf'
 import NuevaOrdenModal from '../../orders/components/NuevaOrdenModal'
 import { avisosDelPcf } from '../avisosPcf'
 
-const pesos = (n: number | null | undefined) => (n == null ? '—' : `${n < 0 ? '-' : ''}$ ${fmtNumero(Math.abs(n))}`)
-const porcentaje = (n: number | null | undefined) => (n == null ? '—' : `${fmtNumero(n)} %`)
-const margen = (n: number | null | undefined) => (n == null ? '—' : `${String(n).replace('.', ',')} %`)
 const opcionEtf = (e: { id: string; nombre: string }) => `${e.id} - ${e.nombre}`
 
 type Fila = EspecieValuada
@@ -218,32 +216,7 @@ export default function PcfDelDiaAp({ d, etfId, etfs, avisos, onActualizar }: Pr
         title="Valuación por UMC"
         subtitle={vigente ? 'Valores de referencia del PCF vigente para armar la orden' : 'Se completa cuando haya un PCF vigente para la fecha operativa'}
       >
-        <KeyValue
-          columnas={6}
-          items={[
-            { label: 'UMC', valor: val ? `${fmtEntero(val.unidadesPorUmc)} unidades ETF` : '—', numerico: true },
-            { label: 'Valor de la canasta / UMC', valor: pesos(val?.valorCanasta), numerico: true },
-            { label: 'Cash component / UMC', valor: pesos(val?.cashComponentPorUmc), numerico: true },
-            { label: 'NAV / UMC', valor: pesos(val?.navUmc), numerico: true },
-            { label: 'NAV / unidad', valor: pesos(val?.navUnidad), numerico: true },
-            {
-              label: 'Cash in lieu',
-              valor: !val ? (
-                <Tag color="yellow" showIcon={false}>
-                  Pendiente
-                </Tag>
-              ) : val.sustituibles ? (
-                <Tag color="green" showIcon={false}>
-                  Habilitado
-                </Tag>
-              ) : (
-                <Tag color="gray" showIcon={false}>
-                  No habilitado
-                </Tag>
-              ),
-            },
-          ]}
-        />
+        <KeyValue columnas={6} items={itemsValuacion(val)} />
       </Panel>
 
       <Table
@@ -256,46 +229,14 @@ export default function PcfDelDiaAp({ d, etfId, etfs, avisos, onActualizar }: Pr
         searchable={Boolean(val)}
         filterDrawer={Boolean(val)}
         filters={val ? filtrosDeComposicion(val.filas) : null}
-        columns={[
-          { id: 'ticker', header: 'Ticker', nowrap: true },
-          { id: 'descripcion', header: 'Especie' },
-          { id: 'codigoCV', header: 'Cód. CVSA', nowrap: true },
-          { id: 'nominalPorUmc', header: 'Nominal / UMC', type: 'number', cell: (r: Fila) => fmtEntero(r.nominalPorUmc) },
-          { id: 'precioCierre', header: 'Cierre T0', type: 'number', cell: (r: Fila) => pesos(r.precioCierre) },
-          { id: 'valor', header: 'Valor / UMC', type: 'number', cell: (r: Fila) => pesos(r.valor) },
-          { id: 'pct', header: '% Portfolio', type: 'number', cell: (r: Fila) => porcentaje(r.pct) },
-          {
-            id: 'integrableCash',
-            header: 'Integrable en ARS',
-            accessor: (r: Fila) => (r.integrableCash ? 'Sí' : 'No'),
-            cell: (r: Fila) =>
-              r.integrableCash ? (
-                <Tag color="teal" showIcon={false}>
-                  Sí
-                </Tag>
-              ) : (
-                <Tag color="gray" showIcon={false}>
-                  No
-                </Tag>
-              ),
-          },
-          {
-            id: 'margen',
-            header: 'Margen',
-            type: 'number',
-            sortValue: (r: Fila) => (r.integrableCash ? r.margen : -1),
-            cell: (r: Fila) => (r.integrableCash ? margen(r.margen) : '—'),
-          },
-          // DD/MM/AAAA: así lo compara el filtro de fechas de la Table (y ordena igual).
-          { id: 'fechaVigencia', header: 'Vigencia', type: 'date', accessor: (r: Fila) => fmtFecha(r.fechaVigencia) },
-        ]}
+        columns={columnasComposicion()}
         data={val?.filas ?? []}
         getRowId={(r: Fila) => r.ticker}
         getRowLabel={(r: Fila) => `${r.ticker} · ${r.descripcion}`}
         pageSize={10}
         pageSizeOptions={[10, 20]}
         pagination={(val?.filas.length ?? 0) > 10}
-        totalRow={val ? { descripcion: 'Total', valor: pesos(val.valorCanasta), pct: '100,00 %' } : null}
+        totalRow={val ? totalComposicion(val) : null}
         emptyState={{
           illustrationType: 'no data',
           title: vacio.titulo,
@@ -309,6 +250,7 @@ export default function PcfDelDiaAp({ d, etfId, etfs, avisos, onActualizar }: Pr
           filteredDescription: 'Probá con otra especie o limpiá los filtros.',
         }}
       />
+
     </>
   )
 }

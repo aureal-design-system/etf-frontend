@@ -8,11 +8,15 @@
  *   «Filtros: ETF (dentro del alcance) y rango de fechas (default: últimos
  *   30 días). Tabla: fecha, versión, hora de recepción, estado, motivo de
  *   rechazo, estado de distribución. Tocar una fila abre esa versión en
- *   modo lectura.»
+ *   modo lectura.» + «A la tabla de PCF agregale el ícono en la columna de
+ *   acciones y este modal de historial de detalle de PCF» (Figma 2218:951).
  *
  * FICHA
  *   Actor: Emisor / Caja · Objetivo: consultar versiones · Cardinalidad: muchos ·
- *   Acción de fila: «Ver versión» (fila clickeable) · Filtros: ETF, desde/hasta, estado.
+ *   Acción de fila: ícono de documento «Ver detalle del PCF» → DetallePcfModal
+ *   (Modal XL, sólo lectura) · Filtros: ETF, desde/hasta, estado. La fila ya
+ *   no navega a la página de la versión: el detalle se ve sin salir del
+ *   historial, como en Órdenes.
  *
  * CONTENIDO
  *   Table con filtros del kit (dateRange de dos campos + multiselect de
@@ -25,9 +29,13 @@
  * PENDIENTES FUNCIONALES ⚠️
  *   - Retención del historial (TODO-NEGOCIO).
  */
-import { useNavigate, useParams } from 'react-router'
+import { useState } from 'react'
+import { Navigate, useNavigate, useParams } from 'react-router'
 import { ButtonDropdown, Table } from '../../../shared/ui'
 import { usePcfHistorial } from '../hooks/usePcf'
+import DetallePcfModal from '../components/DetallePcfModal'
+import HistorialPcfAp from '../components/HistorialPcfAp'
+import { useEtfActivo } from '../../etf/hooks/useEtfActivo'
 import Icon from '../../../shared/components/Icon'
 import PageHeader from '../../../shared/components/PageHeader'
 import StatusBadge from '../../../shared/components/StatusBadge'
@@ -37,11 +45,36 @@ import { REGLAS } from '../../../domain/jornada/reglas'
 import { ESTADOS_DISTRIBUCION, ESTADOS_PCF } from '../../../domain/pcf/estados'
 import { aDate, fmtFecha, fmtHora, isoFecha } from '../../../shared/format/format'
 
+/**
+ * Subsección «Historial» de PCF (menú PCF › Historial). Una vista por rol:
+ * el AP ve «PCF publicados · últimos 7 días hábiles» (Figma 2218:951,
+ * HistorialPcfAp); Emisor y Caja, todas las versiones con su validación y
+ * distribución. Las dos abren el mismo detalle (DetallePcfModal).
+ * Sin ETF en la ruta (`/pcf/historial`, el destino del menú) abre el ETF activo.
+ */
 export default function PcfHistorialPage() {
   const { etfId } = useParams()
-  const { rol, scope } = useAuth()
+  const { rol } = useAuth()
+  if (!etfId) return <HistorialDelEtfActivo />
+  if (rol === 'AP') return <HistorialPcfAp key={etfId} etfId={etfId} />
+  return <HistorialPcfVersiones />
+}
+
+/** `/pcf/historial` → el historial del ETF activo (o del primero del alcance). */
+function HistorialDelEtfActivo() {
+  const { scope } = useAuth()
+  const disponibles = scope('pcf.historial')
+  const [activo] = useEtfActivo(disponibles)
+  const destino = activo ?? disponibles[0]
+  return <Navigate to={destino ? `/pcf/${destino}/historial` : '/acceso-denegado'} replace />
+}
+
+function HistorialPcfVersiones() {
+  const { etfId } = useParams()
+  const { scope } = useAuth()
   const navigate = useNavigate()
   const carga = usePcfHistorial(etfId)
+  const [detalle, setDetalle] = useState<string | null>(null)
 
   const hoy = clock.now()
   const desde = new Date(hoy)
@@ -53,7 +86,7 @@ export default function PcfHistorialPage() {
       <PageHeader
         migas={[{ label: 'Inicio', ruta: '/panel' }, { label: 'PCF del día', ruta: '/pcf' }, { label: etfId, ruta: `/pcf/${etfId}` }, { label: 'Historial' }]}
         titulo={`Historial de PCF — ${etfId}`}
-        subtitulo="Todas las versiones recibidas, con su estado de validación y de distribución a BYMA. Tocá una fila para ver esa versión."
+        subtitulo="Todas las versiones recibidas, con su estado de validación y de distribución a BYMA. Con el ícono de cada fila ves el detalle de esa versión."
         acciones={
           etfs.length > 1 && (
             <ButtonDropdown
@@ -111,10 +144,11 @@ export default function PcfHistorialPage() {
         data={carga.data ?? []}
         getRowId={(r) => r.id}
         getRowLabel={(r) => `PCF del ${fmtFecha(r.fecha)} versión ${r.version}`}
-        onRowClick={(r) => navigate(`/pcf/${etfId}/version/${r.id}`)}
-        rowActions={(r) => [{ label: 'Ver versión', icon: <Icon name="visibility" />, onClick: () => navigate(`/pcf/${etfId}/version/${r.id}`) }]}
+        rowActions={(r) => [{ label: 'Ver detalle del PCF', icon: <Icon name="description" />, onClick: () => setDetalle(r.id) }]}
         emptyState={{ title: 'No hay versiones en ese rango.', description: 'Ampliá el rango de fechas.', filteredTitle: 'Ninguna versión coincide con los filtros.' }}
       />
+
+      {detalle && <DetallePcfModal key={detalle} pcfId={detalle} onCerrar={() => setDetalle(null)} />}
     </>
   )
 }

@@ -19,9 +19,14 @@ export function usePcfVersion(pcfId: string | null | undefined, { enabled = true
   return useQuery({ queryKey: pcfKeys.detail(pcfId), queryFn: () => pcf.version(pcfId as string), enabled: enabled && Boolean(pcfId) })
 }
 
-export function usePcfHistorial(etfId: string | undefined) {
+/** Historial de un ETF; `desde` / `hasta` (ISO) acotan el rango (el AP pide los últimos 7 días hábiles). */
+export function usePcfHistorial(etfId: string | undefined, { desde, hasta }: { desde?: string; hasta?: string } = {}) {
   const { pcf } = useDependencies()
-  return useQuery({ queryKey: pcfKeys.custom('historial', etfId), queryFn: () => pcf.historial(etfId as string), enabled: Boolean(etfId) })
+  return useQuery({
+    queryKey: pcfKeys.custom('historial', etfId, desde ?? null, hasta ?? null),
+    queryFn: () => pcf.historial(etfId as string, desde, hasta),
+    enabled: Boolean(etfId),
+  })
 }
 
 /** Descarga del PCF (F02): pide el CSV al servidor y lo baja con su nombre. */

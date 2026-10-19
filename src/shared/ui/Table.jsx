@@ -16,7 +16,7 @@ import { ChevronDownIcon } from './icons'
 import ColumnSettings from './table/ColumnSettings'
 import ResultSummary from './table/ResultSummary'
 import RowActions, { MenuDeAcciones } from './table/RowActions'
-import TableFilters from './table/TableFilters'
+import TableFilters, { contarCriteriosActivos } from './table/TableFilters'
 import TablePagination from './table/TablePagination'
 import TableRow from './table/TableRow'
 import TableTC from './table/TableTC'
@@ -599,6 +599,7 @@ export default function Table({
         shown={total}
         total={hayFiltrosActivos ? totalSinFiltrar : undefined}
         hasActiveFilters={hayFiltrosActivos}
+        activeFilters={defsVisibles.length > 0 ? contarCriteriosActivos(defsVisibles, estado.filters) : undefined}
         onClearFilters={defs.length > 0 || searchable ? restablecer : undefined}
         selectedCount={conSeleccion ? estado.selectedRowIds.length : 0}
         onClearSelection={() => despachar({ tipo: 'limpiarSeleccion' })}

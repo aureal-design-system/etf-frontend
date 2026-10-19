@@ -4,6 +4,7 @@ import Checkbox from './Checkbox'
 import Chip from './Chip'
 import { ChevronDownIcon, ChevronUpIcon, CloseIcon } from './icons'
 import useDismiss from './useDismiss'
+import useEnVista from './useEnVista'
 
 /**
  * ComboBox — AUREAL 3.0
@@ -34,11 +35,18 @@ import useDismiss from './useDismiss'
  *
  * La X sólo aparece con selección: sin nada elegido no hay nada que
  * limpiar, y ningún symbol de Figma la muestra sobre el placeholder.
+ *
+ * `value` (opcional) — la selección controlada desde afuera, como lista
+ * de opciones elegidas. Sin `value` el componente guarda su propia
+ * selección, como siempre. Con `value`, quien lo usa es dueño del estado
+ * y lo actualiza en `onChange`: lo necesita el Drawer de filtros de la
+ * Table, que arranca con los filtros aplicados y los vacía con «Limpiar».
  */
 export default function ComboBox({
   label,
   placeholder = 'Texto',
   options = [],
+  value,
   leadingIcon = null,
   disabled = false,
   clearable = true,
@@ -47,20 +55,27 @@ export default function ComboBox({
   className = '',
 }) {
   const [open, setOpen] = useState(false)
-  const [picked, setPicked] = useState([])
+  const [pickedInterno, setPicked] = useState([])
+  const controlado = value !== undefined
+  const picked = controlado ? value : pickedInterno
   const ref = useRef(null)
+  const panelRef = useRef(null)
   useDismiss(ref, open, useCallback(() => setOpen(false), []))
+  // Dentro de un contenedor con scroll (el Drawer de filtros) el panel del
+  // último campo se abría debajo del borde visible: se trae a la vista,
+  // como el desplegable del Input.
+  useEnVista(panelRef, open)
 
   const toggle = (option) => {
     const next = picked.includes(option)
       ? picked.filter((o) => o !== option)
       : [...picked, option]
-    setPicked(next)
+    if (!controlado) setPicked(next)
     onChange?.(next)
   }
 
   const clear = () => {
-    setPicked([])
+    if (!controlado) setPicked([])
     onChange?.([])
   }
 
@@ -148,7 +163,7 @@ export default function ComboBox({
       </div>
 
       {open && !disabled && (
-        <div className="combobox__panel">
+        <div className="combobox__panel" ref={panelRef}>
           <div className="combobox__options scrollbar" role="listbox">
             {options.map((option) => {
               const active = picked.includes(option)

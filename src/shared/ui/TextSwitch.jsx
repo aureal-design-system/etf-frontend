@@ -14,6 +14,12 @@
  * A diferencia de `Switch`, acá NO hay estado `active` de interacción —
  * la opción seleccionada se controla solo con `Active option`.
  *
+ * `disabledOptions` (opcional) deshabilita opciones sueltas sin apagar el
+ * control entero: la opción queda en el gris de `textSwitch/typography/
+ * disabled` y no se puede elegir. Lo pide «Nueva orden» del proyecto ETF
+ * (un tipo de orden ya cargado ese día no se puede volver a elegir). Sin
+ * la prop, el componente se comporta igual que siempre.
+ *
  * Se renderiza como `role="radiogroup"` con dos `role="radio"`: son dos
  * opciones mutuamente excluyentes con etiqueta visible, que es
  * exactamente el patrón de un grupo de radio. Decisión de
@@ -24,6 +30,7 @@ export default function TextSwitch({
   value,
   onChange,
   disabled = false,
+  disabledOptions = [],
   label,
   className = '',
   ...rest
@@ -49,7 +56,7 @@ export default function TextSwitch({
             type="button"
             role="radio"
             aria-checked={esActiva}
-            disabled={disabled}
+            disabled={disabled || disabledOptions.includes(opcion)}
             className={[
               'text-switch__option',
               esActiva && 'text-switch__option--active',

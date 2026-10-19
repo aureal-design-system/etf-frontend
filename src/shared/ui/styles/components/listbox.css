@@ -197,6 +197,12 @@
   min-width: 0;
 }
 
+/* Variante +5: las filas conservan sus 48px y la lista scrollea. En una
+   columna flex con `max-height` se encogían para entrar en el tope. */
+.listbox__options > * {
+  flex-shrink: 0;
+}
+
 .listbox--scroll .listbox__options {
   gap: var(--spacing-2);
   /* 5 filas de 48px (único alto real, ver nota de arriba) + 4 gaps de
@@ -556,8 +562,15 @@
   color: var(--listbox-typography-hover);
 }
 
-/* Foco visible. El buscador del Listbox no tenía anillo de foco propio. */
+/* Foco visible: el anillo va en la CAJA del buscador, no en el <input>
+   de adentro (se dibujaba un rectángulo dentro de la pastilla). Mismo
+   criterio que la Searchbar: `:focus-within` en la caja, ningún contorno
+   en el input. */
 .listbox__search-input:focus-visible {
+  outline: none;
+}
+
+.listbox__search:focus-within {
   outline: var(--focus-ring-width) var(--border-style-solid) var(--focus-ring-color);
   outline-offset: var(--focus-ring-offset);
 }

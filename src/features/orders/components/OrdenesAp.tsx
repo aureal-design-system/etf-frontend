@@ -12,18 +12,23 @@
  *
  * FICHA
  *   Actor: AP (sólo sus órdenes: las filtra el backend) · Entidad: orden ·
- *   Acciones: «+ Nueva orden» (modal, primaria de la Table) · De fila: ver
- *   detalle (ícono y click en la fila).
+ *   Acciones: «+ Nueva orden» (modal, primaria de la Table) · De fila: menú
+ *   «⋮» (el de la Table del kit, en un Popover para que la celda no lo
+ *   recorte) con «Ver detalle», «Modificar» y «Dar de baja», cada una abre
+ *   OrdenModal en su modo. Las tres en todas las filas; «Modificar» y «Dar
+ *   de baja» deshabilitadas si la orden ya no es editable. La fila no es
+ *   clickeable: la página de detalle no está en el diseño de esta sección.
  *
  * CONTENIDO (en el orden del diseño)
  *   Migas «Inicio › Órdenes»
- *   Ventana de carga → Message del kit (avisosOrdenes: cambia con la hora;
- *     17:45–18:00 pasa a Alert warning con cuenta regresiva)
  *   «Órdenes» + subtítulo → PageHeader
- *   Tabla → Table del kit (tablaOrdenesAp): título «Órdenes», «+ Nueva orden»,
+ *   17:45–18:00 → Alert warning con cuenta regresiva (avisosOrdenes.alerta)
+ *   Tabla → Table del kit (tablaOrdenesAp): título «Órdenes» con el «i» de la
+ *     ventana de carga (InfoToggletip, como la tabla del PCF; el texto cambia
+ *     con la hora: avisosOrdenes.info), «+ Nueva orden»,
  *     un filtro por columna (Chips + buscador + Drawer de filtros, el mismo
  *     diseño que la tabla del PCF), orden por columna, paginación, acción
- *     «Ver detalle»
+ *     de fila → menú «⋮» → OrdenModal (Figma 07b) con confirmación y Toast
  *
  * DATOS
  *   useOrdenes → OrdersRepository → GET /api/orders (contrato.ts). Hoy lo
@@ -41,30 +46,34 @@
  *     «PCF-D-…» en las destrucciones, pero el PCF es uno solo por día.
  */
 import { useState } from 'react'
-import { useNavigate } from 'react-router'
 import { useAhora } from '../../../core/clock'
 import { ventanaDe } from '../../../domain/jornada/ventana'
+import { edicionDeOrden } from '../../../domain/orders/orderRules'
 import type { Orden } from '../../../domain/orders/types'
 import Icon from '../../../shared/components/Icon'
+import InfoToggletip from '../../../shared/components/InfoToggletip'
 import PageHeader from '../../../shared/components/PageHeader'
-import { Alert, Message, Table } from '../../../shared/ui'
+import { Alert, Table } from '../../../shared/ui'
 import { useEtfActivo } from '../../etf/hooks/useEtfActivo'
 import { useInstrumentos } from '../../etf/hooks/useInstrumentos'
 import { avisosDeOrdenes } from '../avisosOrdenes'
 import { useOrdenes } from '../hooks/useOrdenes'
 import NuevaOrdenModal from './NuevaOrdenModal'
+import OrdenModal, { type ModoOrden } from './OrdenModal'
 import { columnasOrdenesAp, filtrosOrdenesAp } from './tablaOrdenesAp'
 
 export default function OrdenesAp() {
-  const navigate = useNavigate()
   // Cada 15 s: la columna «Edición» y el aviso cambian solos al llegar las 18:00.
   const ahora = useAhora(15000)
   const ordenes = useOrdenes()
   const etfs = useInstrumentos('ordenes.cargar')
   const [etfActivo, elegirEtfActivo] = useEtfActivo(etfs.data?.map((e) => e.id))
   const [nuevaOrden, setNuevaOrden] = useState<string | null>(null)
-  const { aviso, puedeCargar } = avisosDeOrdenes(ventanaDe(ahora))
+  // Se guarda el id, no la orden: al refrescarse la tabla, la modal muestra el dato nuevo.
+  const [ordenAbierta, setOrdenAbierta] = useState<{ id: string; modo: ModoOrden } | null>(null)
+  const { info, alerta, puedeCargar } = avisosDeOrdenes(ventanaDe(ahora))
   const lista = ordenes.data ?? []
+  const orden = ordenAbierta ? lista.find((o) => o.id === ordenAbierta.id) : undefined
 
   /** «Nueva orden» arranca con el ETF activo o, si no hay, con el primero que tenga PCF válido. */
   const abrirNuevaOrden = () => {
@@ -77,19 +86,25 @@ export default function OrdenesAp() {
     <>
       <PageHeader
         migas={[{ label: 'Inicio', ruta: '/panel' }, { label: 'Órdenes' }]}
-        aviso={aviso.componente === 'message' && <div className="etf-ordenes-ap__aviso"><Message>{aviso.texto}</Message></div>}
         titulo="Órdenes"
         subtitulo="Órdenes de creación y destrucción que registraste como AP"
       />
 
-      {aviso.componente === 'alert' && (
+      {alerta && (
         <div className="layout-span-12">
-          <Alert feedback={aviso.feedback} size="large" title={aviso.titulo} description={aviso.texto} closeIcon={false} />
+          <Alert feedback={alerta.feedback} size="large" title={alerta.titulo} description={alerta.texto} closeIcon={false} />
         </div>
       )}
 
       <Table
-        title="Órdenes"
+        title={
+          <>
+            Órdenes
+            <InfoToggletip titulo={info.titulo} label={info.titulo}>
+              {info.texto}
+            </InfoToggletip>
+          </>
+        }
         primaryAction={{ label: 'Nueva orden', icon: <Icon name="add" />, disabled: !puedeCargar || !etfs.data?.length, onClick: abrirNuevaOrden }}
         searchable
         filterDrawer
@@ -98,11 +113,19 @@ export default function OrdenesAp() {
         data={lista}
         getRowId={(o: Orden) => o.id}
         getRowLabel={(o: Orden) => `orden ${o.id}`}
-        onRowClick={(o: Orden) => navigate(`/ordenes/${o.id}`)}
-        rowActions={(o: Orden) => [{ label: `Ver el detalle de la orden ${o.id}`, icon: <Icon name="description" />, onClick: () => navigate(`/ordenes/${o.id}`) }]}
+        rowActions={(o: Orden) => {
+          const editable = edicionDeOrden(o, o.derivada.estado, ahora).editable
+          const abrir = (modo: ModoOrden) => () => setOrdenAbierta({ id: o.id, modo })
+          // `secondary`: las tres van al menú «⋮» de la fila, sólo texto (sin íconos).
+          return [
+            { label: 'Ver detalle', secondary: true, onClick: abrir('ver') },
+            { label: 'Modificar', secondary: true, disabled: !editable, onClick: abrir('modificar') },
+            { label: 'Dar de baja', secondary: true, disabled: !editable, onClick: abrir('baja') },
+          ]
+        }}
         initialSort={{ columnId: 'registradaAt', direction: 'desc' }}
+        // Sin «Filas por página»: el pie del frame (TablePagination 3633:23012) no lo tiene.
         pageSize={10}
-        pageSizeOptions={[10, 20]}
         loading={ordenes.isLoading ? 'skeleton' : ordenes.isRefetching ? 'refresh' : false}
         error={ordenes.error ? { title: 'No pudimos cargar tus órdenes.', description: ordenes.error.message, onRetry: () => ordenes.refetch() } : null}
         emptyState={{
@@ -125,8 +148,16 @@ export default function OrdenesAp() {
             elegirEtfActivo(id)
             setNuevaOrden(id)
           }}
+          onModificarOrden={(id) => {
+            setNuevaOrden(null)
+            setOrdenAbierta({ id, modo: 'modificar' })
+          }}
           onCerrar={() => setNuevaOrden(null)}
         />
+      )}
+
+      {orden && ordenAbierta && (
+        <OrdenModal key={`${orden.id}-${ordenAbierta.modo}`} orden={orden} modo={ordenAbierta.modo} etfs={etfs.data} onCerrar={() => setOrdenAbierta(null)} />
       )}
     </>
   )

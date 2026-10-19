@@ -5,18 +5,49 @@
  */
 import type { Accion } from '../domain/access/permissions'
 
+export interface SubItemMenu {
+  id: string
+  label: string
+  ruta: string
+  accion: Accion
+}
+
 export interface ItemMenu {
   id: string
   label: string
   ruta: string
   icono: string
   accion: Accion
+  /** Subsecciones: el ítem abre el panel de segundo nivel del Sidebar del kit. */
+  hijos?: SubItemMenu[]
 }
 
 export const MENU: ItemMenu[] = [
   { id: 'panel', label: 'Inicio', ruta: '/panel', icono: 'home', accion: 'panel.ver' },
-  { id: 'pcf', label: 'PCF', ruta: '/pcf', icono: 'fact_check', accion: 'pcf.ver' },
-  { id: 'ordenes', label: 'Órdenes', ruta: '/ordenes', icono: 'edit_note', accion: 'ordenes.ver' },
+  {
+    id: 'pcf',
+    label: 'PCF',
+    ruta: '/pcf',
+    icono: 'fact_check',
+    accion: 'pcf.ver',
+    // Subsección «Historial» (19/10/2026): los PCF de los últimos 7 días hábiles.
+    hijos: [
+      { id: 'pcf-dia', label: 'PCF del día', ruta: '/pcf', accion: 'pcf.ver' },
+      { id: 'pcf-historial', label: 'Historial', ruta: '/pcf/historial', accion: 'pcf.historial' },
+    ],
+  },
+  {
+    id: 'ordenes',
+    label: 'Órdenes',
+    ruta: '/ordenes',
+    icono: 'edit_note',
+    accion: 'ordenes.ver',
+    // Subsección «Historial» (19/10/2026): ruedas anteriores, últimos 3 meses.
+    hijos: [
+      { id: 'ordenes-hoy', label: 'Órdenes', ruta: '/ordenes', accion: 'ordenes.ver' },
+      { id: 'ordenes-historial', label: 'Historial', ruta: '/ordenes/historial', accion: 'ordenes.ver' },
+    ],
+  },
   { id: 'liquidacion', label: 'Monitor de T1', ruta: '/liquidacion', icono: 'currency_exchange', accion: 'liquidacion.ver' },
   { id: 'aps', label: 'Gestión de APs', ruta: '/gestion-aps', icono: 'group', accion: 'aps.gestionar' },
   { id: 'autorizaciones', label: 'Autorizaciones', ruta: '/autorizaciones', icono: 'how_to_reg', accion: 'aps.aprobar' },

@@ -72,7 +72,7 @@ Leyenda: ✅ disponible · 🔒 visible pero bloqueado por regla de negocio con 
 | Panel | ✅ sus ETFs | ✅ sus ETFs y sus órdenes | ✅ todos |
 | PCF del día: ver | ✅ sus ETFs | ✅ ETFs donde es AP | ✅ todos |
 | PCF: descargar | ✅ | ✅ | ✅ |
-| PCF: historial de versiones | ✅ sus ETFs | — | ✅ todos |
+| PCF: historial de versiones | ✅ sus ETFs | ✅ sus ETFs: sólo los publicados (válidos), uno por día — 19/10/2026 | ✅ todos |
 | PCF: cargar | ✅ si flag activo | — | — |
 | Órdenes: listado | ✅ las de los APs de sus ETFs | ✅ solo las propias | ✅ todas |
 | Órdenes: columna "AP" | ✅ | — (son todas suyas) | ✅ |

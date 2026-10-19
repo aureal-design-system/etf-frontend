@@ -21,9 +21,11 @@
  *     «Órdenes», con más de un ETF, el ETF es un selector
  *   Cantidad de UMC* (ayuda «1 UMC = N unidades ETF») | Unidades ETF a crear
  *     (readOnly)
- *   Títulos a integrar en efectivo → Input chip + desplegable con checkbox:
- *     sólo los sustituibles del PCF; opcional | Cash estimado a integrar
- *     (readOnly, «Cash component + cash in lieu»)
+ *   Títulos a integrar en efectivo · opcional (sólo creación) →
+ *     TitulosEnEfectivo: buscador + tabla de los sustituibles con Checkbox y
+ *     «Cantidad nominal» por fila (Figma 07i, 2220:26909 / 2220:27125, RN-06)
+ *   Cash estimado a integrar → Input readOnly en media columna, debajo de la
+ *     tabla («Cash component + cash in lieu»; en destrucción, «Cash component»)
  *   «Podés modificarla o darla de baja hasta las 18:00 de T0.» → nota del pie
  *   Errores del servidor / orden del día existente / ventana por cerrar o
  *     cerrada / sin PCF vigente → Alert arriba del formulario
@@ -32,15 +34,19 @@
  *   HU-2.2 «cantidad entera de UMC, > 0» → validateUmc al confirmar
  *   Negocio (16/10/2026) cash in lieu: el sistema calcula el monto
  *     (nominales × cierre T0 con el margen del PCF) → estimarCashConCashInLieu
- *   S3 «una orden por AP + ETF + tipo + día» → useOrdenDelDia: Alert + «Registrar» deshabilitado
+ *   RN-01 «una orden de creación y una de destrucción por AP + ETF + día»
+ *     (docs/reglas-de-negocio.md) → useOrdenDelDia de los dos tipos: la regla
+ *     siempre a la vista debajo del tipo; el tipo ya cargado queda
+ *     deshabilitado en el TextSwitch y se elige solo el libre; con los dos
+ *     cargados, Alert + formulario y «Registrar» deshabilitados. «Modificar
+ *     orden» abre la existente (OrdenModal) cuando lo abre «Órdenes»
  *   F04 «el PCF cambió mientras cargabas» → 409 ETF_PCF_CHANGED: Alert, se recalcula con el nuevo
  *   S2 «modificar o dar de baja hasta las 18:00 de T0» → nota del pie
  *
  * SUPUESTOS
- *   - El diseño elige TÍTULOS, no nominales: cada título elegido se integra
- *     completo en efectivo (los nominales de la orden, cashInLieuPorTitulos).
- *     El contrato sigue mandando nominales por especie: una integración
- *     parcial sólo cambiaría este modal.
+ *   - Por cada título elegido el AP escribe los nominales que integra en
+ *     efectivo (obligatorio, entero, > 0 y hasta los de la orden); el cash
+ *     estimado suma el monto de cada uno (RN-06). El campo arranca vacío.
  *   - En destrucción no hay cash in lieu (la canasta se entrega completa en
  *     especie): el campo queda deshabilitado y el cash estimado es el cash
  *     component, a favor o a cargo del AP según el signo.
@@ -59,15 +65,16 @@ import { textoDeError } from '../../../core/http/errors'
 import { REGLAS } from '../../../domain/jornada/reglas'
 import { ventanaDe } from '../../../domain/jornada/ventana'
 import { TIPOS_ORDEN } from '../../../domain/orders/estados'
-import { cashInLieuPorTitulos, estimarCashConCashInLieu, sentidoCash, validarCashInLieu, validateUmc } from '../../../domain/orders/orderRules'
-import type { TipoOrden } from '../../../domain/orders/types'
+import { declaradoDesdeNominales, estimarCashConCashInLieu, sentidoCash, validarNominalesPorTitulo, validateUmc } from '../../../domain/orders/orderRules'
+import type { Orden, TipoOrden } from '../../../domain/orders/types'
 import type { Valuacion } from '../../../domain/pcf/types'
 import { useToast } from '../../../shared/components/Toaster'
 import { fmtEntero, fmtFecha, fmtNumero } from '../../../shared/format/format'
-import { Alert, Chip, Input, Modal, TextSwitch } from '../../../shared/ui'
+import { Alert, Input, Modal, TextSwitch } from '../../../shared/ui'
 import { faltan } from '../../pcf/avisosPcf'
 import { usePcfDelDia } from '../../pcf/hooks/usePcf'
 import { useOrdenDelDia, useRegistrarOrden } from '../hooks/useOrdenes'
+import TitulosEnEfectivo from './TitulosEnEfectivo'
 
 const pesos = (n: number) => `${n < 0 ? '-' : ''}$ ${fmtNumero(Math.abs(n))}`
 const TIPOS: Record<string, TipoOrden> = { Creación: 'CREACION', Destrucción: 'DESTRUCCION' }
@@ -78,6 +85,8 @@ interface Props {
   /** Si se pasa con más de un ETF, el campo ETF es un selector (desde «Órdenes»); si no, queda fijo. */
   etfs?: { id: string; nombre: string }[]
   onCambiarEtf?: (etfId: string) => void
+  /** Abrir una orden existente para modificarla (desde «Órdenes»). Sin él, «Ver orden» navega al detalle. */
+  onModificarOrden?: (ordenId: string) => void
   onCerrar: () => void
 }
 
@@ -96,7 +105,7 @@ const VALUACION_VACIA: Valuacion = {
 
 const opcionEtf = (e: { id: string; nombre: string }) => `${e.id} · ${e.nombre}`
 
-export default function NuevaOrdenModal({ etfId, etfs, onCambiarEtf, onCerrar }: Props) {
+export default function NuevaOrdenModal({ etfId, etfs, onCambiarEtf, onModificarOrden, onCerrar }: Props) {
   const pcfDelDia = usePcfDelDia(etfId)
   const d = pcfDelDia.data
   const vigente = Boolean(d?.pcf && d?.valuacion && d?.estado === 'VALIDO')
@@ -111,24 +120,43 @@ export default function NuevaOrdenModal({ etfId, etfs, onCambiarEtf, onCerrar }:
   const [errorUmc, setErrorUmc] = useState<string | null>(null)
   // Tickers que el AP integra en efectivo (cash in lieu), en el orden en que los eligió.
   const [titulos, setTitulos] = useState<string[]>([])
+  // Nominales que el AP integra en efectivo, por ticker (lo que escribió en cada campo).
+  const [nominales, setNominales] = useState<Record<string, string>>({})
+  const [intentado, setIntentado] = useState(false)
   const [error, setError] = useState<any>(null)
-  const delDia = useOrdenDelDia(etfId, tipo)
+  // RN-01: una orden de creación y una de destrucción por ETF y por día (la dada de baja no cuenta).
+  const delDiaCreacion = useOrdenDelDia(etfId, 'CREACION')
+  const delDiaDestruccion = useOrdenDelDia(etfId, 'DESTRUCCION')
   // La ventana puede cerrar con el modal abierto: se revisa cada 15 s.
   const ventana = ventanaDe(useAhora(15000))
 
   const creacion = tipo === 'CREACION'
   const n = /^\d+$/.test(umc.trim()) ? Number(umc) : 0
-  const sustituibles = valuacion.filas.filter((e) => e.integrableCash)
-  const declarado = creacion ? cashInLieuPorTitulos(valuacion.filas, n, titulos) : {}
-  const erroresCil = validarCashInLieu(valuacion.filas, n, declarado)
+  const declarado = creacion ? declaradoDesdeNominales(titulos, nominales) : {}
+  const erroresCil = creacion ? validarNominalesPorTitulo(valuacion.filas, n, titulos, nominales) : {}
   const cash = estimarCashConCashInLieu(valuacion, n, declarado)
   const sentido = sentidoCash(tipo, cash.total)
-  const existente = delDia.data && !delDia.data.canceladaAt ? delDia.data : null
+  const activa = (o: Orden | null | undefined) => (o && !o.canceladaAt ? o : null)
+  const delDia: Record<TipoOrden, Orden | null> = {
+    CREACION: activa(delDiaCreacion.data),
+    DESTRUCCION: activa(delDiaDestruccion.data),
+  }
+  const existente = delDia[tipo]
+  const ambasCargadas = Boolean(delDia.CREACION && delDia.DESTRUCCION)
+  const otro: TipoOrden = creacion ? 'DESTRUCCION' : 'CREACION'
   const elegirEtf = etfs && etfs.length > 1
+
+  // El tipo ya cargado hoy no se puede elegir: si es el que estaba, pasa solo al libre.
+  useEffect(() => {
+    if (delDia[tipo] && !delDia[otro]) setTipo(otro)
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [delDia.CREACION?.id, delDia.DESTRUCCION?.id])
 
   // Otro ETF: los títulos elegidos eran de la canasta anterior.
   useEffect(() => {
     setTitulos([])
+    setNominales({})
+    setIntentado(false)
     setError(null)
   }, [etfId])
 
@@ -137,14 +165,19 @@ export default function NuevaOrdenModal({ etfId, etfs, onCambiarEtf, onCerrar }:
     setError(null)
   }
 
-  const alternarTitulo = (etiqueta: string) => {
-    const ticker = sustituibles.find((e) => opcionTitulo(e) === etiqueta)?.ticker
-    if (ticker) setTitulos((ts) => (ts.includes(ticker) ? ts.filter((t) => t !== ticker) : [...ts, ticker]))
+  const alternarTitulo = (ticker: string) => {
+    if (titulos.includes(ticker)) {
+      setTitulos((ts) => ts.filter((t) => t !== ticker))
+      setNominales(({ [ticker]: _quitado, ...resto }) => resto)
+    } else {
+      setTitulos((ts) => [...ts, ticker])
+    }
   }
 
   const confirmar = async () => {
     const problema = validateUmc(umc)
     setErrorUmc(problema)
+    setIntentado(true)
     setError(null)
     if (problema || Object.keys(erroresCil).length) return
     try {
@@ -163,7 +196,7 @@ export default function NuevaOrdenModal({ etfId, etfs, onCambiarEtf, onCerrar }:
   return (
     <Modal
       size="L"
-      className="modal--compact"
+      className="etf-modal-orden"
       title="Nueva orden"
       subtitle={d ? `${etf.id} · ${etf.nombre} · T0 ${fmtFecha(d.fecha)}` : etf.id}
       primaryAction="Registrar orden"
@@ -194,16 +227,26 @@ export default function NuevaOrdenModal({ etfId, etfs, onCambiarEtf, onCerrar }:
             />
           )
         )}
-        {existente && (
+        {ambasCargadas ? (
           <Alert
             feedback="warning"
             size="large"
-            title={`Ya tenés una orden de ${TIPOS_ORDEN[tipo].label.toLowerCase()} de ${etf.id} para hoy (#${existente.id}, ${existente.umc} UMC).`}
-            description="Una sola orden por ETF, tipo y día: modificala en lugar de cargar otra."
+            title={`Ya cargaste tu orden de creación y tu orden de destrucción de hoy para ${etf.id}.`}
+            description={`Se permite una sola orden de cada tipo por ETF y por día: ya tenés la de creación (#${delDia.CREACION.id}) y la de destrucción (#${delDia.DESTRUCCION.id}). Modificalas o dalas de baja desde «Órdenes» hasta las ${REGLAS.VENTANA_CIERRE}.`}
             closeIcon={false}
-            actionLabel="Ver orden"
-            onAction={() => navigate(`/ordenes/${existente.id}`)}
           />
+        ) : (
+          existente && (
+            <Alert
+              feedback="warning"
+              size="large"
+              title={`Ya tenés una orden de ${TIPOS_ORDEN[tipo].label.toLowerCase()} de ${etf.id} para hoy (#${existente.id}, ${existente.umc} UMC).`}
+              description="Una sola orden por ETF, tipo y día: modificala en lugar de cargar otra."
+              closeIcon={false}
+              actionLabel={onModificarOrden ? 'Modificar orden' : 'Ver orden'}
+              onAction={() => (onModificarOrden ? onModificarOrden(existente.id) : navigate(`/ordenes/${existente.id}`))}
+            />
+          )
         )}
         {error && <Alert feedback="error" size="large" title="No pudimos registrar la orden" description={textoDeError(error)} closeIcon={false} />}
         {!pcfDelDia.isLoading && !vigente && (
@@ -221,7 +264,16 @@ export default function NuevaOrdenModal({ etfId, etfs, onCambiarEtf, onCerrar }:
             <span className="etf-nueva-orden__etiqueta" aria-hidden="true">
               Tipo de orden
             </span>
-            <TextSwitch label="Tipo de orden" options={['Creación', 'Destrucción']} value={TIPOS_ORDEN[tipo].label} onChange={cambiarTipo} />
+            <TextSwitch
+              label="Tipo de orden"
+              options={['Creación', 'Destrucción']}
+              value={TIPOS_ORDEN[tipo].label}
+              disabled={ambasCargadas}
+              disabledOptions={(['CREACION', 'DESTRUCCION'] as TipoOrden[]).filter((t) => delDia[t]).map((t) => TIPOS_ORDEN[t].label)}
+              onChange={cambiarTipo}
+            />
+            {/* RN-01 siempre a la vista: el AP sabe la regla antes de intentar una segunda orden. */}
+            <p className="etf-nota">{reglaUnicidad(etf.id, delDia)}</p>
           </div>
         )}
 
@@ -256,7 +308,7 @@ export default function NuevaOrdenModal({ etfId, etfs, onCambiarEtf, onCerrar }:
                   if (errorUmc) setErrorUmc(validateUmc(v))
                 }}
                 placeholder="0"
-                state={errorUmc ? 'error' : 'default'}
+                state={errorUmc ? 'error' : existente ? 'disabled' : 'default'}
                 feedback={errorUmc ?? `1 UMC = ${fmtEntero(valuacion.unidadesPorUmc)} unidades ETF`}
                 showClear={false}
                 inputProps={{ name: 'umc', inputMode: 'numeric', autoFocus: true, onBlur: () => umc && setErrorUmc(validateUmc(umc)) }}
@@ -268,37 +320,36 @@ export default function NuevaOrdenModal({ etfId, etfs, onCambiarEtf, onCerrar }:
                 showCopy={false}
                 inputProps={{ readOnly: true }}
               />
-              <Input
-                type="chip"
-                label="Títulos a integrar en efectivo"
-                placeholder={creacion ? 'Elegí los títulos' : 'No aplica'}
-                value=""
-                chip={creacion && titulos.length ? titulos.map((t) => <Chip key={t} as="span" label={t} />) : null}
-                dropdownType="checkbox"
-                options={sustituibles.map((e) => ({ label: opcionTitulo(e), checked: titulos.includes(e.ticker) }))}
-                onSelect={alternarTitulo}
-                state={creacion && sustituibles.length ? 'default' : 'disabled'}
-                feedback={
-                  !creacion
-                    ? 'En destrucción la canasta se entrega completa en especie.'
-                    : sustituibles.length
-                      ? 'Opcional. Solo títulos sustituibles del PCF.'
-                      : 'El PCF de T0 no tiene títulos sustituibles.'
-                }
-                showClear={false}
-                inputProps={{ readOnly: true, 'aria-label': 'Títulos a integrar en efectivo' }}
-              />
-              <Input
-                type="readOnly"
-                label={sentido.aCargoDelAp || cash.total === 0 ? 'Cash estimado a integrar' : 'Cash estimado a recibir'}
-                value={pesos(Math.abs(cash.total))}
-                feedback={creacion ? 'Cash component + cash in lieu' : 'Cash component'}
-                showCopy={false}
-                inputProps={{ readOnly: true }}
-              />
             </>
           )}
         </div>
+
+        {vigente && creacion && (
+          <TitulosEnEfectivo
+            filas={valuacion.filas}
+            umc={n}
+            titulos={titulos}
+            nominales={nominales}
+            errores={erroresCil}
+            intentado={intentado}
+            deshabilitado={Boolean(existente)}
+            onAlternar={alternarTitulo}
+            onCambiar={(t, v) => setNominales((ns) => ({ ...ns, [t]: v }))}
+          />
+        )}
+
+        {vigente && (
+          <div className="etf-nueva-orden__grilla">
+            <Input
+              type="readOnly"
+              label={sentido.aCargoDelAp || cash.total === 0 ? 'Cash estimado a integrar' : 'Cash estimado a recibir'}
+              value={pesos(Math.abs(cash.total))}
+              feedback={creacion ? 'Cash component + cash in lieu' : 'Cash component'}
+              showCopy={false}
+              inputProps={{ readOnly: true }}
+            />
+          </div>
+        )}
 
         {vigente && (
           <p className="etf-nota">
@@ -310,7 +361,14 @@ export default function NuevaOrdenModal({ etfId, etfs, onCambiarEtf, onCerrar }:
   )
 }
 
-/** Opción del desplegable de títulos: ticker y especie («GGAL · Grupo Financiero Galicia»). */
-function opcionTitulo(e: Valuacion['filas'][number]) {
-  return `${e.ticker} · ${e.descripcion}`
+/** RN-01 en una línea, con lo que ya se cargó hoy para ese ETF. */
+function reglaUnicidad(etfId: string, delDia: Record<TipoOrden, Orden | null>) {
+  const base = `Una sola orden de cada tipo por ETF y por día: una de creación y una de destrucción.`
+  const c = delDia.CREACION
+  const dd = delDia.DESTRUCCION
+  if (c && dd) return `${base} Hoy ya cargaste la de creación (#${c.id}) y la de destrucción (#${dd.id}) de ${etfId}.`
+  if (c) return `${base} Hoy ya cargaste la de creación de ${etfId} (#${c.id}).`
+  if (dd) return `${base} Hoy ya cargaste la de destrucción de ${etfId} (#${dd.id}).`
+  return base
 }
+

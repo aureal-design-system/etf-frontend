@@ -1,6 +1,6 @@
 import type { HttpClient } from '../../../core/http/apiClient'
-import type { NuevaOrden, Orden, TipoOrden } from '../../../domain/orders/types'
-import { aNuevaOrdenDto, aOrden, ENDPOINTS_ORDENES as E, type OrdenDto } from './contrato'
+import type { CambiosOrden, NuevaOrden, Orden, TipoOrden } from '../../../domain/orders/types'
+import { aModificarOrdenDto, aNuevaOrdenDto, aOrden, ENDPOINTS_ORDENES as E, type OrdenDto } from './contrato'
 import type { FiltrosOrdenes, OrdersRepository } from './OrdersRepository'
 
 /**
@@ -29,8 +29,8 @@ export class HttpOrdersRepository implements OrdersRepository {
     return aOrden(await this.http.post<OrdenDto>(E.alta, aNuevaOrdenDto(datos)))
   }
 
-  async modificar(id: string, cambios: { umc: number }): Promise<Orden> {
-    return aOrden(await this.http.patch<OrdenDto>(E.modificar(id), cambios))
+  async modificar(id: string, cambios: CambiosOrden): Promise<Orden> {
+    return aOrden(await this.http.patch<OrdenDto>(E.modificar(id), aModificarOrdenDto(cambios)))
   }
 
   async cancelar(id: string): Promise<Orden> {

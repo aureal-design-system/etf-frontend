@@ -85,8 +85,17 @@
   flex-wrap: wrap;
 }
 
-/* Foco visible. El campo de búsqueda no tenía anillo de foco propio. */
+/* Foco visible: el anillo va en la CAJA de la Searchbar, no en el
+   <input> de adentro. Antes lo llevaba el input y se dibujaba un
+   rectángulo dentro de la pastilla. En un campo de texto `:focus-visible`
+   se activa también con el mouse, así que la caja usa `:focus-within`
+   (mismo resultado, sin depender de cómo llegó el foco). El input no
+   muestra ningún contorno, tampoco el global de style.css. */
 .searchbar__input:focus-visible {
+  outline: none;
+}
+
+.searchbar:focus-within {
   outline: var(--focus-ring-width) var(--border-style-solid) var(--focus-ring-color);
   outline-offset: var(--focus-ring-offset);
 }

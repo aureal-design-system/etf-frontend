@@ -21,6 +21,7 @@ import PcfHistorialPage from '../../features/pcf/pages/PcfHistorialPage'
 import GestionApsPage from '../../features/aps/pages/GestionApsPage'
 import AutorizacionesPage from '../../features/aps/pages/AutorizacionesPage'
 import OrdenesPage from '../../features/orders/pages/OrdenesPage'
+import OrdenesHistorialPage from '../../features/orders/pages/OrdenesHistorialPage'
 import OrdenDetallePage from '../../features/orders/pages/OrdenDetallePage'
 import OrdenFormPage from '../../features/orders/pages/OrdenFormPage'
 import LiquidacionPage from '../../features/liquidacion/pages/LiquidacionPage'
@@ -53,8 +54,10 @@ export const router = createBrowserRouter([
               },
               { path: '/pcf/:etfId', element: <RequirePermission accion="pcf.ver" conEtf><PcfPage /></RequirePermission> },
               { path: '/pcf/:etfId/version/:pcfId', element: <RequirePermission accion="pcf.ver" conEtf><PcfPage /></RequirePermission> },
+              { path: '/pcf/historial', element: <RequirePermission accion="pcf.historial"><PcfHistorialPage /></RequirePermission> },
               { path: '/pcf/:etfId/historial', element: <RequirePermission accion="pcf.historial" conEtf><PcfHistorialPage /></RequirePermission> },
               { path: '/ordenes', element: <RequirePermission accion="ordenes.ver"><OrdenesPage /></RequirePermission> },
+              { path: '/ordenes/historial', element: <RequirePermission accion="ordenes.ver"><OrdenesHistorialPage /></RequirePermission> },
               { path: '/ordenes/nueva/:tipo', element: <RequirePermission accion="ordenes.cargar"><OrdenFormPage /></RequirePermission> },
               { path: '/ordenes/:id', element: <RequirePermission accion="ordenes.ver"><OrdenDetallePage /></RequirePermission> },
               { path: '/ordenes/:id/editar', element: <RequirePermission accion="ordenes.cargar"><OrdenFormPage edicion /></RequirePermission> },

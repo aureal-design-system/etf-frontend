@@ -1,4 +1,5 @@
 import Button from '../Button'
+import Divider from '../Divider'
 import Link from '../Link'
 
 const numero = (n) => Number(n).toLocaleString('es-AR')
@@ -17,6 +18,11 @@ const resultados = (n) => `${numero(n)} ${n === 1 ? 'resultado' : 'resultados'}`
  *   total desconocido ...... «9 resultados» — cuando el backend pagina y
  *                            no informa el total sin filtrar
  *
+ * Con `activeFilters` (la tabla tiene filtros) antepone cuántos criterios
+ * hay aplicados, separados por un Divider vertical:
+ *   «0 filtros aplicados | 18 resultados»
+ *   «2 filtros aplicados | Mostrando 9 de 18 resultados · Limpiar filtros»
+ *
  * El texto es una región `aria-live="polite"`: quien usa lector de
  * pantalla se entera de cuántos resultados dejó el filtro sin tener que
  * ir a buscarlo. Sólo el texto, no los botones — si no, cada cambio
@@ -29,6 +35,8 @@ export default function ResultSummary({
   shown,
   total,
   hasActiveFilters = false,
+  /** Cuántos criterios de filtro hay aplicados. Sin el prop no se muestra. */
+  activeFilters,
   onClearFilters,
   selectedCount = 0,
   onClearSelection,
@@ -44,6 +52,14 @@ export default function ResultSummary({
   return (
     <div className={['table__summary', className].filter(Boolean).join(' ')}>
       <div className="table__summary-resultados">
+        {typeof activeFilters === 'number' && (
+          <>
+            <p className="table__summary-texto">
+              {activeFilters === 1 ? '1 filtro aplicado' : `${numero(activeFilters)} filtros aplicados`}
+            </p>
+            <Divider type="secondary" position="vertical" className="table__summary-divisor" />
+          </>
+        )}
         <p className="table__summary-texto" aria-live="polite" aria-atomic="true">
           {texto}
         </p>

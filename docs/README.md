@@ -11,6 +11,7 @@ Cada flujo tiene un **inicio y un final explícitos**, dice **qué puede y qué 
 | `01-roles-y-permisos.md` | Modelo usuario–ETF–rol, matriz completa por pantalla y acción, cambio de contexto para usuarios con más de un rol. |
 | `02-arquitectura-frontend.md` | Estructura de carpetas, capa de datos mock/real, convención de marcas `MOCK` / `TODO-BACKEND`, guards, componentes reutilizables, reloj simulado, accesibilidad. |
 | `03-estados-mensajes-y-errores.md` | Catálogo único de estados (PCF, orden, instrucción, autorización), colores, textos de feedback y manejo de errores. |
+| `reglas-de-negocio.md` | Reglas de las órdenes (unicidad por ETF y día, ventana, modificar y dar de baja, cantidad, PCF, cash in lieu): estado, quién las hace cumplir y qué ve el usuario. |
 | `flujos/F00-login-y-sesion.md` | Login temporal con usuarios hardcodeados, selección de rol, sesión, logout, acceso denegado. |
 | `flujos/F01-panel.md` | Pantalla de inicio por rol: qué tiene que hacer hoy cada usuario. |
 | `flujos/F02-pcf-del-dia.md` | Consulta, descarga, historial y (pendiente de confirmar) carga del PCF. HU-1.1 a 1.6. |
@@ -46,7 +47,7 @@ Estas decisiones no están cerradas en la documentación fuente. Se tomaron para
 | --- | --- | --- | --- |
 | S1 | Ventana de carga de órdenes: 10:30–18:00 de T0; vinculante desde las 18:00. | HU-2.1 y 2.3 dejan abierto 17:30 vs 18:00. | F04, F05, F06 |
 | S2 | El AP puede **modificar y cancelar** su orden antes del horario vinculante. | CU-02 y HU-2.5 lo dejan abierto. Detrás de flags `ALLOW_EDIT_BEFORE_BINDING` y `ALLOW_CANCEL_BEFORE_BINDING`. | F04, F05, F06 |
-| S3 | Una sola orden activa por AP + ETF + tipo + día ("neto del día"). Si ya existe, el alta lleva a editarla. | CU-02 2a: "no se acumulan solicitudes parciales". No define si creación y destrucción se netean entre sí. | F04, F05 |
+| S3 | **Confirmado 19/10/2026 → [RN-01](./reglas-de-negocio.md#rn-01--unicidad-una-orden-de-cada-tipo-por-etf-y-por-día).** Una orden de creación y una de destrucción por AP + ETF + día; cada tipo tiene su cupo y la dada de baja no cuenta. Si ya existe, el alta lleva a modificarla. | CU-02 2a: "no se acumulan solicitudes parciales". Sigue abierto si creación y destrucción se netean en la liquidación. | F04, F05 |
 | S4 | **Un único PCF por ETF y día** sirve para creación y destrucción. En destrucción no aplica cash in lieu. | Preguntas Ingesta (respuesta más reciente) vs HU-2.3 y DDL (`tipo_pcf`). Se respeta la respuesta de negocio más reciente. | F02, F05 |
 | S5 | El PCF **no se corrige** en la plataforma. La carga manual del Emisor queda diseñada pero detrás del flag `FEATURE_PCF_UPLOAD`. | HU-1.1 (carga por Emisor, abierta) vs Roles y Preguntas (ingesta por API, sin edición). | F02 |
 | S6 | Sin PCF válido en el día, la operatoria del ETF queda **suspendida**: no se aceptan órdenes. | Preguntas Ingesta: "No se aceptan órdenes ese día. Suspendido." | F02, F04, F05, F01 |

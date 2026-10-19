@@ -186,7 +186,10 @@
   align-items: flex-end;
   justify-content: space-between;
   gap: var(--spacing-16);
-  flex-wrap: wrap;
+  /* Una sola fila: el buscador y los botones nunca bajan debajo de los
+     filtros. Si no entra todo, los chips se agrupan en «+X»
+     (ChipsConDesborde) y los campos envuelven dentro de su columna. */
+  flex-wrap: nowrap;
   margin-block-start: var(--table-gap-title-filters);
 }
 
@@ -241,12 +244,40 @@
   flex-shrink: 0;
 }
 
-/* — Chips — uno por criterio, con wrap y el mismo gap. */
+/* — Chips — uno por criterio, en UNA línea; lo que no entra va en el
+     chip «+X» (ChipsConDesborde mide cuántos entran). */
 .table__chips {
+  position: relative;
   display: flex;
-  flex-wrap: wrap;
+  flex: 1 1 auto;
+  flex-wrap: nowrap;
   align-items: center;
   gap: var(--spacing-8);
+  min-width: 0;
+}
+
+.table__chips > .table__chip,
+.table__chips > .tooltip-anchor {
+  flex-shrink: 0;
+}
+
+/* La copia invisible con la que se mide el ancho de cada chip: fuera del
+   flujo, sin interacción y sin anunciarse (aria-hidden en el JSX). */
+.table__chips-medidor {
+  position: absolute;
+  inset-block-start: 0;
+  inset-inline-start: 0;
+  display: flex;
+  gap: inherit;
+  visibility: hidden;
+  pointer-events: none;
+  white-space: nowrap;
+}
+
+/* El lugar de la ✕ de un chip con filtro aplicado (ActionIcon de 16px). */
+.table__chip-medida-quitar {
+  width: var(--icons-size-16);
+  height: var(--icons-size-16);
 }
 
 .table__chip {
@@ -302,9 +333,16 @@
 }
 
 .table__drawer-campos .input,
+.table__drawer-campos .combobox,
 .table__drawer-campos .date-picker-input,
 .table__drawer-campos .table__rango > * {
   width: 100%;
+}
+
+/* El Combo Box trae 336px de ancho y un tope de 832: en el Drawer va a
+   todo el ancho, como los demás campos. */
+.table__drawer-campos .combobox {
+  max-width: none;
 }
 
 .table__drawer-campos .table__rango {
@@ -342,6 +380,14 @@
   flex-wrap: wrap;
   align-items: center;
   gap: var(--spacing-8) var(--spacing-16);
+}
+
+/* «N filtros aplicados | resultados»: el Divider vertical del kit, a la
+   altura de una línea de texto. */
+.table__summary-divisor {
+  align-self: stretch;
+  height: auto;
+  margin-block: var(--spacing-4);
 }
 
 .table__summary-texto,

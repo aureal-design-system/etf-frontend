@@ -4,6 +4,7 @@ import {
   ChevronRightIcon,
   DoubleChevronLeftIcon,
   DoubleChevronRightIcon,
+  MoreHorizIcon,
 } from './icons'
 
 /**
@@ -28,12 +29,14 @@ import {
  *   groupPages ... muestra el renglón "X - Y de Z" (el `GroupPages` del
  *                  spec §9.1). Necesita `rangeStart`/`rangeEnd`/`total`.
  *
- * ⚠️ El spec §10 avisa que los tokens `table/background/active` y
- * `table/typography/active` existen en la librería pero no se detectó
- * ninguna instancia que los aplique, así que no hay diseño de referencia
- * para la página actual. Se marca con el teal del sistema, que es el
- * color de estado activo del resto del kit. Si diseño confirma esos
- * tokens, se cambia en `pagination.css` y en ningún otro lado.
+ * Anatomía de Figma (`TablePagination` 3633:23012, leída en vivo
+ * 2026-10-19): tres grupos separados 16px —`LeadingIcons` (« ‹),
+ * `Pages` y `TrailingIcons` (› »)— y, adentro de `Pages`, los números de
+ * 24×24 PEGADOS, sin gap, con el corte como ícono de 20px (no un «…» de
+ * texto). La página actual lleva `pagination/background` (blue-600) y
+ * `pagination/typography/active` (blue-300), en regular; el hover es el
+ * Glow level 2 con `pagination/typography/hover`, sin fondo. Los números
+ * no tienen borde.
  */
 
 /**
@@ -109,10 +112,11 @@ export default function Pagination({
         {control('Página anterior', <ChevronLeftIcon />, actual - 1, actual === 1)}
 
         {type === 'extended' ? (
-          paginasVisibles(actual, paginas, range).map((p, i) =>
+          <span className="pagination__pages">
+          {paginasVisibles(actual, paginas, range).map((p, i) =>
             p === '…' ? (
               <span key={`corte-${i}`} className="pagination__gap" aria-hidden="true">
-                …
+                <MoreHorizIcon />
               </span>
             ) : (
               <button
@@ -123,7 +127,7 @@ export default function Pagination({
                   .join(' ')}
                 aria-label={`Página ${p}`}
                 /* `aria-current="page"` es lo que distingue la página
-                   activa para un lector de pantalla: el fondo teal es
+                   activa para un lector de pantalla: el fondo es
                    decorativo y no se anuncia. */
                 aria-current={p === actual ? 'page' : undefined}
                 onClick={() => ir(p)}
@@ -131,7 +135,8 @@ export default function Pagination({
                 {p}
               </button>
             ),
-          )
+          )}
+          </span>
         ) : (
           <span className="pagination__counter">
             Página {actual} de {paginas}

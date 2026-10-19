@@ -107,15 +107,37 @@ export function montoCashInLieu(especie: EspecieConPrecio, nominales: number): n
 export const nominalesDeLaOrden = (especie: EspecieConPrecio, umc: number) => (especie.nominalPorUmc ?? 0) * (Number(umc) || 0)
 
 /**
- * Cash in lieu por títulos (modal «Nueva orden»): el AP elige QUÉ títulos
- * sustituibles integra en efectivo y cada uno va completo — los nominales
- * de la orden. Devuelve la misma forma que el contrato (`nominales` por
- * ticker), así que una integración parcial sólo cambiaría el modal.
+ * Cash in lieu declarado por el AP (RN-06, docs/reglas-de-negocio.md): por
+ * cada título elegido, los nominales que escribió. Devuelve la forma del
+ * contrato (`nominales` por ticker). Un valor a medio escribir o vacío no
+ * entra: el cash estimado sólo suma lo que ya es un número.
  */
-export function cashInLieuPorTitulos(filas: EspecieConPrecio[], umc: number, titulos: string[]): CashInLieuDeclarado {
+export function declaradoDesdeNominales(titulos: string[], nominales: Record<string, string>): CashInLieuDeclarado {
   return Object.fromEntries(
-    filas.filter((e) => e.integrableCash && titulos.includes(e.ticker) && nominalesDeLaOrden(e, umc) > 0).map((e) => [e.ticker, nominalesDeLaOrden(e, umc)]),
+    titulos.map((t) => [t, (nominales[t] ?? '').trim()]).filter(([, v]) => /^\d+$/.test(v) && Number(v) > 0).map(([t, v]) => [t, Number(v)]),
   )
+}
+
+/**
+ * Errores por título elegido (RN-06): los nominales son obligatorios, un
+ * entero mayor a cero y como máximo los de la orden (nominal por UMC × UMC).
+ * Vacío si todo está bien.
+ */
+export function validarNominalesPorTitulo(
+  filas: EspecieConPrecio[],
+  umc: number,
+  titulos: string[],
+  nominales: Record<string, string>,
+): Record<string, string> {
+  const errores: Record<string, string> = {}
+  titulos.forEach((t) => {
+    const texto = (nominales[t] ?? '').trim()
+    if (!texto) errores[t] = 'Ingresá cuántos nominales integrás en efectivo.'
+    else if (!/^\d+$/.test(texto)) errores[t] = 'Tiene que ser un número entero de nominales.'
+    else if (Number(texto) === 0) errores[t] = 'Tiene que ser mayor a cero.'
+  })
+  const rango = validarCashInLieu(filas, umc, declaradoDesdeNominales(titulos, nominales))
+  return { ...rango, ...errores }
 }
 
 /** Errores por ticker (vacío si todo está bien). */

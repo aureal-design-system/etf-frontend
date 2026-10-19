@@ -395,6 +395,13 @@
   gap: var(--spacing-4);
 }
 
+/* Con más de 5 opciones (variante +5 del List box) el tope de 248px está
+   calculado con gaps de 2px; con los 4px de acá la quinta fila quedaba
+   cortada. 5 filas de 48px + 4 gaps de 4px = 256px. */
+.input__dropdown .listbox--scroll .listbox__options {
+  max-height: 16rem;
+}
+
 /* Con el panel abierto el campo queda en estado `active`: el símbolo
    `Type=basic, State=active` muestra el chevron hacia arriba y el borde
    del campo con el glow de foco. */

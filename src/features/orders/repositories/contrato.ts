@@ -12,12 +12,12 @@
  * de liquidación). El front sólo muestra y decide si se puede editar con
  * la hora operativa (`edicionDeOrden`).
  */
-import type { EstadoOrden, NuevaOrden, Orden, OrdenDerivada, TipoOrden } from '../../../domain/orders/types'
+import type { CambiosOrden, EstadoOrden, NuevaOrden, Orden, OrdenDerivada, TipoOrden } from '../../../domain/orders/types'
 import { aEtf, type EtfDto, type NumeroApi } from '../../pcf/repositories/contrato'
 
 /** Rutas de la API de órdenes (prefijo `/api` lo agrega el cliente HTTP). */
 export const ENDPOINTS_ORDENES = {
-  /** `GET` — órdenes del alcance (AP: las propias). Query opcional: `fecha`, `tipo`. */
+  /** `GET` — órdenes del alcance (AP: las propias). Query opcional: `fecha`, `tipo`, `desde` y `hasta` (T0, ISO, inclusive). */
   listar: '/orders',
   /** `GET` — una orden con su derivada (instrucciones, historial, situación). */
   detalle: (id: string) => `/orders/${encodeURIComponent(id)}`,
@@ -25,7 +25,7 @@ export const ENDPOINTS_ORDENES = {
   delDia: '/orders/del-dia',
   /** `POST` — alta. Cuerpo: `NuevaOrdenDto`. */
   alta: '/orders',
-  /** `PATCH` — modificar la cantidad (antes de las 18:00 de T0). */
+  /** `PATCH` — modificar la cantidad y el cash in lieu (antes de las 18:00 de T0). Cuerpo: `ModificarOrdenDto`. */
   modificar: (id: string) => `/orders/${encodeURIComponent(id)}`,
   /** `POST` — dar de baja (antes de las 18:00 de T0). */
   cancelar: (id: string) => `/orders/${encodeURIComponent(id)}/cancel`,
@@ -87,6 +87,17 @@ export interface NuevaOrdenDto {
   cashInLieu?: Record<string, number>
 }
 
+/**
+ * Cuerpo de `PATCH /api/orders/:id`. `cashInLieu` reemplaza el declarado
+ * completo (`{}` lo quita); si no viene, el backend conserva el que tenía.
+ * El backend vuelve a validar los nominales contra el PCF de T0
+ * (ETF_CASH_IN_LIEU) y la hora de corte (ETF_ORDER_BINDING).
+ */
+export interface ModificarOrdenDto {
+  umc: number
+  cashInLieu?: Record<string, number>
+}
+
 /* ─── Traducción DTO ↔ dominio ──────────────────────────────────────── */
 
 const num = (v: NumeroApi): number => (typeof v === 'number' ? v : Number(String(v).replace(',', '.')))
@@ -128,4 +139,9 @@ export const aNuevaOrdenDto = (n: NuevaOrden): NuevaOrdenDto => ({
   umc: n.umc,
   pcfId: n.pcfId,
   ...(n.tipo === 'CREACION' && n.cashInLieu && Object.keys(n.cashInLieu).length ? { cashInLieu: n.cashInLieu } : null),
+})
+
+export const aModificarOrdenDto = (c: CambiosOrden): ModificarOrdenDto => ({
+  umc: c.umc,
+  ...(c.cashInLieu ? { cashInLieu: c.cashInLieu } : null),
 })

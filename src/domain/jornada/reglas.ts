@@ -17,7 +17,10 @@
  *   7. El Emisor de un ETF no puede ser AP del mismo ETF; sí de otro
  *      (domain/aps/reglas · bloqueoComoAp).
  *   8. Emisor y Caja consultan el PCF de otros días (historial y versiones),
- *      además del vigente (permiso pcf.historial).
+ *      además del vigente (permiso pcf.historial). Ampliado el 19/10/2026:
+ *      el AP también consulta el historial de sus ETFs, sólo los PCF
+ *      publicados (válidos), uno por día, en la subsección «Historial» de
+ *      PCF, con filtro de hasta 7 días hábiles (Figma 2218:951).
  */
 export const REGLAS = {
   // S1 (confirmado 16/10/2026): las órdenes son vinculantes a las 18:00.
@@ -43,7 +46,8 @@ export const REGLAS = {
   ALLOW_EDIT_BEFORE_BINDING: true,
   ALLOW_CANCEL_BEFORE_BINDING: true,
 
-  // TODO-NEGOCIO (S3): una sola orden por AP + ETF + tipo + día.
+  // RN-01 (confirmado 19/10/2026, docs/reglas-de-negocio.md): una orden de
+  // creación y una de destrucción por AP + ETF + día. La dada de baja no cuenta.
   UNA_ORDEN_POR_DIA: true,
 
   /** F03: mínimo de caracteres del motivo de rechazo de Caja. */

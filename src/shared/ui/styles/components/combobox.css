@@ -193,6 +193,9 @@
    (`--radius-size-0` en listbox.css). El panel sí conserva sus 12px, y
    su padding de 8px mantiene a las filas lejos de las esquinas. */
 .combobox__option {
+  /* Sin esto, con más de 5 opciones las filas se encogían para entrar en
+     los 240px en lugar de scrollear: el tope de alto no servía. */
+  flex-shrink: 0;
   display: flex;
   align-items: center;
   gap: var(--spacing-12);

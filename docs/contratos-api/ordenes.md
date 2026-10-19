@@ -1,6 +1,6 @@
 # Contrato de API — Órdenes (AP)
 
-Lo que la pantalla **Órdenes** (`/ordenes`, rol AP), el **detalle** (`/ordenes/:id`) y el modal **Nueva orden** le piden al backend. Hoy lo responde la API mock (MSW, `src/mocks/handlers/orders.ts`) con **este** contrato y con las órdenes del maquetado como datos fijos: para integrar, el backend real tiene que responder lo mismo y se apagan los mocks (`VITE_USE_MOCKS=false`).
+Lo que la pantalla **Órdenes** (`/ordenes`, rol AP), el **detalle** (`/ordenes/:id`), el modal **Nueva orden** y el modal **Orden** (ver, modificar o dar de baja desde el ícono de la tabla) le piden al backend. Hoy lo responde la API mock (MSW, `src/mocks/handlers/orders.ts`) con **este** contrato y con las órdenes del maquetado como datos fijos: para integrar, el backend real tiene que responder lo mismo y se apagan los mocks (`VITE_USE_MOCKS=false`).
 
 Convenciones generales (prefijo `/api`, `Authorization`, `X-Etf-Rol`, fechas, números, cuerpo de error): ver [pcf-del-dia.md](./pcf-del-dia.md#convenciones).
 
@@ -8,11 +8,12 @@ Convenciones generales (prefijo `/api`, `Authorization`, `X-Etf-Rol`, fechas, n�
 
 | Capa | Archivo | Qué hace |
 |---|---|---|
-| Endpoints, DTO y mapper | [`features/orders/repositories/contrato.ts`](../../src/features/orders/repositories/contrato.ts) | `ENDPOINTS_ORDENES`, `OrdenDto`, `NuevaOrdenDto`, `aOrden`, `aNuevaOrdenDto` |
+| Endpoints, DTO y mapper | [`features/orders/repositories/contrato.ts`](../../src/features/orders/repositories/contrato.ts) | `ENDPOINTS_ORDENES`, `OrdenDto`, `NuevaOrdenDto`, `ModificarOrdenDto`, `aOrden`, `aNuevaOrdenDto`, `aModificarOrdenDto` |
 | Repositorio (interfaz) | `features/orders/repositories/OrdersRepository.ts` | Lo que la app necesita, sin HTTP |
 | Repositorio HTTP | `features/orders/repositories/HttpOrdersRepository.ts` | Llama a los endpoints y traduce DTO → modelo |
 | Hooks (TanStack Query) | `features/orders/hooks/useOrdenes.ts` | `useOrdenes`, `useOrden`, `useOrdenDelDia`, `useRegistrarOrden`… |
 | Pantalla | `features/orders/components/OrdenesAp.tsx` + `tablaOrdenesAp.tsx` | Sólo consume hooks; columnas y filtros en un archivo aparte |
+| Modal «Orden» | `features/orders/components/OrdenModal.tsx` + `mensajesOrden.ts` | Ver / modificar / dar de baja con confirmación y Toast; textos en un archivo aparte |
 | Reglas | `domain/orders/orderRules.ts` | `edicionDeOrden` (columna «Edición»), `validateUmc`, cash in lieu |
 | Avisos por hora | `features/orders/avisosOrdenes.ts` | Mensaje de la ventana de carga según la hora operativa |
 
@@ -80,13 +81,26 @@ La orden del AP para ese ETF, tipo y día, o `null`. El modal la usa para avisar
 { "tipo": "CREACION", "etfId": "BLZCD", "umc": 1, "pcfId": "PCF-BLZCD-20261014-1", "cashInLieu": { "AAPL": 40 } }
 ```
 
-`cashInLieu`: nominales por ticker sustituible. El modal del diseño elige **títulos** («Títulos a integrar en efectivo») y manda, por cada uno, los nominales completos de la orden (nominal por UMC × UMC); el monto lo calcula el backend. Con 2 UMC de ARGBL y GGAL: `{ "GGAL": 14400 }` → cash estimado $ 125.941.901,50 (cash component $ 256.901,50 + GGAL 14.400 × 8.312,50 × 1,05).
+`cashInLieu`: nominales por ticker sustituible. En el modal el AP elige los **títulos** («Títulos a integrar en efectivo») y escribe, por cada uno, **cuántos nominales** integra en efectivo (entero, > 0, hasta los de la orden = nominal por UMC × UMC — RN-06 en [reglas-de-negocio.md](../reglas-de-negocio.md)); el monto lo calcula el backend. Con 2 UMC de ARGBL y 14.400 nominales de GGAL: `{ "GGAL": 14400 }` → cash estimado $ 125.941.901,50 (cash component $ 256.901,50 + GGAL 14.400 × 8.312,50 × 1,05). Con 7.200: `{ "GGAL": 7200 }`.
 
 Responde la orden creada (forma del listado). Reglas que valida el backend: ventana 10:30–18:00, PCF válido y el mismo `pcfId`, UMC entero 1–9.999, una orden por ETF + tipo + día, cash in lieu sólo en creación y sobre sustituibles (≤ nominales de la orden).
 
-### 5. `PATCH /api/orders/{id}` · `POST /api/orders/{id}/cancel`
+### 5. `PATCH /api/orders/{id}` — modificar (modal «Modificar orden», botón «Modificar»)
 
-Modificar la cantidad (`{ "umc": 3 }`) o dar de baja, sólo antes de las 18:00 de T0. Después: **409 `ETF_ORDER_BINDING`**.
+```json
+{ "umc": 3, "cashInLieu": { "GGAL": 21600 } }
+```
+
+- `umc`: la cantidad nueva (entero 1–9.999).
+- `cashInLieu` (sólo creación): **reemplaza** el declarado completo, con la misma forma que el alta (los nominales que el AP escribió por cada título elegido). `{}` quita los títulos que tenía; si el campo no viene, el backend conserva el declarado (así lo manda el formulario de `/ordenes/:id/editar`, que sólo cambia la cantidad).
+
+Responde la orden actualizada (forma del listado). Reglas: estado `REGISTRADA` y antes de las 18:00 de T0 (si no, **409 `ETF_ORDER_BINDING`**), PCF válido de T0, cash in lieu sobre sustituibles y ≤ nominales de la orden (**422 `ETF_CASH_IN_LIEU`**).
+
+### 6. `POST /api/orders/{id}/cancel` — dar de baja (modal «Orden», «Dar de baja»)
+
+Sin cuerpo. Responde la orden con `derivada.estado = "CANCELADA"` y `canceladaAt` / `canceladaPor`. Sólo antes de las 18:00 de T0; después, **409 `ETF_ORDER_BINDING`**. En la sección Órdenes el estado `CANCELADA` se muestra como «Dada de baja» (sólo es texto del front: el contrato no cambia).
+
+Las dos acciones piden una segunda confirmación en el front; al confirmar, la modal se cierra y el resultado (éxito o error, con el `message` del backend) va en un Toast. Con `ETF_ORDER_BINDING` el Toast dice que la orden ya es vinculante.
 
 ## Tabla de órdenes: filtros, búsqueda y orden
 
@@ -119,7 +133,7 @@ Las opciones de ETF, Edición y Estado salen de las órdenes recibidas: no se of
 | 403 | `ETF_FORBIDDEN` | «Ya no estás autorizado como AP en ARGBL.» |
 | 404 | `ETF_NOT_FOUND` | «No encontramos la orden #CR-9999.» |
 
-El `message` se muestra tal cual en el modal («No pudimos registrar la orden»).
+El `message` se muestra tal cual: en el modal «Nueva orden» («No pudimos registrar la orden») y en el Toast de error del modal «Orden» («No pudimos modificar la orden #CR-0107.» + `message`).
 
 ## Datos de la demo (API mock)
 

@@ -213,6 +213,16 @@
   gap: var(--spacing-16);
 }
 
+/* El pie NO se centra: ocupa todo el ancho y sus botones van a la
+   derecha, como en el resto de los tamaños. Con el `align-items: center`
+   de arriba el pie se achicaba a sus botones y quedaba al medio.
+   Referencia: «Confirmar baja de orden» (ETF — Wireframes en alta,
+   2173:63383), una instancia de Modal S warning con «Volver» y «Dar de
+   baja» alineados a la derecha. */
+.modal--feedback .modal__footer {
+  align-self: stretch;
+}
+
 .modal--feedback .modal__close {
   position: absolute;
   top: var(--spacing-20);

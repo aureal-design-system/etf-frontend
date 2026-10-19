@@ -17,9 +17,12 @@ import { quizasFallar } from '../http/simulation'
 /** Abiertas de días anteriores: se muestran en «hoy» con su fecha de origen (F06 §2). */
 const sigueAbierta = (o) => ['DIFERIDA', 'REPROGRAMADA', 'PENDIENTE_FONDEO', 'VINCULANTE', 'PENDIENTE_ENTREGA', 'PENDIENTE_VERIFICACION', 'VERIFICADA', 'CANASTA_MATCHEADA', 'ETF_EMITIDO', 'LIQUIDADA'].includes(o.derivada.estado)
 
-export function getOrdenes(session, filtros: { fecha?: string | null; tipo?: string | null } = {}) {
+export function getOrdenes(session, filtros: { fecha?: string | null; tipo?: string | null; desde?: string | null; hasta?: string | null } = {}) {
   quizasFallar('carga')
   let lista = ordenesEnAlcance(session)
+  // Historial: rango de T0 (los últimos 3 meses de ruedas anteriores).
+  if (filtros.desde) lista = lista.filter((o) => o.fechaT0 >= filtros.desde)
+  if (filtros.hasta) lista = lista.filter((o) => o.fechaT0 <= filtros.hasta)
   if (filtros.fecha) {
     lista = lista.filter((o) => o.fechaT0 === filtros.fecha || (filtros.fecha === hoy() && o.fechaT0 < filtros.fecha && sigueAbierta(o)))
   }
@@ -116,19 +119,24 @@ export function registrarOrden(session, datos) {
   return conDerivada(orden)
 }
 
-export function modificarOrden(session, id, { umc }) {
+export function modificarOrden(session, id, { umc, cashInLieu }: { umc: number; cashInLieu?: Record<string, number> }) {
   quizasFallar('accion')
   const orden = getOrden(session, id)
   if (orden.apId !== session.user.entityId) throw prohibido('Sólo el AP que cargó la orden puede modificarla.')
   if (orden.derivada.estado !== 'REGISTRADA' || isBinding(orden, ahora())) {
     throw reglaDeNegocio('ETF_ORDER_BINDING', 'La orden ya es vinculante y no se puede modificar.', 409)
   }
-  validarAlta(session, { tipo: orden.tipo, etfId: orden.etfId, umc, pcfId: null })
+  const pcf = validarAlta(session, { tipo: orden.tipo, etfId: orden.etfId, umc, pcfId: null })
+  // Sin `cashInLieu` se conserva el declarado; `{}` lo quita. En destrucción no aplica.
+  const nuevoCil = orden.tipo === 'CREACION' ? (cashInLieu ?? orden.cashInLieu ?? {}) : {}
+  const errores = Object.values(validarCashInLieu(pcf.composicion, Number(umc), nuevoCil))
+  if (errores.length) throw reglaDeNegocio('ETF_CASH_IN_LIEU', errores.join(' '))
   db.mutar((s) => {
     const o = s.ordenes.find((x) => x.id === id)
     o.umcOriginal = o.umcOriginal ?? o.umc
     o.modificaciones = [...(o.modificaciones ?? []), { at: ahoraIso(), por: session.user.displayName, antes: o.umc, despues: Number(umc) }]
     o.umc = Number(umc)
+    o.cashInLieu = nuevoCil
   })
   return getOrden(session, id)
 }
@@ -150,7 +158,7 @@ export function cancelarOrden(session, id) {
 
 export const ordersHandlers = [
   http.get(api('/orders/del-dia'), ruta(({ session, query }) => getOrdenDelDia(session, query.get('etf'), query.get('tipo')), { ms: 150 })),
-  http.get(api('/orders'), ruta(({ session, query }) => getOrdenes(session, { fecha: query.get('fecha'), tipo: query.get('tipo') }))),
+  http.get(api('/orders'), ruta(({ session, query }) => getOrdenes(session, { fecha: query.get('fecha'), tipo: query.get('tipo'), desde: query.get('desde'), hasta: query.get('hasta') }))),
   http.get(api('/orders/:id'), ruta(({ session, params }) => getOrden(session, params.id))),
   http.post(api('/orders'), ruta(({ session, body }) => registrarOrden(session, body), { ms: 800 })),
   http.patch(api('/orders/:id'), ruta(({ session, params, body }) => modificarOrden(session, params.id, body), { ms: 700 })),

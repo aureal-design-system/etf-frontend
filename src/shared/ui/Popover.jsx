@@ -34,8 +34,12 @@ import { createPortal } from 'react-dom'
  *
  * ── COMPORTAMIENTO ──────────────────────────────────────────────────
  *
- *   · Abre debajo del disparador; si no entra, arriba. Se corre hacia
- *     adentro para dejar 16px contra los bordes del viewport.
+ *   · Abre debajo del disparador. Si no entra completo, se queda abajo y
+ *     achica su alto al espacio disponible (la lista de adentro scrollea).
+ *     Sólo abre arriba si debajo quedan menos de 240px y arriba hay más
+ *     lugar. Antes saltaba arriba apenas no entraba entero, y el panel de
+ *     «Columnas» de una tabla en mitad de la página abría hacia arriba.
+ *     Se corre hacia adentro para dejar 16px contra los bordes del viewport.
  *   · Sigue al disparador si la página o cualquier contenedor scrollea.
  *   · Click afuera o Escape lo cierran. Escape devuelve el foco al
  *     disparador; el foco entra al panel al abrirse y Tab circula
@@ -44,6 +48,8 @@ import { createPortal } from 'react-dom'
 
 const MARGEN = 16
 const SEPARACION = 8
+/** Debajo de esto no vale la pena abrir abajo: título + buscador + 3 filas. */
+const MIN_ABAJO = 240
 const ENFOCABLES =
   'a[href], button:not([disabled]), input:not([disabled]), select:not([disabled]), textarea:not([disabled]), [tabindex]:not([tabindex="-1"])'
 
@@ -87,13 +93,12 @@ export default function Popover({
     const idealX = align === 'end' ? r.right - p.width : r.left
     const left = Math.min(Math.max(idealX, MARGEN), Math.max(MARGEN, ancho - MARGEN - p.width))
 
-    let top = r.bottom + SEPARACION
-    let arriba = false
-    if (top + p.height > alto - MARGEN && r.top - SEPARACION - p.height >= MARGEN) {
-      top = r.top - SEPARACION - p.height
-      arriba = true
-    }
-    setPosicion({ left: Math.round(left), top: Math.round(top), arriba })
+    const abajo = alto - MARGEN - (r.bottom + SEPARACION)
+    const encima = r.top - SEPARACION - MARGEN
+    const arriba = abajo < MIN_ABAJO && encima > abajo
+    const altoMax = Math.max(0, arriba ? encima : abajo)
+    const top = arriba ? r.top - SEPARACION - Math.min(p.height, altoMax) : r.bottom + SEPARACION
+    setPosicion({ left: Math.round(left), top: Math.round(top), arriba, altoMax: Math.round(altoMax) })
   }, [anchorRef, align])
 
   const cerrar = useCallback(
@@ -190,6 +195,8 @@ export default function Popover({
         left: posicion?.left ?? 0,
         top: posicion?.top ?? 0,
         visibility: posicion ? 'visible' : 'hidden',
+        // El alto que entra del lado elegido; el CSS lo combina con el tope de 480px.
+        '--popover-alto-max': posicion ? `${posicion.altoMax}px` : undefined,
       }}
       {...rest}
     >

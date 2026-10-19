@@ -346,13 +346,20 @@
   outline-offset: calc(var(--focus-ring-offset) * -1);
 }
 
-/* Días fuera de min / max: sin interacción y atenuados. */
+/* Días fuera de min / max: sin interacción y atenuados.
+   ⚠️ Corregido (2026-10-19): usaba `selection/disabled` (neutral-100,
+   #e3e3e3), que sobre el fondo oscuro del calendario casi no se distingue
+   del día habilitado (#fdfdfd). El component set no define un token de
+   día deshabilitado; se usa el gris secundario del sistema
+   (`typography/secondary`, neutral-500), que se lee atenuado en los dos
+   temas. Lo hizo visible el filtro de 7 días hábiles del historial de PCF
+   (proyecto ETF). */
 .calendar__day:disabled {
   cursor: not-allowed;
 }
 
 .calendar__day:disabled .calendar__day-number {
-  color: var(--selection-disabled, var(--color-neutral-500));
+  color: var(--typography-secondary);
   background: none;
 }
 

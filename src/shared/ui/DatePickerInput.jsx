@@ -36,6 +36,10 @@ import { CalendarIcon } from './icons'
  *     por `aria-describedby` + `aria-invalid`.
  *   · El campo no mostraba foco: la máscara apaga su outline y el
  *     contenedor no lo reponía. Ahora lo hace con `:focus-within`.
+ *   · `min` / `max` (opcionales, DD/MM/AAAA o Date) acotan las fechas
+ *     elegibles: el Calendar del kit ya los soporta y deshabilita los días
+ *     de afuera; acá sólo se le pasan. Lo pide el historial de PCF del
+ *     proyecto ETF (hasta 7 días hábiles). Sin los props, nada cambia.
  */
 const formatearMascara = (valor) => {
   const digitos = valor.replace(/\D/g, '').slice(0, 8)
@@ -52,6 +56,8 @@ export default function DatePickerInput({
   onChange,
   placeholder = 'DD/MM/AAAA',
   disabled = false,
+  min,
+  max,
   className = '',
 }) {
   const [open, setOpen] = useState(false)
@@ -122,6 +128,8 @@ export default function DatePickerInput({
               selection="single"
               /* Reabrir muestra la fecha ya elegida y su mes. */
               value={valor || undefined}
+              min={min}
+              max={max}
               onClose={() => setOpen(false)}
               onSelect={({ year, month, day }) => {
                 setValor(

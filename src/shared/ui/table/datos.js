@@ -218,6 +218,11 @@ export function erroresDeFiltros(defs, valores = {}) {
     const v = valores[d.id]
     if (typeof v === 'string' && v.length === 10 && aFecha(v) === null) {
       errores[d.id] = 'No es una fecha válida.'
+    } else if (typeof v === 'string' && v.length === 10) {
+      // `min` / `max` del filtro (DD/MM/AAAA): una fecha escrita a mano
+      // fuera del rango no se aplica, como en el calendario.
+      if (d.min && aFecha(v) < aFecha(d.min)) errores[d.id] = `Elegí una fecha desde el ${d.min}.`
+      else if (d.max && aFecha(v) > aFecha(d.max)) errores[d.id] = `Elegí una fecha hasta el ${d.max}.`
     }
   }
 

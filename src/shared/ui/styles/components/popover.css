@@ -21,7 +21,10 @@
   flex-direction: column;
   min-width: 12.5rem; /* 200px */
   max-width: min(22.5rem, calc(100vw - 2rem)); /* 360px */
-  max-height: min(30rem, calc(100vh - 2rem));
+  /* Tope de 480px, la ventana y el lugar que queda del lado en que abre
+     (`--popover-alto-max`, lo calcula Popover.jsx): si no entra, la lista
+     de adentro scrollea en vez de que el panel salte arriba. */
+  max-height: min(30rem, calc(100vh - 2rem), var(--popover-alto-max, 100vh));
   border-radius: var(--radius-size-12);
   background-color: var(--listbox-background-default);
   box-shadow: var(--glow-level-1);
@@ -69,12 +72,24 @@
   color: var(--listbox-typography-default);
 }
 
-/* Lista con scroll propio: el panel nunca pasa de 480px de alto. */
+/* Lista con scroll propio: a partir de 5 opciones scrollea con el
+   Scrollbar del kit (la clase `.scrollbar` la pone el JSX), como la
+   variante +5 del List box y el panel del Combo Box. Antes sólo tenía el
+   tope de 480px del panel: con muchas opciones (p. ej. los estados de
+   una orden) la lista seguía de largo y no se veía el scroll. */
 .popover__lista {
   display: flex;
   flex-direction: column;
   min-height: 0;
+  max-height: 15rem; /* 240px = 5 filas de 48px */
   overflow-y: auto;
+  scrollbar-gutter: stable;
+}
+
+/* Las filas conservan sus 48px: en una columna flex con tope de alto se
+   encogían hasta el mínimo (37px) en lugar de scrollear. */
+.popover__lista > * {
+  flex-shrink: 0;
 }
 
 /* Pie con las acciones del panel (Limpiar · Aplicar). */

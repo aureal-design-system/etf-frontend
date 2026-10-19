@@ -49,11 +49,16 @@ export function getPcfVersion(session, pcfId) {
 
 export function getPcfHistorial(session, etfId, desde, hasta) {
   quizasFallar('carga')
-  if (!can(session, 'pcf.historial', etfId)) throw prohibido('El historial de PCF es para Emisor y Caja.')
-  return pcfsVisibles()
+  if (!can(session, 'pcf.historial', etfId)) throw prohibido('No tenés acceso al historial de PCF de este ETF con tu rol actual.')
+  const lista = pcfsVisibles()
     .filter((p) => p.etfId === etfId && (!desde || p.fecha >= desde) && (!hasta || p.fecha <= hasta))
     .sort((a, b) => (a.fecha === b.fecha ? b.version - a.version : a.fecha < b.fecha ? 1 : -1))
     .map((p) => ({ ...p, esVigente: p.fecha === hoy() && p.estado === 'VALIDO' }))
+  // El AP ve sólo los PCF publicados (válidos), el último de cada día: los
+  // rechazos y la distribución son información de Emisor y Caja.
+  if (session.activeRole !== 'AP') return lista
+  const vistos = new Set()
+  return lista.filter((p) => p.estado === 'VALIDO' && !vistos.has(p.fecha) && vistos.add(p.fecha))
 }
 
 export function getPcfResumenHoy(session) {

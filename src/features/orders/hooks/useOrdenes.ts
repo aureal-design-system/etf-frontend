@@ -1,6 +1,6 @@
 import { useMutation, useQuery } from '@tanstack/react-query'
 import { useDependencies } from '../../../app/providers/DependenciesProvider'
-import type { NuevaOrden, TipoOrden } from '../../../domain/orders/types'
+import type { CambiosOrden, NuevaOrden, TipoOrden } from '../../../domain/orders/types'
 import { ordersKeys } from '../queryKeys'
 import type { FiltrosOrdenes } from '../repositories/OrdersRepository'
 
@@ -37,7 +37,7 @@ export function useRegistrarOrden() {
 
 export function useModificarOrden() {
   const { orders } = useDependencies()
-  return useMutation({ mutationFn: ({ id, umc }: { id: string; umc: number }) => orders.modificar(id, { umc }) })
+  return useMutation({ mutationFn: ({ id, ...cambios }: { id: string } & CambiosOrden) => orders.modificar(id, cambios) })
 }
 
 export function useCancelarOrden() {

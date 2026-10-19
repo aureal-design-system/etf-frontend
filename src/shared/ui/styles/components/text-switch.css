@@ -142,6 +142,13 @@
   color: var(--text-switch-typography-default);
 }
 
+/* Una opción deshabilitada sola (`disabledOptions`), con el control
+   activo: el gris de `textSwitch/typography/disabled` y sin interacción. */
+.text-switch__option:disabled:not(.text-switch__option--active) {
+  color: var(--text-switch-typography-disabled);
+  cursor: not-allowed;
+}
+
 .text-switch__option:focus-visible {
   outline: var(--focus-ring-width) var(--border-style-solid) var(--focus-ring-color);
   outline-offset: calc(var(--focus-ring-offset) * -1);

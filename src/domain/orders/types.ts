@@ -105,6 +105,16 @@ export interface NuevaOrden {
   cashInLieu?: Record<string, number>
 }
 
+/**
+ * Modificación de una orden registrada (S2: hasta las 18:00 de T0): la
+ * cantidad y, en creación, los títulos que el AP integra en efectivo.
+ */
+export interface CambiosOrden {
+  umc: number
+  /** Creación: nominales por especie sustituible integrados en cash. `{}` quita los que tenía; sin el campo, no se tocan. */
+  cashInLieu?: Record<string, number>
+}
+
 export interface ContadoresOrdenes {
   total: number
   registradas: number

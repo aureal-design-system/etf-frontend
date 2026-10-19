@@ -1,9 +1,10 @@
-import { useEffect, useId, useRef, useState } from 'react'
+import { useEffect, useId, useLayoutEffect, useRef, useState } from 'react'
 
 import ActionIcon from '../ActionIcon'
 import Button from '../Button'
 import Checkbox from '../Checkbox'
 import CircularButton from '../CircularButton'
+import ComboBox from '../ComboBox'
 import DatePickerInput from '../DatePickerInput'
 import Drawer from '../Drawer'
 import Input from '../Input'
@@ -11,7 +12,7 @@ import Popover from '../Popover'
 import Radiobutton from '../Radiobutton'
 import Searchbar from '../Searchbar'
 import TooltipTrigger from '../TooltipTrigger'
-import { CloseIcon, FilterIcon, SearchIcon } from '../icons'
+import { ChevronDownIcon, ChevronUpIcon, CloseIcon, FilterIcon, SearchIcon } from '../icons'
 import { erroresDeFiltros, filtroActivo, mascaraFecha, normalizar } from './datos'
 
 /* ===================================================================
@@ -97,6 +98,11 @@ function resumen(def, valor) {
   return String(valor)
 }
 
+/** Cuántos criterios tienen un filtro aplicado (un rango desde / hasta cuenta una vez). */
+export function contarCriteriosActivos(defs, valores = {}) {
+  return agruparCriterios(defs).filter((c) => resumenCriterio(c, valores) !== null).length
+}
+
 function resumenCriterio(criterio, valores) {
   const [a, b] = criterio.defs
   if (b) {
@@ -131,21 +137,23 @@ export function CampoFiltro({ def, valor, error, onChange }) {
       )
     }
 
+    // Varias opciones: el Combo Box del kit. Con selección, el campo
+    // muestra el Chip «Filtrado (n)» (docs/Combo Box.md §5.3) y la lista
+    // scrollea a partir de 5 opciones.
     case 'multiselect': {
       const lista = Array.isArray(valor) ? valor : []
+      const ops = opciones(def)
       return (
-        <Input
+        <ComboBox
           label={def.label}
           placeholder={def.placeholder ?? 'Opciones'}
-          value={lista.length ? resumen(def, lista) : ''}
-          dropdownType="checkbox"
-          options={opciones(def).map((o) => ({ label: o.label, checked: lista.includes(o.value) }))}
-          onChange={() => {}}
-          onSelect={(etiqueta) => {
-            const v = opciones(def).find((o) => o.label === etiqueta)?.value ?? etiqueta
-            onChange(lista.includes(v) ? lista.filter((x) => x !== v) : [...lista, v])
+          options={ops.map((o) => o.label)}
+          value={ops.filter((o) => lista.includes(o.value)).map((o) => o.label)}
+          clearLabel={`Quitar el filtro ${def.label}`}
+          onChange={(etiquetas) => {
+            const elegidos = ops.filter((o) => etiquetas.includes(o.label)).map((o) => o.value)
+            onChange(elegidos.length ? elegidos : undefined)
           }}
-          onClear={() => onChange(undefined)}
         />
       )
     }
@@ -157,6 +165,8 @@ export function CampoFiltro({ def, valor, error, onChange }) {
           placeholder={def.placeholder ?? 'DD/MM/AAAA'}
           value={valor ?? ''}
           error={error}
+          min={def.min}
+          max={def.max}
           onChange={(v) => onChange(mascaraFecha(v))}
         />
       )
@@ -340,6 +350,10 @@ function ChipFiltro({ criterio, valores, onAplicar }) {
               criterio.label
             )}
           </span>
+          {/* El chevron del Filter Chip del kit: el chip abre un panel. */}
+          <span className="chip__icon" aria-hidden="true">
+            {abierto ? <ChevronUpIcon /> : <ChevronDownIcon />}
+          </span>
         </button>
       </span>
       {activo && (
@@ -372,6 +386,111 @@ function ChipFiltro({ criterio, valores, onAplicar }) {
         />
       </Popover>
     </span>
+  )
+}
+
+/* ===================================================================
+   CHIPS CON DESBORDE — una sola línea; lo que no entra va en «+X»
+   =================================================================== */
+
+/**
+ * Los chips van en UNA línea, nunca en dos: si no entran todos en el
+ * ancho que queda (al lado del buscador y los botones), los que sobran
+ * se agrupan en un chip «+X» que abre el Drawer con todos los criterios.
+ *
+ * Para saber cuántos entran se mide una copia invisible de los chips
+ * (`.table__chips-medidor`, con el mismo texto, chevron y ✕) y se
+ * recalcula cuando cambia el ancho (ResizeObserver: abrir el buscador,
+ * achicar la ventana) o el texto de un chip (un filtro aplicado lo
+ * alarga).
+ */
+function ChipsConDesborde({ criterios, valores, onAplicar, onVerTodos }) {
+  const contRef = useRef(null)
+  const medidorRef = useRef(null)
+  const [visibles, setVisibles] = useState(criterios.length)
+  const clave = criterios.map((c) => `${c.id}:${resumenCriterio(c, valores) ?? ''}`).join('|')
+
+  useLayoutEffect(() => {
+    const cont = contRef.current
+    const medidor = medidorRef.current
+    if (!cont || !medidor) return undefined
+    const calcular = () => {
+      const anchos = [...medidor.children].map((e) => e.getBoundingClientRect().width)
+      const mas = anchos.pop() // el último es un «+99» de referencia
+      const gap = parseFloat(getComputedStyle(cont).columnGap) || 0
+      const disponible = cont.clientWidth
+      const todos = anchos.reduce((s, a, i) => s + a + (i ? gap : 0), 0)
+      if (todos <= disponible) {
+        setVisibles(anchos.length)
+        return
+      }
+      let usado = mas
+      let n = 0
+      while (n < anchos.length && usado + gap + anchos[n] <= disponible) {
+        usado += gap + anchos[n]
+        n += 1
+      }
+      setVisibles(n)
+    }
+    calcular()
+    const observador = new ResizeObserver(calcular)
+    observador.observe(cont)
+    return () => observador.disconnect()
+  }, [clave])
+
+  const ocultos = criterios.slice(visibles)
+  const nombresOcultos = ocultos.map((c) => c.label).join(', ')
+  const algunoOcultoActivo = ocultos.some((c) => resumenCriterio(c, valores) !== null)
+
+  return (
+    <div className="table__chips" role="group" aria-label="Filtros" ref={contRef}>
+      {criterios.slice(0, visibles).map((c) => (
+        <ChipFiltro key={c.id} criterio={c} valores={valores} onAplicar={onAplicar} />
+      ))}
+
+      {ocultos.length > 0 && (
+        <TooltipTrigger label={nombresOcultos}>
+          <button
+            type="button"
+            className={['chip', 'chip--text', algunoOcultoActivo && 'chip--activo'].filter(Boolean).join(' ')}
+            aria-label={`Ver ${ocultos.length} filtros más: ${nombresOcultos}`}
+            aria-haspopup="dialog"
+            onClick={onVerTodos}
+          >
+            <span className="chip__label">+{ocultos.length}</span>
+          </button>
+        </TooltipTrigger>
+      )}
+
+      {/* Copia invisible para medir: mismo contenido que cada chip. */}
+      <div className="table__chips-medidor" ref={medidorRef} aria-hidden="true">
+        {criterios.map((c) => {
+          const texto = resumenCriterio(c, valores)
+          return (
+            <span className="table__chip" key={c.id}>
+              <span className="chip chip--text">
+                <span className="chip__label">
+                  {texto !== null ? (
+                    <>
+                      {c.label}: <strong>{texto}</strong>
+                    </>
+                  ) : (
+                    c.label
+                  )}
+                </span>
+                <span className="chip__icon">
+                  <ChevronDownIcon />
+                </span>
+              </span>
+              {texto !== null && <span className="table__chip-medida-quitar" />}
+            </span>
+          )
+        })}
+        <span className="chip chip--text">
+          <span className="chip__label">+99</span>
+        </span>
+      </div>
+    </div>
   )
 }
 
@@ -548,11 +667,12 @@ export default function TableFilters({
           ))}
 
         {!compacto && comoChips && (
-          <div className="table__chips" role="group" aria-label="Filtros">
-            {criterios.map((c) => (
-              <ChipFiltro key={c.id} criterio={c} valores={valores} onAplicar={onFiltrosParciales} />
-            ))}
-          </div>
+          <ChipsConDesborde
+            criterios={criterios}
+            valores={valores}
+            onAplicar={onFiltrosParciales}
+            onVerTodos={() => setDrawerAbierto(true)}
+          />
         )}
       </div>
 
