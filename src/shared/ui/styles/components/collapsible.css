@@ -35,8 +35,17 @@
   --collapsible-icon-accent: var(--action-icon-accent-default);
 }
 
+/* ⚠️ Corregido: `icon` y `typography/secondary` se pisaban con
+   `var(--typography-secondary)` sobre `.collapsible` en los DOS modos, así
+   que el neutral-700 del claro nunca llegaba y quedaba neutral-600 (el
+   secundario del kit). En oscuro la tabla dice `secondary`: va el valor
+   que el kit le da a ese alias en oscuro, neutral-400 (desvío AA de Quick
+   start/Quick Start.md §10.6), con un primitivo por modo como en Action
+   Icon, en vez de un alias sobre el selector. */
 [data-theme='dark'] {
   --collapsible-border: var(--color-neutral-50);
+  --collapsible-icon: var(--color-neutral-400);
+  --collapsible-typography-secondary: var(--color-neutral-400);
   --collapsible-icon-accent: var(--action-icon-accent-default);
 }
 
@@ -253,13 +262,4 @@
 
 .collapsible {
   --collapsible-typography-primary: var(--typography-primary);
-}
-
-/* Alias que cambian por modo, sobre el selector del componente: un
-   `var()` en una custom property se resuelve donde está declarada. Ver
-   Quick start/Quick Start.md §10. */
-
-.collapsible {
-  --collapsible-icon: var(--typography-secondary);
-  --collapsible-typography-secondary: var(--typography-secondary);
 }

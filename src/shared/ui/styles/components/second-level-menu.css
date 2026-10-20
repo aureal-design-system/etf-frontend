@@ -10,12 +10,33 @@
    confirmar con diseño en qué contextos se reutiliza realmente.
    =================================================================== */
 
-:root {
+/* ===================================================================
+   TOKENS — uno por modo, tal cual la tabla de variables `sidebar/*`
+
+     Variable                            darkMode           lightMode
+     sidebar/section/background/default  color/blue/700     color/neutral/50
+     sidebar/typography/default          selection/default  (los dos modos)
+
+   Corregido: los dos estaban en `:root` con el valor oscuro, así que en
+   claro el submenú del Header salía azul oscuro (blue-700) adentro de la
+   barra clara —la auditoría lo marcaba como superficie oscura en modo
+   claro—. El fondo va por modo y el texto es `selection/default`, que
+   cambia por modo: va sobre el selector del componente (Quick start/
+   Quick Start.md §10.2).
+   =================================================================== */
+
+:root,
+[data-theme='light'] {
+  --sidebar-section-background-default: var(--color-neutral-50);
+}
+
+[data-theme='dark'] {
   --sidebar-section-background-default: var(--color-blue-700);
-  --sidebar-typography-default: var(--color-neutral-50);
 }
 
 .second-level-menu {
+  --sidebar-typography-default: var(--selection-default);
+
   display: flex;
   flex-direction: column;
   gap: var(--spacing-8);

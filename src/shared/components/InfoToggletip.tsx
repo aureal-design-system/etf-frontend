@@ -76,7 +76,8 @@ export default function InfoToggletip({ titulo, label, children }: Props) {
       />
       {abierto &&
         createPortal(
-          <div ref={burbuja} id={id} className="etf-info-toggletip__burbuja" style={{ left: pos?.left ?? 0, top: pos?.top ?? 0, visibility: pos ? 'visible' : 'hidden' }}>
+          // En portal deja de heredar el tema: copia el del ancla, como el Tooltip y el Popover del kit.
+          <div ref={burbuja} id={id} className="etf-info-toggletip__burbuja" data-theme={ancla.current?.closest('[data-theme]')?.getAttribute('data-theme') ?? undefined} style={{ left: pos?.left ?? 0, top: pos?.top ?? 0, visibility: pos ? 'visible' : 'hidden' }}>
             <Toggletip title={titulo} direction="BottomStart">
               {children}
             </Toggletip>

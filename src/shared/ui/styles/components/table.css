@@ -46,6 +46,23 @@
      con la fila seleccionada. */
   --table-row-highlight: rgba(0, 182, 184, 0.18);
   --table-sombra-fija: rgba(6, 21, 51, 0.16);
+  /* Las marcas de acento —barra de recarga, línea de arrastre, fila
+     tomada del panel de columnas— son `border/base/accent`: teal-500 en
+     oscuro, teal-600 en claro. Estaban escritas como teal-500 fijo, que
+     en claro da 2,36:1 sobre neutral-60 y 2,46:1 sobre neutral-50 (piden
+     3:1); teal-600 da 3,84 y 4,01. */
+  --table-acento: var(--color-teal-600);
+  /* La nota del panel de columnas, sobre el fondo del Listbox. Era
+     neutral-300 fijo: en claro, 2,0:1. neutral-600 es el desvío AA de
+     `secondary` en claro (Quick start/Quick Start.md §10.6): 5,58:1. */
+  --table-columnas-nota: var(--color-neutral-600);
+  /* «Filas por página» es un campo: su borde necesita 3:1. Con
+     `table/stroke/TR` (neutral-200) en claro daba 1,5:1. Va
+     `border/base/secondary` (neutral-500, 3,72:1) y, en hover,
+     `border/base/primary`. Sin token propio en Figma: el selector es
+     opt-in y no está en el archivo. */
+  --table-page-size-border: var(--color-neutral-500);
+  --table-page-size-border-hover: var(--color-blue-900);
 }
 
 [data-theme='dark'] {
@@ -55,11 +72,13 @@
   --table-background-active: var(--color-blue-700);
   --table-row-highlight: rgba(0, 182, 184, 0.28);
   --table-sombra-fija: rgba(0, 0, 0, 0.45);
+  --table-acento: var(--color-teal-500);
+  --table-columnas-nota: var(--color-neutral-300);
+  --table-page-size-border: var(--color-neutral-500);
+  --table-page-size-border-hover: var(--color-neutral-50);
 }
 
 :root {
-  --table-sort-icon: var(--action-icon-accent-default);
-  --table-sort-icon-hint: var(--action-icon-accent-hover);
   /* Los espacios entre piezas (guía §16). Salen de la composición de
      referencia; los nombres son los que la guía sugiere. */
   --table-gap-title-filters: var(--spacing-24);
@@ -85,6 +104,12 @@
   --table-typography-primary: var(--selection-default);
   --table-typography-secondary: var(--typography-secondary);
   --table-typography-active: var(--selection-active);
+  /* Corregido: estaban en `:root`, y los tokens del Action Icon cambian
+     por modo. Resueltos en el `<html>`, una tabla clara adentro de una
+     página oscura dibujaba la flecha de orden en teal-500 sobre
+     neutral-60 (2,36:1). */
+  --table-sort-icon: var(--action-icon-accent-default);
+  --table-sort-icon-hint: var(--action-icon-accent-hover);
 }
 
 /* ===================================================================
@@ -936,7 +961,7 @@
   position: absolute;
   inset-block: 0;
   width: 30%;
-  background-color: var(--color-teal-500);
+  background-color: var(--table-acento);
   animation: table-progreso 1.2s ease-in-out infinite;
 }
 
@@ -1000,8 +1025,8 @@
   width: var(--border-weight-2);
   margin-inline-start: calc(var(--border-weight-2) / -2);
   border-radius: var(--radius-size-2, 2px);
-  background-color: var(--color-teal-500);
-  box-shadow: 0 0 var(--spacing-8) var(--color-teal-500);
+  background-color: var(--table-acento);
+  box-shadow: 0 0 var(--spacing-8) var(--table-acento);
   pointer-events: none;
 }
 
@@ -1087,7 +1112,7 @@ body.table-arrastrando * {
 .table__columna--arrastrada {
   border-radius: var(--radius-size-8);
   background-color: var(--listbox-background-hover);
-  box-shadow: inset 0 0 0 var(--border-weight-1) var(--color-teal-500);
+  box-shadow: inset 0 0 0 var(--border-weight-1) var(--table-acento);
 }
 
 .table__columna--arrastrada .table__asa {
@@ -1096,12 +1121,12 @@ body.table-arrastrando * {
 
 /* Dónde cae la columna: una línea sobre la fila de destino. */
 .table__columna--cae-antes {
-  box-shadow: inset 0 var(--border-weight-2) 0 var(--color-teal-500);
+  box-shadow: inset 0 var(--border-weight-2) 0 var(--table-acento);
 }
 
 .table__columnas-fin {
   height: var(--border-weight-2);
-  background-color: var(--color-teal-500);
+  background-color: var(--table-acento);
 }
 
 /* Bloqueada por un filtro activo: se lee, se enfoca, no se destilda. */
@@ -1123,7 +1148,7 @@ body.table-arrastrando * {
 }
 
 .table__columnas-nota {
-  color: var(--color-neutral-300);
+  color: var(--table-columnas-nota);
 }
 
 /* ===================================================================
@@ -1152,7 +1177,7 @@ body.table-arrastrando * {
 .table__page-size-select {
   height: var(--spacing-32);
   padding-inline: var(--spacing-8);
-  border: var(--border-weight-1) var(--border-style-solid) var(--table-stroke-tr);
+  border: var(--border-weight-1) var(--border-style-solid) var(--table-page-size-border);
   border-radius: var(--radius-size-8);
   background-color: var(--table-background);
   color: var(--pagination-typography-default);
@@ -1163,7 +1188,7 @@ body.table-arrastrando * {
 }
 
 .table__page-size-select:hover {
-  border-color: var(--table-stroke-th);
+  border-color: var(--table-page-size-border-hover);
 }
 
 .table__page-size-select:focus-visible {

@@ -871,6 +871,11 @@ hr {
      activo es azul oscuro; blue/700 da 9,7:1 y es el que más se acerca
      al píxel. */
   --selection-active: var(--color-blue-700);
+  /* `selection/disabled` también cambia por modo en Figma: neutral/100 en
+     oscuro y neutral/500 en claro. Estaba en un `:root` solo con
+     neutral/100, y el texto deshabilitado que lo usaba (Chip, Breadcrumb,
+     Checkbox) quedaba blanco sobre blanco en claro (1,2:1). */
+  --selection-disabled: var(--color-neutral-500);
   --feedback-negative: var(--color-red-600);
   --accent-typography: var(--color-teal-700);
   --feedback-positive-typography: var(--color-green-700);
@@ -879,6 +884,7 @@ hr {
 [data-theme='dark'] {
   --typography-secondary: var(--color-neutral-400);
   --selection-active: var(--color-blue-300); /* #8facf2 */
+  --selection-disabled: var(--color-neutral-100); /* #e3e3e3 */
   --feedback-negative: var(--color-red-400);
   --accent-typography: var(--color-teal-500);
   --feedback-positive-typography: var(--color-green-400);
@@ -887,7 +893,6 @@ hr {
 :root {
 
   --typography-static: var(--color-blue-900);
-  --selection-disabled: var(--color-neutral-100); /* #e3e3e3 */
 
   --feedback-positive: var(--color-green-600);
 }

@@ -31,6 +31,7 @@
      calendarPanel/typography/active    static
      calendarPanel/typography/disabled  secondary
      calendarPanel/icon/*        mismos valores que typography
+     table/stroke/TR             color/neutral/500 color/neutral/200
 
    El ícono repite la fila de tipografía en los cinco estados, así que
    apunta a los mismos tokens en vez de duplicarlos.
@@ -47,6 +48,7 @@
   --calendarpanel-background-secondary: var(--color-neutral-80);
   --calendarpanel-background-tertiary: var(--color-teal-600);
   --calendarpanel-border-active: var(--color-teal-600);
+  --table-stroke-tr: var(--color-neutral-200);
 }
 
 [data-theme='dark'] {
@@ -56,13 +58,19 @@
   --calendarpanel-background-secondary: var(--color-blue-900);
   --calendarpanel-background-tertiary: var(--color-teal-500);
   --calendarpanel-border-active: var(--color-teal-500);
+  /* ⚠️ Corregido: la raya de la vista lista (`table/stroke/TR`) estaba
+     sólo en `:root`, fija en neutral-500. Y como esta hoja se importa
+     después de table.css, ese `:root` le ganaba al bloque claro de la
+     Table en el `<html>`: en claro TODAS las tablas de la página salían
+     con la raya oscura de las filas. Va en los dos bloques, con los
+     mismos valores que table.css. */
+  --table-stroke-tr: var(--color-neutral-500);
 }
 
 :root {
   --calendarpanel-typography-active: var(--typography-static);
   /* El ícono repite la fila de tipografía. */
   --calendarpanel-icon-active: var(--typography-static);
-  --table-stroke-tr: var(--color-neutral-500);
 }
 
 .calendar-panel {

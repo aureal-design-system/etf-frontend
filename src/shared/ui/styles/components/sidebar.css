@@ -48,21 +48,21 @@
 [data-theme='light'] {
   --sidebar-background: var(--color-neutral-50);
   --sidebar-item-background-default: var(--color-neutral-50);
-  /* ⚠️ La tabla dice `lightBlue/50`, pero en la paleta ese token es
-     #F9FAFB —un casi-blanco neutro, no un celeste— y contra el fondo
-     por defecto (neutral/50) da 1,03:1: el hover no se distinguía. El
-     frame del `_SectionItem` muestra un celeste claramente visible, así
-     que se usa el paso siguiente de la rampa.
-
-     Vale la pena revisar `--color-lightblue-50` en Figma: en una rampa
-     cuyo 100 es #AEEBFF, un 50 neutro parece un dato mal cargado, y lo
-     usan igual Button tertiary, Chip y Profile Chip para su fondo claro. */
-  --sidebar-item-background-hover: var(--color-lightblue-100);
+  /* Corregido: el hover claro era lightBlue/100 porque la paleta traía
+     `--color-lightblue-50` = #F9FAFB, un casi-blanco que no se distinguía
+     del fondo. tokens.css ya tiene el valor real de Figma (#D5EFF8, un
+     celeste visible), así que vuelve al token de la tabla. */
+  --sidebar-item-background-hover: var(--color-lightblue-50);
   --sidebar-item-background-active: var(--color-lightblue-200);
   --sidebar-item-background-disabled: var(--color-neutral-150);
   --sidebar-item-color-disabled: var(--color-neutral-500);
   --sidebar-icon-default: var(--color-blue-900);
   --sidebar-icon-disabled: var(--color-neutral-500);
+  /* La versión del pie en su valor AA (docs/Sidebar.md §7). Estaba sólo
+     en `:root` con el valor oscuro: neutral-400 sobre neutral-50 da
+     2,81:1. En claro es neutral-600 (5,58:1), el mismo desvío de
+     `--typography-secondary` (Quick start/Quick Start.md §10.6). */
+  --sidebar-footer-typography-accessible: var(--color-neutral-600);
 }
 
 [data-theme='dark'] {
@@ -74,10 +74,10 @@
   --sidebar-item-color-disabled: var(--color-neutral-400);
   --sidebar-icon-default: var(--color-neutral-50);
   --sidebar-icon-disabled: var(--color-neutral-400);
+  --sidebar-footer-typography-accessible: var(--color-neutral-400);
 }
 
 :root {
-  --sidebar-footer-typography-accessible: var(--color-neutral-400);
   --sidebar-panel-gap: var(--spacing-10);
   --sidebar-panel-width: 13rem; /* 208px — el SidebarBg real, ver nota abajo */
 

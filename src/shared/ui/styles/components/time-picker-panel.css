@@ -4,16 +4,29 @@
    docs/Time Picker.md §Panel.
 
    Tres ruedas (horas · minutos · segundos), 5 filas visibles de 56, la
-   del medio resaltada a todo el ancho. Mismos colores que el Calendar
-   en cada modo: es el mismo tipo de superficie (un selector desplegable
-   de fecha / hora).
+   del medio resaltada a todo el ancho.
+
+   TOKENS — tabla de variables del UI Kit (`timePicker/*`):
+
+     Variable                       darkMode          lightMode
+     timePicker/background/default  color/blue/700    color/neutral/50
+     timePicker/background/active   color/blue/600    color/lightBlue/200
+     timePicker/typography/default  selection/default (los dos modos)
+     timePicker/typography/active   selection/active  (los dos modos)
+
+   El borde no tiene variable propia: usa el del Calendar (`calendar/
+   border`), que es el mismo tipo de superficie desplegable.
+
+   ⚠️ Corregido: la banda de la fila elegida copiaba el `select` del
+   Calendar (neutral-150, gris) en claro. La tabla le da lightBlue/200,
+   el mismo celeste de la opción activa del List box.
    =================================================================== */
 
 :root,
 [data-theme='light'] {
   --time-picker-border: var(--color-blue-700);
   --time-picker-background-default: var(--color-neutral-50);
-  --time-picker-background-select: var(--color-neutral-150);
+  --time-picker-background-select: var(--color-lightblue-200);
 }
 
 [data-theme='dark'] {
@@ -24,7 +37,7 @@
 
 .time-picker-panel {
   --time-picker-fila: 3.5rem; /* 56px */
-  --time-picker-typography-default: var(--typography-primary);
+  --time-picker-typography-default: var(--selection-default);
   --time-picker-typography-select: var(--selection-active);
 
   position: relative;

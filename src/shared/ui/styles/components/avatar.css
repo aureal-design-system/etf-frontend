@@ -65,10 +65,23 @@
   --image-selector-border: var(--color-teal-500);
   --avatar-crop-border: var(--color-teal-500);
   --image-selector-background-secondary: var(--color-neutral-200);
-  /* ⚠️ Se llamaban `--tooltip-background` / `--tooltip-typography`, los
-     tokens GLOBALES del componente Tooltip, y como avatar.css se importa
-     después que tooltip.css los pisaba: el Tooltip del kit nunca llegaba
-     a usar sus propios valores. Son del tooltip del avatar. */
+}
+
+/* ⚠️ Se llamaban `--tooltip-background` / `--tooltip-typography`, los
+   tokens GLOBALES del componente Tooltip, y como avatar.css se importa
+   después que tooltip.css los pisaba: el Tooltip del kit nunca llegaba a
+   usar sus propios valores. Son del tooltip del avatar.
+
+   `tooltip/background` es blue/700 en oscuro y neutral/60 en claro, con
+   texto `primary`. ⚠️ Corregido: estaban sólo en `:root` con el juego
+   oscuro, y en claro el tooltip seguía siendo una pastilla azul. */
+:root,
+[data-theme='light'] {
+  --avatar-tooltip-background: var(--color-neutral-60);
+  --avatar-tooltip-typography: var(--color-blue-900);
+}
+
+[data-theme='dark'] {
   --avatar-tooltip-background: var(--color-blue-700);
   --avatar-tooltip-typography: var(--color-neutral-50);
 }
@@ -110,8 +123,12 @@
   padding: 0;
   border: var(--border-weight-2) var(--border-style-solid) transparent;
   border-radius: var(--radius-size-9999);
-  background-color: var(--color-blue-700);
-  color: var(--color-neutral-50);
+  /* `avatar/background` y `avatar/typography`, los mismos del modal.
+     ⚠️ Corregido: estaban fijos en blue-700 / neutral-50, y en claro el
+     botón mostraba un aro azul oscuro (el fondo asoma por el borde
+     transparente de 2px). */
+  background-color: var(--avatar-modal-background);
+  color: var(--avatar-modal-typography);
   overflow: hidden;
   cursor: pointer;
   transition: border-color var(--motion-fast);
@@ -220,7 +237,9 @@
   border: var(--border-weight-2) var(--border-style-solid) var(--image-selector-border);
   border-radius: var(--radius-size-9999);
   background-color: transparent;
-  color: var(--color-neutral-50);
+  /* Era neutral-50 fijo. La opción sólo lleva la imagen, pero si alguna
+     vez trae un ícono, que siga el texto del modal. */
+  color: var(--avatar-modal-typography);
   overflow: hidden;
   cursor: pointer;
   transition: box-shadow var(--motion-fast);
@@ -266,8 +285,13 @@
   height: 6.125rem;
   border: var(--border-weight-4) var(--border-style-solid) var(--image-selector-border);
   border-radius: var(--radius-size-9999);
-  background: none;
-  color: var(--image-selector-border);
+  /* Confirmado en vivo (get_variable_defs, `_ImageSelector` 5845:23578):
+     el slot usa `image selector/background/primary` de fondo y
+     `image selector/icon` para el «+». ⚠️ Corregido: no tenía fondo y el
+     ícono tomaba el color del borde (teal/500), que en claro daba 2,46:1
+     sobre neutral-50; los dos tokens estaban declarados y sin usar. */
+  background-color: var(--image-selector-background-primary);
+  color: var(--image-selector-icon);
   cursor: pointer;
   overflow: hidden;
 }

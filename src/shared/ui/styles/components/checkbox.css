@@ -16,7 +16,7 @@
 
      Variable                    darkMode           lightMode
      checkbox/typography/default primary            primary
-     checkbox/typography/disabled selection/disabled (los dos modos)
+     checkbox/typography/disabled selection/disabled (neutral/100 · neutral/500)
      checkbox/typography/error   feedback/negative  color/red/600
      checkbox/border/default·hover·active color/neutral/50  color/blue/900
      checkbox/border/disabled    color/neutral/400  color/neutral/500
@@ -32,9 +32,10 @@
    y el ícono de la tilde se invierte con el tema — por eso tiene token
    propio y no hereda el color del texto.
 
-   ⚠️ Corregido: `typography/disabled` era neutral/100 directo; es
-   `selection/disabled`, que resuelve al mismo valor pero ahora sale del
-   alias. Y faltaban los tokens de ícono.
+   ⚠️ Corregido: `typography/disabled` es `selection/disabled`, que en la
+   tabla es neutral/100 en oscuro y neutral/500 en claro — se escribe el
+   valor de cada modo (el alias del kit es neutral-100 en los dos). Y
+   faltaban los tokens de ícono.
    =================================================================== */
 
 :root,
@@ -46,6 +47,14 @@
   --checkbox-typography-error: var(--color-red-600);
   --checkbox-icon-active: var(--color-blue-900);
   --checkbox-icon-error: var(--color-blue-900);
+  /* `selection/disabled` en claro es neutral/500 en la tabla de Figma.
+     Estaba en `:root` apuntando al alias, que el kit fija en neutral-100
+     para los dos modos: la etiqueta «marcado y deshabilitado» salía
+     #e3e3e3 sobre la página clara (1,21:1), blanco sobre blanco. */
+  --checkbox-typography-disabled: var(--color-neutral-500);
+  /* `uncheck`: el label reusa `checkbox/border/disabled` (spec §4.3),
+     así que cambia de modo con él. Era neutral-400 fijo en `:root`. */
+  --checkbox-typography-uncheck: var(--color-neutral-500);
 }
 
 [data-theme='dark'] {
@@ -55,14 +64,14 @@
   --checkbox-background-disabled: var(--color-neutral-400);
   --checkbox-icon-active: var(--color-neutral-50);
   --checkbox-icon-error: var(--color-neutral-50);
+  --checkbox-typography-disabled: var(--color-neutral-100);
+  --checkbox-typography-uncheck: var(--color-neutral-400);
 }
 
 :root {
   /* Iguales en los dos modos. */
   --checkbox-background-active: var(--color-teal-600);
   --checkbox-background-error: var(--color-red-400);
-  --checkbox-typography-disabled: var(--selection-disabled);
-  --checkbox-typography-uncheck: var(--color-neutral-400);
 }
 
 .checkbox {

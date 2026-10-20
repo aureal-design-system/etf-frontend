@@ -5,8 +5,10 @@
  *    de `src/mocks/`, dinámico: con la API real no entra al bundle.
  * 2. Parámetros de entrada (los usa la documentación del design system
  *    al embeber la app), que después se quitan de la URL:
- *      ?tema=dark|light  → el tema con el que se abre.
  *      ?usuario=…&rol=…  → MOCK: entra directo con ese usuario de prueba.
+ *    `?tema=` ya no se lee: ETF abre siempre en oscuro y sólo el switch
+ *    del Profile Chip lo cambia (`app/tema.ts`). Se sigue quitando de la
+ *    URL por los enlaces viejos.
  * 3. Sincroniza la hora operativa con el servidor y monta React.
  */
 import { StrictMode } from 'react'
@@ -17,7 +19,7 @@ import { createRoot } from 'react-dom/client'
 import './index.css'
 import { App } from './app/App'
 import { createDependencies } from './app/providers/dependencies'
-import type { Tema } from './app/providers/ThemeProvider'
+import { aplicarTemaInicial } from './app/tema'
 import { clock } from './core/clock'
 import { createQueryClient } from './core/query/queryClient'
 import type { Rol } from './domain/access/roles'
@@ -28,6 +30,9 @@ import { sesionStore } from './features/auth/session'
  *  — `src/mocks/` ni siquiera se genera en el bundle. */
 const CON_MOCKS = import.meta.env.VITE_USE_MOCKS !== 'false'
 
+// Antes de cualquier `await`: oscuro, salvo que el usuario haya elegido claro.
+aplicarTemaInicial()
+
 async function iniciar() {
   if (CON_MOCKS) {
     const { worker } = await import('./mocks/browser')
@@ -36,13 +41,12 @@ async function iniciar() {
 
   const dependencies = createDependencies()
   const params = new URLSearchParams(window.location.search)
-  const tema = params.get('tema') as Tema | null
   const usuario = params.get('usuario')
   if (usuario && CON_MOCKS) {
     const { ingresarComoPrueba } = await import('./features/simulacion/ingresarComoPrueba')
     await ingresarComoPrueba(dependencies, usuario, params.get('rol') as Rol | null)
   }
-  if (tema || usuario) {
+  if (params.has('tema') || usuario) {
     ;['tema', 'usuario', 'rol'].forEach((k) => params.delete(k))
     const query = params.toString()
     window.history.replaceState(null, '', `${window.location.pathname}${query ? `?${query}` : ''}${window.location.hash}`)
@@ -52,7 +56,7 @@ async function iniciar() {
 
   createRoot(document.getElementById('root') as HTMLElement).render(
     <StrictMode>
-      <App queryClient={createQueryClient({ onNoAutenticado: () => sesionStore.forzarVencimiento() })} dependencies={dependencies} tema={tema === 'dark' || tema === 'light' ? tema : null} />
+      <App queryClient={createQueryClient({ onNoAutenticado: () => sesionStore.forzarVencimiento() })} dependencies={dependencies} />
     </StrictMode>,
   )
 }

@@ -50,7 +50,9 @@ Variables en `.env` (ver `.env.example` y [doc 02 §10](./docs/02-arquitectura-f
 
 En el detalle de cada orden, el selector **Escenario** (rotulado «Simulación») define cómo termina al avanzar la hora: liquidación normal, falta de fondeo, faltante no sustituible, falla total o falla del Emisor.
 
-**Entrada directa (mock).** `?usuario=emisor.galicia` entra con ese usuario de prueba sin pasar por el login (`?usuario=ninguno` abre sin sesión; `&rol=AP` elige el rol del multi-rol) y `?tema=dark|light` fija el tema. Los usa la documentación del design system, que embebe esta app en «Pantallas › ETF Mercado Primario» (la levanta sola en el puerto 5175 con su `npm run dev`). Se quitan de la URL al entrar.
+**Entrada directa (mock).** `?usuario=emisor.galicia` entra con ese usuario de prueba sin pasar por el login (`?usuario=ninguno` abre sin sesión; `&rol=AP` elige el rol del multi-rol). Lo usa la documentación del design system, que embebe esta app en «Pantallas › ETF Mercado Primario» (la levanta sola en el puerto 5175 con su `npm run dev`). Se quita de la URL al entrar.
+
+**Tema.** ETF abre siempre en oscuro. Sólo el switch «Modo oscuro» del menú del Profile Chip lo pasa a claro; esa elección se recuerda (`localStorage` → `etf-tema`) hasta que se vuelva a cambiar desde ahí. Ni `?tema=` ni el `aureal-theme` del kit lo mueven (`src/app/tema.ts`). Lo verifica `pnpm test:e2e` (`e2e/tema.spec.ts`).
 
 Los datos de la API mock (órdenes, autorizaciones, PCF cargados, notificaciones leídas) viven en `sessionStorage`: sobreviven al recargo y se reinician con «Reiniciar simulación» o en una pestaña nueva.
 
@@ -89,7 +91,7 @@ La de [doc 02](./docs/02-arquitectura-frontend.md), organizada así:
 
 ```
 src/
-  main.tsx                 entry: arranca MSW (sólo con mocks), lee ?usuario/?tema, sincroniza la hora y monta React
+  main.tsx                 entry: aplica el tema (siempre oscuro, salvo elección del usuario), arranca MSW (sólo con mocks), lee ?usuario, sincroniza la hora y monta React
   index.css                tokens Aureal + tema BYMA (claro/oscuro): el style.css del kit
   app/                     shell: App, router, providers
     providers/             Theme, Query, Dependencies (+ dependencies.ts: un repositorio por feature)

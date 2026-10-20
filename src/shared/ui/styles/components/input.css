@@ -59,6 +59,11 @@
   --input-icon-hover: var(--color-teal-500);
   --input-icon-active: var(--color-teal-700);
   --input-icon-static: var(--color-blue-900);
+  /* Ícono izquierdo de readOnly y riel del spinner de loading: ver las
+     notas de cada regla más abajo. Antes eran el valor del modo oscuro
+     escrito directo en la regla. */
+  --input-icon-readonly: var(--color-blue-900);
+  --input-spinner-track: var(--opacities-neutral-900-25);
 }
 
 [data-theme='dark'] {
@@ -69,6 +74,8 @@
   --input-icon-hover: var(--color-teal-300);
   --input-icon-active: var(--color-teal-600);
   --input-icon-static: var(--color-neutral-50);
+  --input-icon-readonly: var(--color-neutral-100);
+  --input-spinner-track: var(--opacities-neutral-50-25);
 }
 
 :root {
@@ -301,9 +308,13 @@
 
 /* §7: el ícono izquierdo de readOnly usa #e3e3e3 hardcodeado, sin token
    semántico. Corresponde a neutral-100; queda como token de componente
-   hasta confirmar con diseño. */
+   hasta confirmar con diseño.
+   Corregido: estaba escrito directo (`--color-neutral-100`) y en claro
+   el fondo de readOnly ES neutral-100 — ícono gris claro sobre gris
+   claro, 1:1, invisible. En claro toma `input/icon/static` (blue-900,
+   14,07:1), que es el par claro del mismo ícono; en oscuro sigue #e3e3e3. */
 .input--readonly .input__icon--leading {
-  color: var(--color-neutral-100);
+  color: var(--input-icon-readonly);
 }
 
 /* — Type: loading — §8: spinner en vez del ícono de flecha. */
@@ -311,7 +322,11 @@
   flex-shrink: 0;
   width: var(--icons-size-24);
   height: var(--icons-size-24);
-  border: var(--border-weight-2) var(--border-style-solid) var(--opacities-neutral-50-25);
+  /* El riel era blanco al 25% en los dos modos: sobre el campo claro
+     desaparecía. En claro va el negro al 25% (`opacities/neutral/900/25%`),
+     que es el par claro que usa Figma para el mismo blanco al 25% en
+     `Glow/Level 1`. */
+  border: var(--border-weight-2) var(--border-style-solid) var(--input-spinner-track);
   border-block-start-color: var(--input-spinner-color);
   border-radius: var(--radius-size-9999);
   animation: input-spin 800ms linear infinite;
@@ -427,9 +442,19 @@
 
 /* `.date-picker-input` también: usa estos alias para el label, el
    placeholder y el error, pero no vive adentro de un `.input` — suelto,
-   los tres quedaban sin definir y caían al color heredado. */
+   los tres quedaban sin definir y caían al color heredado.
+   Corregido: lo mismo pasaba con Combo Box, Dropdown, Searchbar y el
+   buscador del Listbox, que consumen `--input-typography-*` sin ser un
+   `.input`. El placeholder («Buscar», «Seleccione una opción») salía en
+   el color del valor y el estado deshabilitado no se apagaba, en los
+   dos modos. */
 .input,
-.date-picker-input {
+.date-picker-input,
+.combobox,
+.dropdown,
+.searchbar-field,
+.searchbar,
+.listbox__search {
   --input-typography-primary: var(--typography-primary);
   --input-typography-description-default: var(--typography-primary);
 }
@@ -439,7 +464,12 @@
    Quick start/Quick Start.md §10. */
 
 .input,
-.date-picker-input {
+.date-picker-input,
+.combobox,
+.dropdown,
+.searchbar-field,
+.searchbar,
+.listbox__search {
   --input-typography-secondary: var(--typography-secondary);
   --input-typography-disabled: var(--typography-secondary);
   --input-typography-error: var(--feedback-negative);

@@ -313,4 +313,11 @@
 
 .faqs-panel {
   --panel-typography: var(--typography-primary);
+  /* ⚠️ Corregido: la pregunta seleccionada del modo `side panel` pedía
+     `--dual-panel-typography-active`, pero ese alias sólo se declara
+     sobre `.dual-panel`. Acá no existía, el `color` quedaba inválido y la
+     fila heredaba el texto del panel: neutral-50 en oscuro y blue-900 en
+     claro, en vez de `selection/active` (blue-300 / blue-700) como en el
+     Dual Panel cuyo patrón reutiliza. */
+  --dual-panel-typography-active: var(--selection-active);
 }

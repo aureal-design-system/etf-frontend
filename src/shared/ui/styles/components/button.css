@@ -80,6 +80,10 @@
   --button-secondary-border-active: var(--color-teal-700);
   --button-secondary-border-disabled: var(--color-neutral-500);
   --button-secondary-typography-disabled: var(--color-neutral-500);
+  /* Texto del hover y del active: un paso más oscuro que la tabla, como
+     el default (ver la nota del final de la hoja). */
+  --button-secondary-typography-hover: var(--color-teal-600);
+  --button-secondary-typography-active: var(--color-teal-800);
 
   --button-tertiary-background-default: var(--color-lightblue-50);
   --button-tertiary-background-hover: var(--color-lightblue-50);
@@ -117,6 +121,9 @@
   --button-secondary-border-active: var(--color-teal-600);
   --button-secondary-border-disabled: var(--color-neutral-500);
   --button-secondary-typography-disabled: var(--color-neutral-500);
+  /* `accent/hover` y `accent/active` de la tabla, como el Link. */
+  --button-secondary-typography-hover: var(--color-teal-300);
+  --button-secondary-typography-active: var(--color-teal-600);
 
   --button-tertiary-background-default: var(--color-blue-700);
   --button-tertiary-background-hover: var(--color-blue-600);
@@ -396,9 +403,13 @@
 /* `button/secondary/typography` es el alias `accent/*`. El borde y el
    ícono se quedan en teal/600 —a ellos les alcanza con 3:1— pero el
    TEXTO necesita 4.5 y sobre neutral-50 teal/600 daba 4.01. Va sobre el
-   selector porque `--accent-typography` cambia con el modo. */
+   selector porque `--accent-typography` cambia con el modo.
+
+   ⚠️ Corregido: el hover (teal/600) y el active (teal/800) también
+   estaban acá, fijos en los dos modos. Son el juego claro: en oscuro el
+   texto del hover daba 3,90:1 sobre blue-800 y el del active 1,67:1
+   —oscuro sobre oscuro—, cuando la tabla dice teal/300 y teal/600.
+   Como son primitivos, pasaron a los dos bloques por modo de arriba. */
 .btn--secondary {
   --button-secondary-typography-default: var(--accent-typography);
-  --button-secondary-typography-hover: var(--color-teal-600);
-  --button-secondary-typography-active: var(--color-teal-800);
 }

@@ -21,10 +21,21 @@
 :root,
 [data-theme='light'] {
   --breadcrumb-current: var(--color-blue-900);
+  /* Hover y active del nivel navegable: los mismos que el Link accent
+     en claro (un paso más oscuro que `accent/*`, ver link.css). */
+  --breadcrumb-link-hover: var(--color-teal-600);
+  --breadcrumb-link-active: var(--color-teal-800);
+  /* `selection/disabled` claro de la tabla. ⚠️ Corregido: el alias
+     global `--selection-disabled` es neutral/100 en los dos modos, y en
+     claro el nivel deshabilitado quedaba blanco sobre blanco (1,26:1). */
+  --breadcrumb-link-disabled: var(--color-neutral-500);
 }
 
 [data-theme='dark'] {
   --breadcrumb-current: var(--color-neutral-50);
+  --breadcrumb-link-hover: var(--color-teal-300);
+  --breadcrumb-link-active: var(--color-teal-600);
+  --breadcrumb-link-disabled: var(--color-neutral-100);
 }
 
 /* breadcrumb/icon — confirmado en vivo contra Figma (get_variable_defs,
@@ -104,7 +115,10 @@
   color: var(--breadcrumb-link-hover);
   filter: var(--glow-level-1-filter);
 }
-.breadcrumb__link:active { color: var(--breadcrumb-link-active); }
+/* Con el mismo `:not()` que el hover: sin él, el hover le ganaba por
+   especificidad y el active nunca se veía (siempre se presiona con el
+   mouse encima). */
+.breadcrumb__link:active:not(.breadcrumb__link--disabled) { color: var(--breadcrumb-link-active); }
 
 .breadcrumb__current {
   /* neutral-50: el spec asume fondo oscuro para el nivel actual. */
@@ -126,11 +140,14 @@
    referenciarlos desde acá no funcionaba, porque el Link los declara
    sobre su propio selector y un Breadcrumb no es un `.link`. Con
    teal/600 el enlace daba 4.01:1 sobre neutral-50, por debajo de AA.
-   Va sobre el selector porque cambia con el modo. */
+   Va sobre el selector porque cambia con el modo.
+
+   ⚠️ Corregido: el hover (teal/600) y el active (teal/800) también
+   estaban acá, fijos en los dos modos. Son el juego claro: en oscuro el
+   active daba 1,67:1 sobre blue-800, oscuro sobre oscuro. Pasaron a los
+   bloques por modo del principio de la hoja. */
 .breadcrumb {
   --breadcrumb-link-default: var(--accent-typography);
-  --breadcrumb-link-hover: var(--color-teal-600);
-  --breadcrumb-link-active: var(--color-teal-800);
 }
 
 /* Foco visible. El nivel navegable es un enlace y no tenía estado de foco propio: con teclado no se veía dónde estabas. */
@@ -153,7 +170,7 @@
 
 /* Nivel deshabilitado: atenuado y sin interacción. */
 .breadcrumb__link--disabled {
-  color: var(--selection-disabled, var(--color-neutral-500));
+  color: var(--breadcrumb-link-disabled);
   cursor: not-allowed;
 }
 

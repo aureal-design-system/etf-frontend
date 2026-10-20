@@ -6,6 +6,29 @@
    El panel es el listbox compartido en variante compact (§4).
    =================================================================== */
 
+/* ===================================================================
+   TOKENS — `button/secondary/icon`, uno por modo
+
+     Variable                         darkMode        lightMode
+     button/secondary/icon/default    color/teal/500  color/teal/600
+     button/secondary/icon/hover      color/teal/300  color/teal/500
+
+   ⚠️ Corregido: el disparador tenía los valores oscuros puestos a mano
+   en la regla. En modo claro el kebab quedaba teal/500 sobre neutral-60
+   (2,36:1) y en hover teal/300 (1,81:1).
+   =================================================================== */
+
+:root,
+[data-theme='light'] {
+  --dropdown-icon-default: var(--color-teal-600); /* #058c8e */
+  --dropdown-icon-hover: var(--color-teal-500); /* #00b6b8 */
+}
+
+[data-theme='dark'] {
+  --dropdown-icon-default: var(--color-teal-500); /* #00b6b8 */
+  --dropdown-icon-hover: var(--color-teal-300); /* #56ccce */
+}
+
 .dropdown-icon {
   /* Spec §2 y §7.2: el contenedor alinea a la derecha, pensado para la
      esquina de una card o fila de tabla. */
@@ -28,13 +51,13 @@
      bloqueo de Code Connect): el token real es `button/secondary/icon/default`
      = teal-500, no neutral-50 como se usaba antes de confirmarlo. El spec
      lo daba como pendiente; esta consulta puntual lo resuelve. */
-  color: var(--color-teal-500);
+  color: var(--dropdown-icon-default);
   cursor: pointer;
   transition: color var(--motion-fast);
 }
 
 .dropdown-icon__trigger:hover {
-  color: var(--color-teal-300);
+  color: var(--dropdown-icon-hover);
 }
 
 .dropdown-icon__trigger:focus-visible {

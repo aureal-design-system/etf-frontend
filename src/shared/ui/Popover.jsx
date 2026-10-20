@@ -23,14 +23,14 @@ import { createPortal } from 'react-dom'
  *
  * Al salir del subárbol del disparador, el panel dejaría de heredar su
  * `data-theme` (la trampa que tuvo el tooltip). Se copia el del ancla al
- * abrir: de él salen el glow y el foco, que tienen que leerse sobre la
- * superficie donde está la tabla.
+ * abrir, y de él sale TODO: la caja (`listbox/background/default`:
+ * blue-700 en oscuro, neutral-50 en claro), el glow, el foco y los tokens
+ * de lo que va adentro (título, campos, checkboxes, filas).
  *
- * El CONTENIDO va siempre con `data-theme="dark"`: la caja es la de los
- * desplegables del kit (`listbox/background/default`, blue-700), que en
- * Figma es azul en los dos modos. Un checkbox o un campo adentro tienen
- * que resolver sus tokens contra ese azul, no contra la página. Si
- * diseño define el desplegable claro, cambia ese atributo y el token.
+ * Antes el contenido iba fijo con `data-theme="dark"`, de cuando el
+ * desplegable era azul en los dos modos. Cuando el List box recibió su
+ * variante clara, en claro quedaba texto y bordes blancos sobre la caja
+ * blanca: el título y los labels de los filtros de la Table no se veían.
  *
  * ── COMPORTAMIENTO ──────────────────────────────────────────────────
  *
@@ -200,9 +200,7 @@ export default function Popover({
       }}
       {...rest}
     >
-      <div className="popover__contenido" data-theme="dark">
-        {children}
-      </div>
+      <div className="popover__contenido">{children}</div>
     </div>,
     document.body,
   )

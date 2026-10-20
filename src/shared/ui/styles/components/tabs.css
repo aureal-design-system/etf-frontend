@@ -89,11 +89,14 @@
 
 /* — Hover — el color del texto NO cambia (`tabs/typography/hover`
    resuelve al mismo valor que `default`). Lo único que lo distingue es
-   el Glow/Level 1 a la mitad de blur. */
+   el Glow/Level 1 a la mitad de blur.
+
+   ⚠️ Corregido: el halo estaba escrito a mano en blanco (#fdfdfd al
+   25%), así que en modo claro caía blanco sobre neutral-60 y el hover no
+   se veía. Sale de la escala de glow por tema de style.css: es el mismo
+   valor en oscuro y blue-900 al 25% en claro. */
 .tabs__tab:hover:not(:disabled) {
-  filter: drop-shadow(0 0 0.125rem rgba(253, 253, 253, 0.25))
-    drop-shadow(0 0 0.25rem rgba(253, 253, 253, 0.25))
-    drop-shadow(0 0 0.3125rem rgba(253, 253, 253, 0.25));
+  filter: var(--glow-level-1-filter-half);
 }
 
 /* — Seleccionado — el symbol `State=active`: solo cambia el color del

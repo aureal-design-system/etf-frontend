@@ -27,21 +27,41 @@
    `spacing/8px`, `spacing/10px`) — confirmado en vivo.
    =================================================================== */
 
-:root {
-  --text-switch-track-default: var(--color-blue-700);
-  --text-switch-track-hover: var(--color-blue-700);
-  --text-switch-track-disabled: var(--color-neutral-100);
-  --text-switch-handle-default: var(--color-blue-600);
-  --text-switch-handle-hover: var(--color-blue-600);
+/* TOKENS por tema — tabla de variables de Figma del UI Kit, donde el
+   componente se llama `toogle group/*` (columnas darkMode / lightMode).
+   Antes sólo estaba el juego oscuro, en `:root`: en claro el control
+   seguía azul oscuro sobre la pantalla clara.
+   `handle/disabled` es neutral-400 (#9499a3) en oscuro: la spec lo
+   rotulaba neutral-500 con el hex de neutral-400. */
+:root,
+[data-theme='light'] {
+  --text-switch-track-default: var(--color-lightblue-50);
+  --text-switch-track-hover: var(--color-lightblue-50);
+  --text-switch-track-disabled: var(--color-neutral-200);
+  --text-switch-handle-default: var(--color-lightblue-200);
+  --text-switch-handle-hover: var(--color-lightblue-200);
   --text-switch-handle-disabled: var(--color-neutral-500);
-  --text-switch-typography-active: var(--color-blue-300);
-  --text-switch-typography-default: var(--color-neutral-50);
+  --text-switch-typography-active: var(--color-blue-700);
+  --text-switch-typography-default: var(--color-blue-900);
   --text-switch-typography-disabled: var(--color-neutral-500);
   /* El token de Figma se llama literalmente `textSwitch/typography/
      disabled 2`, con un espacio antes del 2 — confirmado en vivo, no es
      un error de transcripción. Es el color del texto ACTIVO cuando el
      control está deshabilitado. Acá se nombra sin el espacio porque un
      custom property de CSS no lo admite. */
+  --text-switch-typography-disabled-active: var(--color-neutral-100);
+}
+
+[data-theme='dark'] {
+  --text-switch-track-default: var(--color-blue-700);
+  --text-switch-track-hover: var(--color-blue-700);
+  --text-switch-track-disabled: var(--color-neutral-100);
+  --text-switch-handle-default: var(--color-blue-600);
+  --text-switch-handle-hover: var(--color-blue-600);
+  --text-switch-handle-disabled: var(--color-neutral-400);
+  --text-switch-typography-active: var(--color-blue-300);
+  --text-switch-typography-default: var(--color-neutral-50);
+  --text-switch-typography-disabled: var(--color-neutral-500);
   --text-switch-typography-disabled-active: var(--color-neutral-100);
 }
 
@@ -128,11 +148,10 @@
 
 /* ⚠️ El hover NO cambia el color del texto.
 
-   El Text Switch es oscuro en los dos temas —su track es blue-700
-   siempre— y su tipografía es `neutral-50` fija. La versión anterior de
-   esta regla caía en `--typography-primary`, que sigue el tema de la
-   PÁGINA: sobre una página clara resolvía a blue-900 y la opción se
-   ponía negra sobre el track azul.
+   La tipografía sale del token propio del componente (`toogle group/
+   typography/default`, declarado por modo arriba). Cuando el control era
+   oscuro en los dos temas, esta regla caía en `--typography-primary` y
+   en una página clara la opción se ponía blue-900 sobre el track azul.
 
    La tabla de variables le da a `hover` los mismos valores que a
    `default` (track y tipografía), así que el estado existe pero no cambia

@@ -25,19 +25,27 @@
    Acá van tokens propios por modo:
 
      token                         oscuro          claro
-     --profile-menu-option-hover   blue-600        lightBlue-100
+     --profile-menu-option-hover   blue-600        lightBlue-50
      --profile-menu-option-text    neutral-50      blue-900
      --profile-menu-switch-track   neutral-100     neutral-500   (apagado)
+     --profile-menu-switch-track-active  teal-500  teal-500      (prendido)
 
-   El hover claro es lightBlue-100 y no -50: lightBlue-50 es #F9FAFB, que
-   sobre el fondo blanco del menú no se ve (el mismo motivo que en el
-   Sidebar). El track apagado en claro baja a neutral-500 para que el
-   handle blanco no desaparezca sobre el fondo blanco. */
+   El hover es `listbox/background/hover`. Corregido: en claro era
+   lightBlue-100 porque la paleta traía lightBlue-50 = #F9FAFB, invisible
+   sobre el fondo blanco; tokens.css ya tiene el valor de Figma (#D5EFF8,
+   un celeste visible), así que vuelve al token de la tabla. El track
+   apagado en claro baja a neutral-500 para que el handle blanco no
+   desaparezca sobre el fondo blanco.
+
+   El prendido es `switch/track/active`, teal-500 en los dos modos (antes
+   escrito como primitivo en la regla). Prendido = modo oscuro, así que
+   en uso normal sólo se ve sobre blue-700 (5,37:1). */
 :root,
 [data-theme='light'] {
-  --profile-menu-option-hover: var(--color-lightblue-100);
+  --profile-menu-option-hover: var(--color-lightblue-50);
   --profile-menu-option-text: var(--color-blue-900);
   --profile-menu-switch-track: var(--color-neutral-500);
+  --profile-menu-switch-track-active: var(--color-teal-500);
   --profile-menu-switch-handle: var(--color-neutral-50);
 }
 
@@ -45,6 +53,7 @@
   --profile-menu-option-hover: var(--color-blue-600);
   --profile-menu-option-text: var(--color-neutral-50);
   --profile-menu-switch-track: var(--color-neutral-100);
+  --profile-menu-switch-track-active: var(--color-teal-500);
   --profile-menu-switch-handle: var(--color-neutral-50);
 }
 
@@ -224,7 +233,7 @@
    `aria-hidden`. Antes la regla esperaba `aria-checked` en el span del
    switch, que no lo tiene, y el switch no se veía prendido nunca. */
 .profile-menu__option[aria-checked='true'] .profile-menu__switch {
-  background-color: var(--color-teal-500);
+  background-color: var(--profile-menu-switch-track-active);
 }
 
 .profile-menu__option[aria-checked='true'] .profile-menu__switch-handle {

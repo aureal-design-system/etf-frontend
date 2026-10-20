@@ -21,7 +21,9 @@
  * SUPUESTOS
  *   - El panel de acceso va siempre en claro (`data-theme="light"` en el
  *     bloque): el diseño lo pide blanco y el logo de BYMA del pie sólo
- *     existe a color. La imagen no depende del tema.
+ *     existe a color. La imagen no depende del tema: su espacio va
+ *     siempre en oscuro (`data-theme="dark"` en el <figure>), así sus
+ *     colores salen de los tokens de pantalla y no de primitivos fijos.
  *   - El lema adapta el de BYMA Fondos UP al producto.
  *
  * PENDIENTES ⚠️
@@ -37,7 +39,7 @@ export default function AuthLayout({ children }) {
   return (
     <div className="etf-acceso">
       {/* Espacio reservado para la imagen del diseño (decorativa). */}
-      <figure className="etf-acceso__imagen" aria-hidden="true">
+      <figure className="etf-acceso__imagen" data-theme="dark" aria-hidden="true">
         <div className="etf-acceso__imagen-vacia">
           <Icon name="image" size={48} />
           <span>Espacio para la imagen</span>

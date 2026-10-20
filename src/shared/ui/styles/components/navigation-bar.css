@@ -11,14 +11,19 @@
    =================================================================== */
 
 /* Tipografía por modo. Antes era el valor del modo oscuro fijo en `:root`: en claro el fondo cambiaba y el texto no
-   (texto blanco sobre la franja blanca: 1:1). En claro sigue la misma
-   lógica que los íconos de header.css: blue-900 y blue-600 activo.
+   (texto blanco sobre la franja blanca: 1:1).
    `--header-navbar-icon-disabled` se sacó de acá: header.css ya lo
-   declara por modo, y este `:root` lo pisaba con el valor oscuro. */
+   declara por modo, y este `:root` lo pisaba con el valor oscuro.
+
+   Corregido: el activo claro era blue-600, copiado del ÍCONO activo
+   (`header/navbar/icon/active`). El texto es `header/navbar/typography/
+   active` = `selection/active`: blue-700 en claro, el mismo valor que ya
+   le daba header.css cuando la barra va adentro del Header. Suelta, la
+   barra salía de otro azul. */
 :root,
 [data-theme='light'] {
   --header-navbar-typography-default: var(--color-blue-900);
-  --header-navbar-typography-active: var(--color-blue-600);
+  --header-navbar-typography-active: var(--color-blue-700);
   --header-navbar-typography-disabled: var(--color-neutral-500);
 }
 

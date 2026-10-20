@@ -903,12 +903,18 @@
   font-family: var(--typography-family-lato);
 }
 
+/* La imagen no depende del tema: el bloque es una isla oscura declarada
+   (`data-theme="dark"` en el <figure>, AuthLayout) y pinta con los tokens
+   de pantalla de ese modo. Antes llevaba blue-800 / blue-600 / blue-300
+   escritos a mano: el mismo color, pero fijo en una regla y sin decir
+   que era a propósito (en claro se leía como una pieza que no seguía el
+   tema). */
 .etf-acceso__imagen {
   position: sticky;
   top: 0;
   height: 100dvh;
   margin: 0;
-  background-color: var(--color-blue-800);
+  background-color: var(--pantalla-superficie);
 }
 
 /* Placeholder hasta que exista la imagen (ver PENDIENTES de AuthLayout). */
@@ -919,12 +925,14 @@
   justify-content: center;
   gap: var(--spacing-12);
   height: 100%;
-  border: var(--border-weight-2) dashed var(--color-blue-600);
-  color: var(--color-blue-300);
+  border: var(--border-weight-2) dashed var(--etf-borde);
+  color: var(--pantalla-acento);
   font-size: var(--typography-size-16);
 }
 
-/* El panel es blanco con el borde izquierdo azul del diseño. */
+/* El panel es blanco con el borde izquierdo azul del diseño. Va en claro
+   en los dos temas (`data-theme="light"`, AuthLayout): el azul es el
+   acento de pantalla de ese modo (blue-700), no el primitivo a mano. */
 .etf-acceso__panel {
   display: flex;
   flex-direction: column;
@@ -933,7 +941,7 @@
   min-height: 100dvh;
   padding: var(--spacing-48) var(--grid-margin) var(--spacing-40);
   background-color: var(--background-tertiary);
-  border-inline-start: var(--border-weight-4) solid var(--color-blue-700);
+  border-inline-start: var(--border-weight-4) solid var(--pantalla-acento);
   color: var(--text-primary);
 }
 
@@ -952,7 +960,7 @@
   font-weight: var(--typography-weight-bold);
   line-height: var(--typography-line-height-1-455);
   letter-spacing: var(--typography-letter-spacing-5);
-  color: var(--color-blue-700);
+  color: var(--pantalla-acento);
 }
 
 .etf-acceso__lema {
@@ -1060,7 +1068,7 @@
 
   .etf-acceso__panel {
     border-inline-start: 0;
-    border-block-start: var(--border-weight-4) solid var(--color-blue-700);
+    border-block-start: var(--border-weight-4) solid var(--pantalla-acento);
   }
 }
 

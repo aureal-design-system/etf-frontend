@@ -33,12 +33,17 @@
 /* §7.3: el archivo fuente no documenta animación ni backdrop. Se
    implementan siguiendo el patrón estándar del componente, que es lo que
    el propio spec pide, y quedan marcados como decisión de
-   implementación, no como especificación. */
+   implementación, no como especificación.
+
+   ⚠️ Corregido: el velo era blue-900 al 75% fijo, así que en claro
+   tendía una cortina azul oscura sobre la página clara. Ahora es el del
+   Backdrop del kit (`backdrop/background 2`, el 50% que usa también el
+   Modal): #0f2144 en oscuro y #f8f8f8 en claro — ver backdrop.css. */
 .drawer-backdrop {
   position: fixed;
   inset: 0;
   z-index: 40;
-  background-color: var(--opacities-blue-900-75);
+  background-color: rgba(var(--backdrop-background), 0.5);
   animation: drawer-fade var(--motion-base) ease;
 }
 

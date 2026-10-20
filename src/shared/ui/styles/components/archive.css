@@ -17,6 +17,9 @@
      se veía). */
   --archive-icon: var(--color-neutral-500);
   --archive-typography: var(--color-blue-900);
+  /* more_vert: `button/iconButton/accent/default` y `/active`. */
+  --archive-action-default: var(--color-teal-600);
+  --archive-action-active: var(--color-teal-700);
 }
 
 [data-theme='dark'] {
@@ -26,6 +29,8 @@
      de confirmar si el color fijo es intencional. */
   --archive-icon: var(--color-neutral-100);
   --archive-typography: var(--color-neutral-50);
+  --archive-action-default: var(--color-teal-500);
+  --archive-action-active: var(--color-teal-600);
 }
 
 .archive {
@@ -76,10 +81,13 @@
 .archive .dropdown-icon__trigger {
   width: var(--icons-size-20);
   height: var(--icons-size-20);
-  color: var(--color-teal-500);
+  /* Era teal-500 / teal-600 directos, los valores del modo oscuro: en
+     claro el ícono daba 2,22:1 sobre la página. `iconButton/accent` en
+     claro es teal/600 (3,61:1) y teal/700 al activarse. */
+  color: var(--archive-action-default);
 }
 
 .archive .dropdown-icon__trigger:hover,
 .archive .dropdown-icon__trigger[aria-expanded='true'] {
-  color: var(--color-teal-600);
+  color: var(--archive-action-active);
 }

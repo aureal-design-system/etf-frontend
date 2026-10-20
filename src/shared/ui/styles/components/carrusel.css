@@ -16,6 +16,35 @@
   --carrusel-step: 12.5625rem;
 }
 
+/* ===================================================================
+   TOKENS — flechas y paginación, uno por modo
+
+   El spec no tipa estos colores (§3, §4). Se toman los pares de la
+   tabla de variables que coinciden con lo que se ve en oscuro:
+
+     Elemento            darkMode           lightMode   (variable)
+     flecha · punto      color/neutral/50   color/blue/900  icon/static/default
+     flecha hover        color/teal/300     color/teal/500  actionIcon/accent/hover
+     punto actual        color/teal/500     color/teal/600  accent/default
+
+   ⚠️ Corregido: los cuatro estaban puestos a mano con el valor oscuro.
+   En modo claro las flechas y los puntos quedaban blancos sobre
+   neutral-60 (1,04:1) y el punto actual teal/500 (2,36:1).
+   =================================================================== */
+
+:root,
+[data-theme='light'] {
+  --carrusel-icon: var(--color-blue-900); /* #061533 */
+  --carrusel-icon-hover: var(--color-teal-500); /* #00b6b8 */
+  --carrusel-dot-current: var(--color-teal-600); /* #058c8e */
+}
+
+[data-theme='dark'] {
+  --carrusel-icon: var(--color-neutral-50); /* #fdfdfd */
+  --carrusel-icon-hover: var(--color-teal-300); /* #56ccce */
+  --carrusel-dot-current: var(--color-teal-500); /* #00b6b8 */
+}
+
 .carrusel {
   display: flex;
   flex-direction: column;
@@ -54,15 +83,15 @@
   padding: 0;
   border: none;
   background: none;
-  /* Spec §3: sin token explícito; se usa neutral-50 por consistencia con
-     los otros íconos de acción del kit, pendiente de confirmar. */
-  color: var(--color-neutral-50);
+  /* Spec §3: sin token explícito; se usa el color de ícono estático del
+     tema (ver la tabla de arriba), pendiente de confirmar. */
+  color: var(--carrusel-icon);
   cursor: pointer;
   transition: color var(--motion-fast), opacity var(--motion-fast);
 }
 
 .carrusel__arrow:hover:not(:disabled) {
-  color: var(--color-teal-300);
+  color: var(--carrusel-icon-hover);
 }
 
 .carrusel__arrow:disabled {
@@ -116,13 +145,13 @@
   padding: 0;
   border: none;
   background: none;
-  color: var(--color-neutral-50);
+  color: var(--carrusel-icon);
   cursor: pointer;
   transition: color var(--motion-fast);
 }
 
 .carrusel__dot[aria-current='true'] {
-  color: var(--color-teal-500);
+  color: var(--carrusel-dot-current);
 }
 
 .carrusel__dot:focus-visible {

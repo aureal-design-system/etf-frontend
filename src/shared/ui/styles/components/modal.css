@@ -26,11 +26,14 @@
 [data-theme='light'] {
   --modal-background: var(--color-neutral-60);
   --modal-icon: var(--color-blue-900);
+  /* La sombra que separa el pie de L / XL: `elevations/shadow/color`. */
+  --modal-footer-sombra: var(--opacities-neutral-900-25);
 }
 
 [data-theme='dark'] {
   --modal-background: var(--color-blue-800);
   --modal-icon: var(--color-neutral-50);
+  --modal-footer-sombra: var(--opacities-blue-900-50);
 }
 
 :root {
@@ -193,17 +196,22 @@
    archivo fuente). L además es de alto fijo 64px con padding asimétrico
    (32px a la izquierda, 16px a la derecha); XL es simétrico (32px) y
    alinea las acciones en los extremos (patrón de paginador
-   "Anterior"/"Siguiente", no de flex-end). */
+   "Anterior"/"Siguiente", no de flex-end).
+
+   ⚠️ Corregido: el color de la sombra iba fijo (blue-900 @ 50%, el valor
+   oscuro de `elevations/shadow/color`). En claro dejaba una mancha azul
+   oscura sobre los botones del pie; ahora sale de `--modal-footer-sombra`
+   (neutral-900 @ 25% en claro), y el oscuro queda igual. */
 .modal--l .modal__footer {
   height: 4rem;
   padding: 0 var(--spacing-16) 0 var(--spacing-32);
-  filter: drop-shadow(0 -0.25rem 0.125rem rgba(6, 21, 51, 0.5));
+  filter: drop-shadow(0 -0.25rem 0.125rem var(--modal-footer-sombra));
 }
 
 .modal--xl .modal__footer {
   padding: var(--spacing-16) var(--spacing-32);
   justify-content: space-between;
-  filter: drop-shadow(0 -0.25rem 0.125rem rgba(6, 21, 51, 0.5));
+  filter: drop-shadow(0 -0.25rem 0.125rem var(--modal-footer-sombra));
 }
 
 /* — Tipos de feedback — §3.2: solo en S, con layout centrado. */

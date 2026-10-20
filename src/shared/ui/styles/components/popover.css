@@ -8,10 +8,10 @@
    `List box`, para que un menú que se abre desde la tabla sea el mismo
    objeto que el panel de un Input o de un Dropdown Icon.
 
-   El glow se resuelve con el tema del DISPARADOR (el root lleva su
-   `data-theme`): sobre una página clara el halo es la sombra blue-900,
-   sobre una oscura el blanco. El contenido va con `data-theme="dark"`
-   porque se apoya sobre el azul en los dos modos.
+   Todo se resuelve con el tema del DISPARADOR (el root lleva su
+   `data-theme`): la caja es blue-700 en oscuro y neutral-50 en claro,
+   el halo es blanco sobre una página oscura y la sombra blue-900 sobre
+   una clara, y el contenido hereda el mismo tema.
    =================================================================== */
 
 .popover {
@@ -113,11 +113,13 @@
   flex-shrink: 0;
 }
 
-/* Pie con las acciones del panel (Limpiar · Aplicar). */
+/* Pie con las acciones del panel (Limpiar · Aplicar). La raya es
+   `divider/tertiary` (blue-600 en oscuro, neutral-200 en claro): antes
+   era blue-600 fijo, una línea oscura sobre la caja clara. */
 .popover__pie {
   display: flex;
   justify-content: flex-end;
   gap: var(--spacing-8);
   padding: var(--spacing-8) var(--spacing-8) var(--spacing-4);
-  border-block-start: var(--border-weight-1) var(--border-style-solid) var(--color-blue-600);
+  border-block-start: var(--border-weight-1) var(--border-style-solid) var(--divider-tertiary);
 }

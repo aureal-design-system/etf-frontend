@@ -41,8 +41,20 @@
   transition: border-color var(--motion-fast);
 }
 
+/* El borde con foco va en `border/base/accent`: teal/500 en oscuro,
+   teal/600 en claro. Era teal-500 directo en los dos modos, que sobre la
+   página clara da 2,22:1 (teal-600: 3,61:1). */
+:root,
+[data-theme='light'] {
+  --searchbar-border-focus: var(--color-teal-600);
+}
+
+[data-theme='dark'] {
+  --searchbar-border-focus: var(--color-teal-500);
+}
+
 .searchbar:focus-within {
-  border-color: var(--color-teal-500);
+  border-color: var(--searchbar-border-focus);
 }
 
 .searchbar__input {
