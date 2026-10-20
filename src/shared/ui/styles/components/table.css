@@ -290,6 +290,43 @@
   display: inline-flex;
 }
 
+/* Chip con filtro aplicado: la ✕ va ADENTRO. El contenedor es la
+   superficie del chip —fondo active, radio 8, alto 28— y adentro van el
+   botón que abre el panel (sin fondo propio) y la ✕, a 8px del borde
+   derecho como el padding del Chip. El glow del hover es del conjunto,
+   no del botón: si no, el halo cortaría el chip a la altura de la ✕. */
+.table__chip--activo {
+  height: 1.75rem; /* 28px — el alto fijo del Chip */
+  padding-inline-end: var(--spacing-8);
+  border-radius: var(--radius-size-8);
+  background-color: var(--chip-background-active);
+  transition: box-shadow var(--motion-fast);
+}
+
+.table__chip--activo:hover {
+  box-shadow: var(--glow-level-1);
+}
+
+/* Sin anillo de foco en el botón del chip de filtro. */
+.table__chip .chip:focus-visible {
+  outline: none;
+}
+
+/* La raya entre el chevron y la ✕ (Divider vertical secondary): 16px de
+   alto, como los dos íconos que separa. */
+.table__chip-divisor {
+  align-self: center;
+  height: var(--icons-size-16);
+}
+
+.table__chip--activo .chip.chip--activo,
+.table__chip--activo .chip:hover:not(:disabled),
+.table__chip--activo .chip:active:not(:disabled) {
+  padding-inline-end: 0;
+  background-color: transparent;
+  box-shadow: none;
+}
+
 /* Un chip con un criterio aplicado se ve como el Chip seleccionado del
    kit. No usa `aria-pressed`: el chip abre un panel, no se activa y
    desactiva, y anunciarlo como botón de alternar sería mentirle al

@@ -7,6 +7,7 @@ import Checkbox from '../Checkbox'
 import CircularButton from '../CircularButton'
 import ComboBox from '../ComboBox'
 import DatePickerInput from '../DatePickerInput'
+import Divider from '../Divider'
 import Drawer from '../Drawer'
 import Input from '../Input'
 import Popover from '../Popover'
@@ -113,8 +114,10 @@ const opciones = (def) =>
 /** Cómo se lee un valor aplicado, en el chip y en el Result Summary. */
 function resumen(def, valor) {
   if (def.type === 'multiselect') {
+    // Uno de los valores y el resto como contador, entre paréntesis como
+    // el Chip `select` del kit: «5 % (+1)».
     const etiquetas = valor.map((v) => opcionDe(def, v)?.label ?? v)
-    return etiquetas.length === 1 ? etiquetas[0] : `${etiquetas[0]} +${etiquetas.length - 1}`
+    return etiquetas.length === 1 ? etiquetas[0] : `${etiquetas[0]} (+${etiquetas.length - 1})`
   }
   if (def.type === 'dateRange') {
     if (valor.from && valor.to && valor.from !== valor.to) return `${valor.from} – ${valor.to}`
@@ -442,6 +445,10 @@ function ChipFiltro({ criterio, valores, onAplicar }) {
   // Las dos ruedas de un rango de horas no entran en los 360 del Popover.
   const conHoras = criterio.defs.length > 1 && criterio.defs.every((d) => d.type === 'time')
 
+  // Con filtro aplicado, la ✕ va ADENTRO del chip: el contenedor
+  // `.table__chip--activo` es la superficie (fondo active, radio, glow) y
+  // lleva dos botones hermanos —abrir el panel y quitar—, porque un
+  // botón anidado en otro es HTML inválido.
   return (
     <span className={['table__chip', activo && 'table__chip--activo'].filter(Boolean).join(' ')}>
       <span ref={anclaRef} className="table__chip-ancla">
@@ -468,10 +475,12 @@ function ChipFiltro({ criterio, valores, onAplicar }) {
           </span>
         </button>
       </span>
+      {/* Raya entre el chevron y la ✕: separa «abrir» de «quitar». */}
+      {activo && <Divider type="secondary" position="vertical" className="table__chip-divisor" aria-hidden="true" />}
       {activo && (
         <TooltipTrigger label={`Quitar el filtro ${criterio.label}`}>
           <ActionIcon
-            type="accent"
+            type="base"
             size={16}
             icon={<CloseIcon />}
             label={`Quitar el filtro ${criterio.label}`}
@@ -580,8 +589,8 @@ function ChipsConDesborde({ criterios, valores, onAplicar, onVerTodos }) {
         {criterios.map((c) => {
           const texto = resumenCriterio(c, valores)
           return (
-            <span className="table__chip" key={c.id}>
-              <span className="chip chip--text">
+            <span className={['table__chip', texto !== null && 'table__chip--activo'].filter(Boolean).join(' ')} key={c.id}>
+              <span className={['chip', 'chip--text', texto !== null && 'chip--activo'].filter(Boolean).join(' ')}>
                 <span className="chip__label">
                   {texto !== null ? (
                     <>
@@ -595,7 +604,12 @@ function ChipsConDesborde({ criterios, valores, onAplicar, onVerTodos }) {
                   <ChevronDownIcon />
                 </span>
               </span>
-              {texto !== null && <span className="table__chip-medida-quitar" />}
+              {texto !== null && (
+                <>
+                  <span className="divider divider--secondary divider--vertical table__chip-divisor" />
+                  <span className="table__chip-medida-quitar" />
+                </>
+              )}
             </span>
           )
         })}
@@ -794,10 +808,13 @@ export default function TableFilters({
           {searchable && <Busqueda valor={busqueda} onBuscar={onBuscar} />}
           {conDrawer && (
             <TooltipTrigger label={cantidadActivos ? `Filtros (${cantidadActivos} aplicados)` : 'Filtros'}>
+              {/* Siempre tertiary: los filtros aplicados se cuentan en el
+                  badge, no cambiando el color del botón. */}
               <CircularButton
-                type={cantidadActivos ? 'primary' : 'tertiary'}
+                type="tertiary"
                 size="medium"
                 icon={<FilterIcon />}
+                badge={cantidadActivos}
                 label={cantidadActivos ? `Filtros, ${cantidadActivos} aplicados` : 'Filtros'}
                 aria-haspopup="dialog"
                 aria-expanded={drawerAbierto}

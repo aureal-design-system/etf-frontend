@@ -1,4 +1,5 @@
 import { useCallback, useRef, useState } from 'react'
+import Badge from './Badge'
 import Listbox from './Listbox'
 import useDismiss from './useDismiss'
 
@@ -16,6 +17,12 @@ import useDismiss from './useDismiss'
  * Spec §4: la variante tertiary/small del kit desplaza el panel 2px a la
  * izquierda (right: -2px). El propio spec sugiere unificar a right: 0,
  * así que no se replica.
+ *
+ * `badge`: un contador sobre la esquina superior derecha (Badge
+ * number/s; 0 o vacío no se muestra, más de 99 pasa a «99+»). Lo usa la
+ * fila de filtros de la Table para decir cuántos hay aplicados. Es
+ * decorativo: el número también tiene que estar en `label`, que es lo
+ * que lee el lector de pantalla. No cambia el `type` del botón.
  */
 export default function CircularButton({
   type = 'primary',
@@ -24,6 +31,7 @@ export default function CircularButton({
   label,
   options = null,
   onSelect,
+  badge = null,
   className = '',
   ...rest
 }) {
@@ -43,6 +51,11 @@ export default function CircularButton({
       onClick={options ? () => setOpen((o) => !o) : rest.onClick}
     >
       <span className="circular-btn__icon">{icon}</span>
+      {badge !== null && badge !== undefined && (
+        <Badge type="number" size="s" className="circular-btn__badge" aria-hidden="true">
+          {badge}
+        </Badge>
+      )}
     </button>
   )
 
