@@ -25,6 +25,10 @@ export class HttpSimulationRepository implements SimulationRepository {
     await this.http.post(`/__sim/orders/${encodeURIComponent(ordenId)}/escenario`, { escenario })
   }
 
+  async escenarioPcf(escenario: string) {
+    await this.http.post('/__sim/pcf/escenario', { escenario })
+  }
+
   usuarios() {
     return this.http.get<{ password: string; usuarios: UsuarioDePrueba[] }>('/__sim/usuarios')
   }

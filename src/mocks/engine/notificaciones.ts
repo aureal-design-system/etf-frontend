@@ -181,7 +181,8 @@ export function derivarNotificaciones(ctx) {
           titulo: a.estado === 'ACTIVA' ? `Caja aprobó a ${ap} en ${a.etfId}` : `Caja rechazó la autorización de ${ap} en ${a.etfId}`,
           texto: a.estado === 'ACTIVA' ? `${ap} ya puede operar ${a.etfId}.` : `Motivo: ${a.motivo}`,
           at: a.resueltaAt,
-          destino: '/gestion-aps',
+          // Sin «Gestión de APs» (HU v2 R1, OKTA): el aviso lleva al inicio.
+          destino: '/panel',
         })
       }
       if (rol === 'AP' && a.entidadId === entidad) {

@@ -23,13 +23,13 @@ import { AUTORIZACIONES_INICIALES } from './data/authorizations'
 import { entidad, nombreEntidad } from './data/entities'
 import { etf, ETFS } from './data/instruments'
 import { ORDENES_INICIALES } from './data/orders'
-import { PCFS_INICIALES } from './data/pcf'
+import { aplicarEscenarioPcf, PCFS_INICIALES, type EscenarioPcf } from './data/pcf'
 import { USUARIOS } from './data/users'
 import { derivarOrden } from './engine/liquidacion'
 import { relojSimulado } from './http/reloj'
 
 const CLAVE = 'etf.mock'
-const VERSION = 6
+const VERSION = 7
 
 const inicial = () => ({
   version: VERSION,
@@ -38,6 +38,8 @@ const inicial = () => ({
   leidas: {} as Record<string, string[]>, // { [userId]: [notifId] }
   /** MOCK: forzar errores para ver los estados de error en la demo. */
   fallas: { carga: false, accion: false },
+  /** MOCK: estado del PCF de hoy de ARGBL (`data/pcf.ts`, ESCENARIOS_PCF). */
+  escenarioPcf: { id: 'RECIBIDO' as EscenarioPcf, elegidoAt: null as string | null },
   contadores: { ORDEN: 106, AUT: 11, NOTIF: 1 } as Record<string, number>,
 })
 
@@ -75,7 +77,7 @@ export const db = {
     guardar()
   },
   /** Todos los PCF: los que entraron por la API de ingesta del Emisor. */
-  pcfs: (): any[] => PCFS_INICIALES,
+  pcfs: (): any[] => aplicarEscenarioPcf(PCFS_INICIALES, estado.escenarioPcf.id, estado.escenarioPcf.elegidoAt),
   siguienteId(clave: string): number {
     estado.contadores[clave] += 1
     guardar()

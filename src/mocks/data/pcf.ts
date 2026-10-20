@@ -251,3 +251,61 @@ function generar() {
 }
 
 export const PCFS_INICIALES = generar()
+
+/* ─── Escenario del PCF de hoy de ARGBL (simulación) ─────────────── */
+
+/**
+ * MOCK: los estados del PCF del día del diseño del Emisor (ARGBL, Quinto).
+ * Se eligen en «Hora simulada › PCF de hoy de ARGBL». Cambia el dato para
+ * todos los roles, como lo haría el backend; cada rol lo muestra a su
+ * manera (el AP no ve el detalle de un PCF inválido).
+ *
+ *   RECIBIDO       la v1 de las 08:35, válida (el dato de siempre)
+ *   SIN_RECIBIR    el Emisor todavía no lo publicó
+ *   INVALIDO       llegó una v1 sin campos obligatorios: no reemplaza al
+ *                  último válido (HU-1.2)
+ *   NUEVA_VERSION  la v1 válida y, desde que se elige el escenario, una v2
+ *                  válida con otros cierres: la pantalla avisa sin
+ *                  reemplazar lo que se está mirando
+ */
+export const ESCENARIOS_PCF = [
+  { id: 'RECIBIDO', label: 'Recibido y válido' },
+  { id: 'SIN_RECIBIR', label: 'Sin recibir' },
+  { id: 'INVALIDO', label: 'Inválido' },
+  { id: 'NUEVA_VERSION', label: 'Nueva versión' },
+] as const
+
+export type EscenarioPcf = (typeof ESCENARIOS_PCF)[number]['id']
+
+const ETF_ESCENARIO = 'ARGBL'
+
+export function aplicarEscenarioPcf(lista: any[], escenario: EscenarioPcf, elegidoAt: string | null) {
+  if (!escenario || escenario === 'RECIBIDO') return lista
+  const esHoy = (p) => p.etfId === ETF_ESCENARIO && p.fecha === HOY_MOCK
+  const v1 = lista.find((p) => esHoy(p) && p.version === 1)
+  const resto = lista.filter((p) => !esHoy(p))
+  if (!v1 || escenario === 'SIN_RECIBIR') return resto
+  if (escenario === 'INVALIDO') {
+    const faltantes = { YPFD: ['margen'], LOMA: ['pct'] }
+    return [
+      ...resto,
+      {
+        ...v1,
+        estado: 'RECHAZADO',
+        motivoRechazo: 'Faltan campos obligatorios en 2 especies (YPFD: margen · LOMA: % del portfolio).',
+        especiesAfectadas: Object.keys(faltantes),
+        distribucion: null,
+        composicion: v1.composicion.map((e) => ({ ...e, faltantes: faltantes[e.ticker] ?? [] })),
+      },
+    ]
+  }
+  // NUEVA_VERSION: la v2 llega en el momento en que se eligió el escenario.
+  const v2 = {
+    ...v1,
+    id: v1.id.replace(/-1$/, '-2'),
+    version: 2,
+    recibidoAt: elegidoAt ?? v1.recibidoAt,
+    composicion: v1.composicion.map((e, k) => ({ ...e, precioCierre: Math.round(e.precioCierre * factorDia(3, k) * 100) / 100 })),
+  }
+  return [...resto, v1, v2]
+}

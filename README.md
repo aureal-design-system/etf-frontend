@@ -39,7 +39,8 @@ Variables en `.env` (ver `.env.example` y [doc 02 §10](./docs/02-arquitectura-f
 
 | Usuario | Qué permite probar |
 |---|---|
-| `emisor.galicia` | Emisor de ARGTR (PCF válido) y ARGBND (PCF rechazado: operatoria suspendida); gestión de APs; historial de PCF |
+| `emisor.quinto` | Emisor de ARGBL: «PCF del día» e «Historial de PCF» del diseño en alta. Los estados del PCF de hoy (recibido, sin recibir, inválido, nueva versión) se eligen en «Hora simulada › PCF de ARGBL». Camino con error (Alerts, no Toasts): «Simular error de carga» con la pantalla abierta → «No pudimos actualizar…»; recargando la página → «No pudimos cargar…»; en el historial, abrir el detalle con el error activo → alerta en el modal; «Inválido» / «Sin recibir» → aviso en el historial de por qué falta el PCF de hoy |
+| `emisor.galicia` | Emisor de ARGTR (PCF válido) y ARGBND (PCF rechazado: operatoria suspendida); historial de PCF |
 | `ap.santander` | AP en ARGBL, ARGTR y BLZCD: alta, modificación y cancelación de órdenes. ARGBL trae el contenido del maquetado del PCF del AP |
 | `ap.macro` | Segundo AP de ARGTR: no ve las órdenes de Santander |
 | `balanz.operador` | Multi-rol (Emisor de BLZCD · AP en ARGTR): selección y cambio de rol |
@@ -69,7 +70,7 @@ Los datos de la API mock (órdenes, autorizaciones, PCF cargados, notificaciones
 | F02 | `/pcf`, `/pcf/:etfId` | PCF del día | Table (búsqueda, orden), Panel, Alert, Tag, ButtonDropdown (ETF, Descargar) |
 | F02 | `/pcf/:etfId/version/:pcfId` | Versión histórica (lectura) | Ídem + Alert «No es el vigente» |
 | F02 | `/pcf/:etfId/historial` | Historial de PCF | Table (filtros fecha desde/hasta + estado, fila clickeable) |
-| F03 | `/gestion-aps` | Gestión de APs (Emisor) | Table, Drawer, Searchbar, Radiobutton, Tag, Modal |
+| F03 | `/gestion-aps` | Gestión de APs (sin rol desde HU v2: se administra en OKTA) | Table, Drawer, Searchbar, Radiobutton, Tag, Modal |
 | F03 | `/autorizaciones` | Autorizaciones (Caja) | Tabs, Table (filtros), Button, Modal, Input textArea |
 | F04/F05 | `/ordenes/nueva/:tipo` | Nueva orden de creación / destrucción | Radiobutton, Input + CircularButton (−/+), Accordion, Drawer, Table, Alert, Modal, Panel |
 | F04 | `/ordenes/:id/editar` | Modificar orden | Ídem, con antes / después |

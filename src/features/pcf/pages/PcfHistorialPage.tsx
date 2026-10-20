@@ -35,6 +35,7 @@ import { ButtonDropdown, Table } from '../../../shared/ui'
 import { usePcfHistorial } from '../hooks/usePcf'
 import DetallePcfModal from '../components/DetallePcfModal'
 import HistorialPcfAp from '../components/HistorialPcfAp'
+import HistorialPcfEmisor from '../components/HistorialPcfEmisor'
 import { useEtfActivo } from '../../etf/hooks/useEtfActivo'
 import Icon from '../../../shared/components/Icon'
 import PageHeader from '../../../shared/components/PageHeader'
@@ -48,8 +49,9 @@ import { aDate, fmtFecha, fmtHora, isoFecha } from '../../../shared/format/forma
 /**
  * Subsección «Historial» de PCF (menú PCF › Historial). Una vista por rol:
  * el AP ve «PCF publicados · últimos 7 días hábiles» (Figma 2218:951,
- * HistorialPcfAp); Emisor y Caja, todas las versiones con su validación y
- * distribución. Las dos abren el mismo detalle (DetallePcfModal).
+ * HistorialPcfAp); el Emisor, su propia versión del diseño en alta
+ * (HistorialPcfEmisor, HU-1.7); Caja, todas las versiones con su
+ * validación y distribución. Todas abren el mismo detalle (DetallePcfModal).
  * Sin ETF en la ruta (`/pcf/historial`, el destino del menú) abre el ETF activo.
  */
 export default function PcfHistorialPage() {
@@ -57,6 +59,7 @@ export default function PcfHistorialPage() {
   const { rol } = useAuth()
   if (!etfId) return <HistorialDelEtfActivo />
   if (rol === 'AP') return <HistorialPcfAp key={etfId} etfId={etfId} />
+  if (rol === 'EMISOR') return <HistorialPcfEmisor key={etfId} etfId={etfId} />
   return <HistorialPcfVersiones />
 }
 

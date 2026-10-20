@@ -28,6 +28,10 @@
  *   «Solo consulta. Las órdenes se registran contra el PCF vigente del día.»
  *     → nota lato/12
  *
+ * PAGINACIÓN (`paginacion`)
+ *   'auto' (default, AP): sólo con más de 10 especies, a pedido del usuario.
+ *   'siempre' (Emisor): la captura del Emisor muestra «1 - 6 de 6».
+ *
  * SCROLL Y RESPONSIVE (pedido: «scroll a la tabla, horizontal y vertical,
  * pensá mucho en el responsive»)
  *   - La modal toma el alto de su contenido (un PCF de pocas especies se ve
@@ -62,10 +66,12 @@ import { columnasComposicion, itemsValuacion, totalComposicion } from './composi
 
 interface Props {
   pcfId: string
+  /** 'auto': paginación sólo con más de 10 especies (AP) · 'siempre': como la captura del Emisor. */
+  paginacion?: 'auto' | 'siempre'
   onCerrar: () => void
 }
 
-export default function DetallePcfModal({ pcfId, onCerrar }: Props) {
+export default function DetallePcfModal({ pcfId, paginacion = 'auto', onCerrar }: Props) {
   const carga = usePcfVersion(pcfId)
   const d = carga.data
   const pcf = d?.pcf
@@ -144,7 +150,7 @@ export default function DetallePcfModal({ pcfId, onCerrar }: Props) {
                   getRowId={(r) => r.ticker}
                   getRowLabel={(r) => `${r.ticker} · ${r.descripcion}`}
                   pageSize={10}
-                  pagination={val.filas.length > 10}
+                  pagination={paginacion === 'siempre' || val.filas.length > 10}
                   totalRow={totalComposicion(val)}
                 />
               </ContextoPanel.Provider>

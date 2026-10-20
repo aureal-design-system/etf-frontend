@@ -423,6 +423,33 @@
   font-weight: var(--typography-weight-bold);
 }
 
+/* — PCF del día e Historial de PCF (Emisor, capturas del 20/10/2026) —
+   Clases propias del Emisor: mismas medidas que las del AP hoy, pero
+   separadas para que un cambio en una pantalla no mueva la otra. */
+.etf-pcf-emisor__etf {
+  width: 19rem; /* layout: el ancho del selector en las capturas */
+}
+
+.etf-pcf-emisor__meta {
+  font-size: var(--typography-size-12);
+  line-height: var(--typography-line-height-1-5);
+}
+
+/* Pantallas muy grandes (1920px o más): un poco más grande. */
+@media (width >= 120rem) {
+  .etf-pcf-emisor__meta {
+    font-size: var(--typography-size-14);
+  }
+}
+
+.etf-pcf-emisor__meta > span {
+  white-space: nowrap;
+}
+
+.etf-pcf-emisor__meta strong {
+  font-weight: var(--typography-weight-bold);
+}
+
 /* — Nueva orden (modal L) — */
 /* El body del Modal L reserva el lado derecho para el scrollbar (sin
    padding): el contenido pone el suyo. */

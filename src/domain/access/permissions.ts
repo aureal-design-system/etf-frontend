@@ -67,7 +67,8 @@ const ACCIONES_POR_ROL: Record<Rol, Accion[]> = {
     'ordenes.columnaAp',
     'liquidacion.ver',
     'liquidacion.filtroAp',
-    'aps.gestionar',
+    // Sin 'aps.gestionar' (20/10/2026): HU v2 R1 — usuarios y roles se
+    // administran en OKTA; la plataforma no tiene gestión de APs.
     'cronograma.ver',
     'notificaciones.ver',
   ],

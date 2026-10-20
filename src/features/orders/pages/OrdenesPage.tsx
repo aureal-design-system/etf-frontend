@@ -101,7 +101,7 @@ function OrdenesGestion() {
           onAction: () => navigate(v.abierta ? '/ordenes/nueva/creacion' : '/pcf'),
         }
       : rol === 'EMISOR'
-        ? { title: 'Los APs de tus ETFs todavía no cargaron órdenes.', description: 'Revisá qué APs están autorizados en cada ETF.', actionLabel: 'Gestión de APs', onAction: () => navigate('/gestion-aps') }
+        ? { title: 'Los APs de tus ETFs todavía no cargaron órdenes.', description: 'Cuando los APs de tus ETFs carguen órdenes las vas a ver acá.' }
         : { title: 'No hay órdenes.', description: 'Cuando los APs carguen órdenes las vas a ver acá.' }
 
   const columnas = [

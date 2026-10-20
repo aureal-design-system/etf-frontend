@@ -7,13 +7,15 @@
  *   POST /__sim/reset               datos y hora al inicio
  *   POST /__sim/fallas              { carga?: boolean, accion?: boolean }
  *   POST /__sim/orders/:id/escenario { escenario }
+ *   POST /__sim/pcf/escenario       { escenario } PCF de hoy de ARGBL
  *   GET  /__sim/usuarios            usuarios de prueba (login temporal)
  *   POST /__sim/login-como          { username } → token (la documentación
  *                                   del design system abre cada pantalla así)
  */
 import { http } from 'msw'
 import { PASSWORD_MOCK, USUARIOS } from '../data/users'
-import { db, usuarioPorUsername } from '../db'
+import { ESCENARIOS_PCF } from '../data/pcf'
+import { ahoraIso, db, usuarioPorUsername } from '../db'
 import { ESCENARIOS } from '../engine/liquidacion'
 import { noEncontrado } from '../http/errors'
 import { relojSimulado, ATAJOS_RELOJ } from '../http/reloj'
@@ -23,7 +25,7 @@ import { emitirToken } from '../http/session'
 const publico = { ms: 0, publico: true }
 
 export const simulationHandlers = [
-  http.get(api('/__sim/estado'), ruta(() => ({ fallas: db.get().fallas, atajos: ATAJOS_RELOJ, escenarios: ESCENARIOS }), publico)),
+  http.get(api('/__sim/estado'), ruta(() => ({ fallas: db.get().fallas, atajos: ATAJOS_RELOJ, escenarios: ESCENARIOS, escenariosPcf: ESCENARIOS_PCF, escenarioPcf: db.get().escenarioPcf.id }), publico)),
   http.post(
     api('/__sim/clock'),
     ruta(({ body }) => {
@@ -56,6 +58,15 @@ export const simulationHandlers = [
       db.mutar((s) => {
         const o = s.ordenes.find((x) => x.id === params.id)
         if (o) o.escenario = body.escenario
+      })
+    }, publico),
+  ),
+  http.post(
+    api('/__sim/pcf/escenario'),
+    ruta(({ body }) => {
+      if (!ESCENARIOS_PCF.some((e) => e.id === body.escenario)) throw noEncontrado(`No existe el escenario ${body.escenario}.`)
+      db.mutar((s) => {
+        s.escenarioPcf = { id: body.escenario, elegidoAt: ahoraIso() }
       })
     }, publico),
   ),

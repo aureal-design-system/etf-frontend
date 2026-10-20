@@ -297,6 +297,11 @@
   visibility: hidden;
   pointer-events: none;
   white-space: nowrap;
+  /* Sin esto la copia (todos los chips en una fila) ensanchaba la página
+     y aparecía scroll horizontal en S. `clip` no suma al área scrolleable
+     y los chips conservan su ancho (nowrap = min-content). */
+  inset-inline-end: 0;
+  overflow: clip;
 }
 
 /* El lugar de la ✕ de un chip con filtro aplicado (ActionIcon de 16px). */

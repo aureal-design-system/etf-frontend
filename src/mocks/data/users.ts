@@ -16,7 +16,16 @@ export const USUARIOS = [
     email: 'lfernandez@galicia.demo',
     entityId: 'galicia',
     resumen: 'Emisor de ARGTR y ARGBND',
-    prueba: 'Emisor con dos ETFs, uno con PCF válido y otro rechazado; gestión de APs.',
+    prueba: 'Emisor con dos ETFs, uno con PCF válido y otro rechazado.',
+  },
+  {
+    id: 'u-emisor-quinto',
+    username: 'emisor.quinto',
+    displayName: 'Paula Medina',
+    email: 'pmedina@quinto.demo',
+    entityId: 'quinto',
+    resumen: 'Emisor de ARGBL',
+    prueba: 'PCF del día e historial del Emisor (diseño en alta). Los estados del PCF de hoy se eligen en «Hora simulada».',
   },
   {
     id: 'u-ap-santander',

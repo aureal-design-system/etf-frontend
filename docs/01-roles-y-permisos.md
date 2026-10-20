@@ -81,7 +81,7 @@ Leyenda: ✅ disponible · 🔒 visible pero bloqueado por regla de negocio con 
 | Orden: detalle e instrucciones | ✅ | ✅ | ✅ |
 | Monitor de liquidación | ✅ sus ETFs | ✅ sus órdenes | ✅ todo |
 | Monitor: filtro por AP | ✅ | — | ✅ |
-| Gestión de APs | ✅ | — | — |
+| Gestión de APs | — (HU v2 R1: se administra en OKTA, 20/10/2026) | — | — |
 | Autorizaciones de AP (aprobar/rechazar) | — | — | ✅ |
 | Cronograma | ✅ | ✅ | ✅ |
 | Notificaciones | ✅ | ✅ | ✅ |
@@ -94,7 +94,7 @@ Leyenda: ✅ disponible · 🔒 visible pero bloqueado por regla de negocio con 
 | PCF del día | ✅ | ✅ | ✅ |
 | Órdenes | ✅ (lectura) | ✅ (con "Nueva orden") | ✅ (lectura) |
 | Liquidación | ✅ | ✅ | ✅ |
-| Gestión de APs | ✅ | — | — |
+| Gestión de APs | — (OKTA) | — | — |
 | Autorizaciones | — | — | ✅ con contador de pendientes |
 | Cronograma | ✅ | ✅ | ✅ |
 

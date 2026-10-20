@@ -19,6 +19,8 @@
  *
  * CONTENIDO
  *   AP → el diseño en alta (`components/PcfDelDiaAp`, Figma 2102:15287).
+ *   Emisor → el diseño en alta (`components/PcfDelDiaEmisor`, capturas del
+ *   20/10/2026). Caja → esta página (versiones, distribución, descarga).
  *   Encabezado → PageHeader con StatusBadge de validación y de distribución
  *   ETF → ButtonDropdown con el estado de cada ETF (EtfSelector, doc 02 §6)
  *   Versión histórica → Alert informative «No es el vigente» + «Volver al PCF de hoy»
@@ -55,6 +57,8 @@ import { Alert, Button, ButtonDropdown, Panel, Table } from '../../../shared/ui'
 import { useEtfActivo } from '../../etf/hooks/useEtfActivo'
 import { useInstrumentos } from '../../etf/hooks/useInstrumentos'
 import PcfDelDiaAp from '../components/PcfDelDiaAp'
+import PcfDelDiaEmisor from '../components/PcfDelDiaEmisor'
+import AlertaDeCarga from '../components/AlertaDeCarga'
 import { useDescargarPcf, usePcfDelDia, usePcfVersion } from '../hooks/usePcf'
 import Icon from '../../../shared/components/Icon'
 import PageHeader from '../../../shared/components/PageHeader'
@@ -72,6 +76,7 @@ import { ventanaDe } from '../../../domain/jornada/ventana'
 
 export default function PcfPage() {
   const { etfId, pcfId } = useParams()
+  const { rol } = useAuth()
   const etfs = useInstrumentos('pcf.ver')
   const [etfActivo, elegirEtfActivo] = useEtfActivo(etfs.data?.map((e) => e.id))
 
@@ -84,6 +89,15 @@ export default function PcfPage() {
   if (!etfId) {
     if (etfs.isLoading) return <PcfEsqueleto />
     if (etfs.error) {
+      // Emisor: el camino con error de sus pantallas es un Alert (AlertaDeCarga).
+      if (rol === 'EMISOR') {
+        return (
+          <>
+            <PageHeader migas={[{ label: 'Inicio', ruta: '/panel' }, { label: 'PCF' }]} titulo="PCF del día" />
+            <AlertaDeCarga tipo="inicial" que="tus ETF" error={etfs.error} onReintentar={() => etfs.refetch()} impacto="el PCF del día" />
+          </>
+        )
+      }
       return (
         <>
           <PageHeader migas={[{ label: 'Inicio', ruta: '/panel' }, { label: 'PCF del día' }]} titulo="PCF del día" />
@@ -109,7 +123,61 @@ export default function PcfPage() {
     return <Navigate to={`/pcf/${primero}`} replace />
   }
 
+  // Emisor: su propia pantalla (no comparte la del AP ni la de Caja).
+  if (rol === 'EMISOR' && !pcfId) return <PcfEmisor key={etfId} etfId={etfId} etfs={etfs.data ?? []} errorEtfs={etfs.error} onReintentarEtfs={() => etfs.refetch()} />
+
   return <PcfDetalle key={`${etfId}-${pcfId ?? 'hoy'}`} etfId={etfId} pcfId={pcfId} etfs={etfs.data ?? []} />
+}
+
+/** Sólo se avisa (sin reemplazar) cuando hay un PCF válido a la vista y llega otra versión válida. */
+const esOtraVersionValida = (visto, nuevo) =>
+  Boolean(visto?.estado === 'VALIDO' && nuevo?.estado === 'VALIDO' && visto.pcf && nuevo.pcf && nuevo.pcf.id !== visto.pcf.id)
+
+/**
+ * PCF del día del Emisor: datos y aviso de nueva versión. La pantalla es
+ * `PcfDelDiaEmisor`. F02: el PCF que cambia mientras se mira nunca se
+ * reemplaza sin avisar; cualquier otro cambio (no llegó, llegó inválido)
+ * se muestra solo.
+ */
+function PcfEmisor({ etfId, etfs, errorEtfs, onReintentarEtfs }) {
+  const carga = usePcfDelDia(etfId)
+  const [mostrado, setMostrado] = useState(null)
+
+  useEffect(() => {
+    if (carga.data && !esOtraVersionValida(mostrado, carga.data)) setMostrado(carga.data)
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [carga.data])
+
+  const d = mostrado ?? carga.data
+  const nueva = esOtraVersionValida(d, carga.data) ? carga.data : null
+
+  return (
+    <PcfDelDiaEmisor
+      etfId={etfId}
+      etfs={etfs}
+      d={d}
+      cargando={carga.isLoading}
+      error={carga.error}
+      onReintentar={() => carga.refetch()}
+      errorEtfs={errorEtfs}
+      onReintentarEtfs={onReintentarEtfs}
+      avisos={
+        nueva && (
+          <div className="layout-span-12">
+            <Alert
+              feedback="informative"
+              size="large"
+              title="Hay una nueva versión del PCF."
+              description={`Recibimos la versión ${nueva.pcf.version} de ${etfId}. Actualizá para ver la composición vigente.`}
+              closeIcon={false}
+              actionLabel="Actualizar"
+              onAction={() => setMostrado(nueva)}
+            />
+          </div>
+        )
+      }
+    />
+  )
 }
 
 function PcfEsqueleto() {
@@ -139,12 +207,12 @@ function PcfDetalle({ etfId, pcfId, etfs }) {
   // Si no había PCF (todavía no se publicó), el que llega se muestra solo:
   // no hay nada que «reemplazar».
   useEffect(() => {
-    if (carga.data && (!mostrado || historico || !mostrado.pcf)) setMostrado(carga.data)
+    if (carga.data && (historico || !esOtraVersionValida(mostrado, carga.data))) setMostrado(carga.data)
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [carga.data])
 
   const d = mostrado ?? carga.data
-  const hayNuevaVersion = !historico && d && carga.data && carga.data.pcf?.id !== d.pcf?.id
+  const hayNuevaVersion = !historico && esOtraVersionValida(d, carga.data)
 
   const migas = [
     { label: 'Inicio', ruta: '/panel' },

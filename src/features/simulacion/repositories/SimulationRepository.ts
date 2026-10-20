@@ -8,6 +8,9 @@ export interface EstadoSimulacion {
   fallas: { carga: boolean; accion: boolean }
   atajos: { id: string; label: string; valor: string }[]
   escenarios: Record<string, { id: string; label: string }[]>
+  /** Estados posibles del PCF de hoy de ARGBL y el elegido. */
+  escenariosPcf: { id: string; label: string }[]
+  escenarioPcf: string
 }
 
 export interface UsuarioDePrueba {
@@ -23,6 +26,7 @@ export interface SimulationRepository {
   reiniciar(): Promise<void>
   fallas(cambio: { carga?: boolean; accion?: boolean }): Promise<void>
   escenarioDeOrden(ordenId: string, escenario: string): Promise<void>
+  escenarioPcf(escenario: string): Promise<void>
   usuarios(): Promise<{ password: string; usuarios: UsuarioDePrueba[] }>
   /** Entra con un usuario de prueba sin contraseña (documentación del design system). */
   loginComo(username: string): Promise<TokenSesion>

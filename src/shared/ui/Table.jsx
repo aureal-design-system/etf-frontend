@@ -170,6 +170,11 @@ export default function Table({
   // — Estados de la grilla —
   loading = false,
   error = null,
+  /** Vacío sin datos y sin resultados. Opcionales del vacío filtrado
+   *  (ETF Emisor · Historial de PCF, 20/10/2026): `filteredActionLabel` /
+   *  `filteredActionIcon` cambian el botón «Limpiar filtros» (que sigue
+   *  limpiando), y `filteredDescription` puede ser una función
+   *  `(filtros, búsqueda) => texto`. */
   emptyState,
   emptyMessage,
   /** Fila de totales: `{ [columnId]: contenido }`. Va siempre al final de
@@ -738,8 +743,15 @@ export default function Table({
                 size={tamanoEstado}
                 illustrationType={emptyState?.filteredIllustrationType ?? 'no results'}
                 title={emptyState?.filteredTitle ?? 'No encontramos resultados para los filtros aplicados.'}
-                description={emptyState?.filteredDescription ?? 'Probá con otros criterios o limpiá los filtros.'}
-                primaryAction="Limpiar filtros"
+                description={
+                  // Una función arma el texto con los filtros aplicados
+                  // (ej. «Entre el 10/10 y el 12/10 no hubo días hábiles»).
+                  (typeof emptyState?.filteredDescription === 'function'
+                    ? emptyState.filteredDescription(estado.filters, estado.search)
+                    : emptyState?.filteredDescription) ?? 'Probá con otros criterios o limpiá los filtros.'
+                }
+                primaryAction={emptyState?.filteredActionLabel ?? 'Limpiar filtros'}
+                primaryIcon={emptyState?.filteredActionIcon}
                 onPrimary={restablecer}
               />
             ) : (

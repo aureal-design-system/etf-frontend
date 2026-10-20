@@ -7,7 +7,7 @@
  * panel de opciones (Listbox). Habla con la API mock (`/__sim/*`), no con
  * `src/mocks/` directo: mueve la hora del «servidor», reinicia la
  * simulación, fuerza errores de carga y de acción (para ver los estados
- * de error) y vence la sesión.
+ * de error), elige el estado del PCF de hoy de ARGBL y vence la sesión.
  */
 import { CircularButton } from '../../shared/ui'
 import Icon from '../../shared/components/Icon'
@@ -32,6 +32,15 @@ export default function ClockControl() {
       }),
     [fallas.carga ? 'Quitar error de carga' : 'Simular error de carga']: () => simular.mutate((s) => s.fallas({ carga: !fallas.carga })),
     [fallas.accion ? 'Quitar error al confirmar' : 'Simular error al confirmar']: () => simular.mutate((s) => s.fallas({ accion: !fallas.accion })),
+    // PCF de hoy de ARGBL: los estados del PCF del día del Emisor (emisor.quinto).
+    ...Object.fromEntries(
+      (estado.data?.escenariosPcf ?? []).map((e) => [
+        `PCF de ARGBL: ${e.label}${e.id === estado.data?.escenarioPcf ? ' (actual)' : ''}`,
+        // Sin Toast: el cambio lo avisa el Alert de la pantalla (sin recibir,
+        // inválido, nueva versión), que es el que cumple la función.
+        () => simular.mutate((s) => s.escenarioPcf(e.id)),
+      ]),
+    ),
     'Vencer la sesión': forzarVencimiento,
   }
 
