@@ -28,7 +28,7 @@
  *   El resto, uno por columna.
  *   «PCF publicados» + «i» (InfoToggletip «Últimos 7 días hábiles», como
  *   las demás tablas) + «Del … al …» → Table del kit
- *   Columnas: Fecha operativa («14/10/2026 · mié») · PCF · Estado (Tag
+ *   Columnas: Fecha operativa («14/10/2026», sin el día de la semana) · PCF · Estado (Tag
  *     Vigente verde / Histórico gris) · Especies · Integrables en ARS · Valor
  *     de la canasta / UMC · Cash component / UMC · NAV / UMC · NAV / unidad ·
  *     Acciones (ícono de documento)
@@ -50,7 +50,7 @@ import type { Etf } from '../../../domain/etf/types'
 import type { Pcf } from '../../../domain/pcf/types'
 import Icon from '../../../shared/components/Icon'
 import InfoToggletip from '../../../shared/components/InfoToggletip'
-import { fmtDiaCorto, fmtEntero, fmtFecha, isoFecha } from '../../../shared/format/format'
+import { fmtEntero, fmtFecha, isoFecha } from '../../../shared/format/format'
 import { Table, Tag } from '../../../shared/ui'
 import { usePcfHistorial } from '../hooks/usePcf'
 import { pesos } from './composicionPcf'
@@ -153,7 +153,6 @@ export default function HistorialPcfTabla({ etf }: { etf: Pick<Etf, 'id' | 'unid
             sortValue: (r: FilaHistorial) => r.fecha,
             // DD/MM/AAAA: así lo compara el filtro de fechas de la Table.
             accessor: (r: FilaHistorial) => fmtFecha(r.fecha),
-            cell: (r: FilaHistorial) => `${fmtFecha(r.fecha)} · ${fmtDiaCorto(r.fecha).split(' ')[0]}`,
           },
           { id: 'nombre', header: 'PCF', nowrap: true },
           {
