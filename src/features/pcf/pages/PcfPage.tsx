@@ -19,8 +19,10 @@
  *
  * CONTENIDO
  *   AP → el diseño en alta (`components/PcfDelDiaAp`, Figma 2102:15287).
- *   Emisor → el diseño en alta (`components/PcfDelDiaEmisor`, capturas del
- *   20/10/2026). Caja → esta página (versiones, distribución, descarga).
+ *   Emisor y Caja → el diseño en alta de los roles que sólo consultan
+ *   (`components/PcfDelDiaConsulta`, capturas del 20/10 y 22/10/2026).
+ *   Versión histórica (/pcf/:etfId/version/:pcfId, «Ver PCF de la orden»)
+ *   → esta página (versiones, distribución, descarga), para todos los roles.
  *   Encabezado → PageHeader con StatusBadge de validación y de distribución
  *   ETF → ButtonDropdown con el estado de cada ETF (EtfSelector, doc 02 §6)
  *   Versión histórica → Alert informative «No es el vigente» + «Volver al PCF de hoy»
@@ -57,7 +59,7 @@ import { Alert, Button, ButtonDropdown, Panel, Table } from '../../../shared/ui'
 import { useEtfActivo } from '../../etf/hooks/useEtfActivo'
 import { useInstrumentos } from '../../etf/hooks/useInstrumentos'
 import PcfDelDiaAp from '../components/PcfDelDiaAp'
-import PcfDelDiaEmisor from '../components/PcfDelDiaEmisor'
+import PcfDelDiaConsulta, { type RolConsulta } from '../components/PcfDelDiaConsulta'
 import AlertaDeCarga from '../components/AlertaDeCarga'
 import { useDescargarPcf, usePcfDelDia, usePcfVersion } from '../hooks/usePcf'
 import Icon from '../../../shared/components/Icon'
@@ -89,8 +91,8 @@ export default function PcfPage() {
   if (!etfId) {
     if (etfs.isLoading) return <PcfEsqueleto />
     if (etfs.error) {
-      // Emisor: el camino con error de sus pantallas es un Alert (AlertaDeCarga).
-      if (rol === 'EMISOR') {
+      // Emisor y Caja: el camino con error de sus pantallas es un Alert (AlertaDeCarga).
+      if (rol === 'EMISOR' || rol === 'CAJA') {
         return (
           <>
             <PageHeader migas={[{ label: 'Inicio', ruta: '/panel' }, { label: 'PCF' }]} titulo="PCF del día" />
@@ -123,8 +125,10 @@ export default function PcfPage() {
     return <Navigate to={`/pcf/${primero}`} replace />
   }
 
-  // Emisor: su propia pantalla (no comparte la del AP ni la de Caja).
-  if (rol === 'EMISOR' && !pcfId) return <PcfEmisor key={etfId} etfId={etfId} etfs={etfs.data ?? []} errorEtfs={etfs.error} onReintentarEtfs={() => etfs.refetch()} />
+  // Emisor y Caja: la pantalla de consulta (el mismo diseño, sin «Nueva orden»).
+  if ((rol === 'EMISOR' || rol === 'CAJA') && !pcfId) {
+    return <PcfConsulta key={etfId} rol={rol} etfId={etfId} etfs={etfs.data ?? []} errorEtfs={etfs.error} onReintentarEtfs={() => etfs.refetch()} />
+  }
 
   return <PcfDetalle key={`${etfId}-${pcfId ?? 'hoy'}`} etfId={etfId} pcfId={pcfId} etfs={etfs.data ?? []} />
 }
@@ -134,12 +138,12 @@ const esOtraVersionValida = (visto, nuevo) =>
   Boolean(visto?.estado === 'VALIDO' && nuevo?.estado === 'VALIDO' && visto.pcf && nuevo.pcf && nuevo.pcf.id !== visto.pcf.id)
 
 /**
- * PCF del día del Emisor: datos y aviso de nueva versión. La pantalla es
- * `PcfDelDiaEmisor`. F02: el PCF que cambia mientras se mira nunca se
+ * PCF del día de Emisor y Caja: datos y aviso de nueva versión. La pantalla
+ * es `PcfDelDiaConsulta`. F02: el PCF que cambia mientras se mira nunca se
  * reemplaza sin avisar; cualquier otro cambio (no llegó, llegó inválido)
  * se muestra solo.
  */
-function PcfEmisor({ etfId, etfs, errorEtfs, onReintentarEtfs }) {
+function PcfConsulta({ rol, etfId, etfs, errorEtfs, onReintentarEtfs }: { rol: RolConsulta; etfId: string; etfs: any[]; errorEtfs: any; onReintentarEtfs: () => void }) {
   const carga = usePcfDelDia(etfId)
   const [mostrado, setMostrado] = useState(null)
 
@@ -152,7 +156,8 @@ function PcfEmisor({ etfId, etfs, errorEtfs, onReintentarEtfs }) {
   const nueva = esOtraVersionValida(d, carga.data) ? carga.data : null
 
   return (
-    <PcfDelDiaEmisor
+    <PcfDelDiaConsulta
+      rol={rol}
       etfId={etfId}
       etfs={etfs}
       d={d}

@@ -32,7 +32,8 @@ export function derivarNotificaciones(ctx) {
         tipo: 'PCF',
         severidad: 'danger',
         requiereAccion: rol !== 'AP',
-        titulo: rol === 'AP' ? `${etfId}: operatoria suspendida hoy` : `PCF de ${etfId} rechazado`,
+        // Caja: «PCF inválido recibido para ARGEN» (capturas de Caja, 22/10/2026).
+        titulo: rol === 'AP' ? `${etfId}: operatoria suspendida hoy` : rol === 'CAJA' ? `PCF inválido recibido para ${etfId}` : `PCF de ${etfId} rechazado`,
         texto:
           rol === 'AP'
             ? `${etfId} no tiene PCF válido hoy. No se pueden cargar órdenes de ese ETF.`
@@ -85,10 +86,12 @@ export function derivarNotificaciones(ctx) {
     const d = o.derivada
     const ref = `#${o.id} de ${o.etfId}`
     const propia = o.apId === entidad
-    // Emisor: el último evento que YA ocurrió. El último del historial puede ser
-    // un reintento programado (diferida, pendiente) y quedaría fuera del filtro
-    // `at <= ahora` del final. AP y Caja siguen como estaban (pendiente a revisar).
-    const at = rol === 'EMISOR' ? (o.derivada.historial.filter((h) => h.at && h.at <= ahoraIso).at(-1)?.at ?? ULTIMO_EVENTO(o)) : ULTIMO_EVENTO(o)
+    // Emisor y Caja: el último evento que YA ocurrió. El último del historial
+    // puede ser un reintento programado (diferida, pendiente) y quedaría fuera
+    // del filtro `at <= ahora` del final. El AP sigue como estaba (pendiente a revisar).
+    const at = rol !== 'AP' ? (o.derivada.historial.filter((h) => h.at && h.at <= ahoraIso).at(-1)?.at ?? ULTIMO_EVENTO(o)) : ULTIMO_EVENTO(o)
+    // Caja nombra la orden con su ETF entre paréntesis: «Orden CR-0099 caída (ARGBL)».
+    const refCaja = `${o.id} (${o.etfId})`
     switch (d.estado) {
       case 'PENDIENTE_FONDEO':
         // Emisor: aviso informativo, sin acción (capturas del Emisor, 20/10/2026).
@@ -134,7 +137,7 @@ export function derivarNotificaciones(ctx) {
           tipo: 'ORDEN',
           severidad: 'danger',
           requiereAccion: false,
-          titulo: rol === 'EMISOR' ? `Orden ${o.id} caída: sin fondeo` : `Orden ${ref} caída`,
+          titulo: rol === 'EMISOR' ? `Orden ${o.id} caída: sin fondeo` : rol === 'CAJA' ? `Orden ${refCaja} caída` : `Orden ${ref} caída`,
           texto: `Superó los 5 días hábiles de diferimiento el ${fmtFechaCorta(d.diferimiento.limite)}.`,
           at,
           destino: `/ordenes/${o.id}`,
@@ -146,8 +149,23 @@ export function derivarNotificaciones(ctx) {
           tipo: 'ORDEN',
           severidad: 'danger',
           requiereAccion: rol === 'CAJA',
-          titulo: rol === 'CAJA' ? `Alerta operativa: falla total en ${ref}` : rol === 'EMISOR' ? `Orden ${o.id}: falla total` : `Falla total en la orden ${ref}`,
+          titulo: rol === 'CAJA' ? `Falla total en ${refCaja}` : rol === 'EMISOR' ? `Orden ${o.id}: falla total` : `Falla total en la orden ${ref}`,
           texto: 'No se emitieron unidades. Las instrucciones pendientes se cancelaron.',
+          at,
+          destino: `/ordenes/${o.id}`,
+        })
+        break
+      // Caja: destrucción que espera las unidades ETF del AP («Orden RD-0103
+      // pendiente de unidades», capturas de Caja, 22/10/2026).
+      case 'PENDIENTE_VERIFICACION':
+        if (rol !== 'CAJA' || o.tipo !== 'DESTRUCCION') break
+        lista.push({
+          id: `orden-unidades-${o.id}`,
+          tipo: 'ORDEN',
+          severidad: 'info',
+          requiereAccion: false,
+          titulo: `Orden ${o.id} pendiente de unidades`,
+          texto: `${nombreEntidad(o.apId)} todavía no entregó las unidades ETF de ${o.etfId}.`,
           at,
           destino: `/ordenes/${o.id}`,
         })
@@ -164,10 +182,10 @@ export function derivarNotificaciones(ctx) {
           destino: `/ordenes/${o.id}`,
         })
         break
-      // Emisor: las liquidadas de la última semana (capturas del Emisor, 20/10/2026).
+      // Emisor y Caja: las liquidadas de la última semana (capturas del 20/10 y 22/10/2026).
       case 'LIQUIDADA':
       case 'CERRADA':
-        if (rol !== 'EMISOR' || !at || ahora.getTime() - aDate(at).getTime() > 7 * 86400000) break
+        if (rol === 'AP' || !at || ahora.getTime() - aDate(at).getTime() > 7 * 86400000) break
         lista.push({
           id: `orden-liquidada-${o.id}`,
           tipo: 'ORDEN',

@@ -1,9 +1,10 @@
 /**
- * ETF Mercado Primario — Historial de órdenes (Emisor) · arquetipo listado con filtros
+ * ETF Mercado Primario — Historial de órdenes (Emisor y Caja) · arquetipo listado con filtros
  *
  * FUENTE
- *   Capturas del diseño en alta (20/10/2026), vista Emisor de ARGBL:
- *   «Historial de órdenes» y el detalle de una orden liquidada. HU-2.11.
+ *   Capturas del diseño en alta, «Historial de órdenes» y el detalle de una
+ *   orden liquidada: Emisor (20/10/2026, vista de ARGBL) y Caja (22/10/2026,
+ *   todos los ETF). HU-2.11.
  *
  * REQUERIMIENTO
  *   HU-2.11 «Como AP / Emisor / Caja quiero consultar las órdenes de ruedas
@@ -14,18 +15,19 @@
  *   lectura.»
  *
  * FICHA
- *   Actor: Emisor · Objetivo: revisar cómo terminaron las órdenes de los AP
- *   de su ETF · Entidad: orden · Acción de fila: ícono de documento →
- *   OrdenEmisorModal · Filtros: uno por columna (Chips + buscador + Drawer).
- *   Pantalla propia del Emisor: el AP sigue con su historial de 3 meses
- *   (OrdenesHistorialPage, pedido del usuario); el Emisor, 30 días (HU-2.11
- *   y la captura).
+ *   Actor: Emisor · Caja · Objetivo: revisar cómo terminaron las órdenes de
+ *   los AP (Emisor: de su ETF; Caja: de todos) · Entidad: orden · Acción de
+ *   fila: ícono de documento → OrdenConsultaModal · Filtros: uno por columna
+ *   (Chips + buscador + Drawer). El AP sigue con su historial de 3 meses
+ *   (OrdenesHistorialPage, pedido del usuario); Emisor y Caja, 30 días
+ *   (HU-2.11 y las capturas).
  *
  * CONTENIDO
  *   Migas «Inicio › Órdenes › Historial» (sin título visible, como la captura)
- *   «Historial de órdenes» + «Órdenes de ruedas anteriores de los AP de
- *     ARGBL · últimos 30 días» → Table del kit (columnasHistorialEmisor:
- *     «Liquidación» en lugar de «Edición»)
+ *   «Historial de órdenes» + Emisor: «Órdenes de ruedas anteriores de los
+ *     AP de ARGBL · últimos 30 días»; Caja: «Órdenes de ruedas anteriores de
+ *     todos los ETF · últimos 30 días» → Table del kit
+ *     (columnasHistorialConsulta: «Liquidación» en lugar de «Edición»)
  *
  * ESTADOS
  *   Carga → skeleton · Sin órdenes → EmptyState · Filtro sin resultados →
@@ -45,15 +47,17 @@ import { fmtFecha, isoFecha } from '../../../shared/format/format'
 import { Table } from '../../../shared/ui'
 import { useApsDeEtf } from '../../aps/hooks/useAps'
 import AlertaDeCarga from '../../pcf/components/AlertaDeCarga'
+import type { RolConsulta } from '../avisosOrdenesConsulta'
 import { useOrdenes } from '../hooks/useOrdenes'
 import { liquidacionDeOrden } from '../mensajesOrden'
-import EncabezadoOrdenesEmisor, { useEtfDelEmisor } from './EncabezadoOrdenesEmisor'
-import OrdenEmisorModal from './OrdenEmisorModal'
-import { columnasHistorialEmisor, filtrosOrdenesEmisor, vacioFiltradoEmisor } from './tablaOrdenesEmisor'
+import EncabezadoOrdenesConsulta, { useEtfDelEmisor } from './EncabezadoOrdenesConsulta'
+import OrdenConsultaModal from './OrdenConsultaModal'
+import { columnasHistorialConsulta, filtrosOrdenesConsulta, vacioFiltradoConsulta } from './tablaOrdenesConsulta'
 
 const DIAS = 30
 
-export default function OrdenesHistorialEmisor() {
+export default function OrdenesHistorialConsulta({ rol }: { rol: RolConsulta }) {
+  const caja = rol === 'CAJA'
   const { etfId, etfs, reintentarEtfs } = useEtfDelEmisor()
   const [abierta, setAbierta] = useState<string | null>(null)
 
@@ -64,18 +68,19 @@ export default function OrdenesHistorialEmisor() {
   const hasta = anteriorHabil(isoFecha(hoy))
 
   const ordenes = useOrdenes({ desde, hasta })
-  const aps = useApsDeEtf(etfId)
-  const lista: Orden[] = (ordenes.data ?? []).filter((o: Orden) => o.etfId === etfId)
+  const aps = useApsDeEtf(caja ? null : etfId)
+  const lista: Orden[] = caja ? (ordenes.data ?? []) : (ordenes.data ?? []).filter((o: Orden) => o.etfId === etfId)
   const nombresAps = (aps.data ?? []).filter((a: any) => a.estado === 'ACTIVA').map((a: any) => a.entidad)
-  const vacioFiltrado = vacioFiltradoEmisor(etfId ?? '')
+  const idsEtfs = etfs.map((e) => e.id)
+  const vacioFiltrado = vacioFiltradoConsulta(rol, etfId ?? '', idsEtfs)
 
   return (
     <>
-      <EncabezadoOrdenesEmisor
+      <EncabezadoOrdenesConsulta
         titulo="Historial de órdenes"
         migas={[{ label: 'Inicio', ruta: '/panel' }, { label: 'Órdenes', ruta: '/ordenes' }, { label: 'Historial' }]}
         etfId={etfId}
-        etfs={etfs}
+        etfs={caja ? [] : etfs}
       />
 
       {ordenes.data && (
@@ -89,18 +94,20 @@ export default function OrdenesHistorialEmisor() {
       )}
 
       <Table
-        key={etfId ?? 'sin-etf'}
+        key={caja ? 'todos' : (etfId ?? 'sin-etf')}
         title="Historial de órdenes"
-        subtitle={`Órdenes de ruedas anteriores de los AP de ${etfId ?? 'tus ETF'} · últimos ${DIAS} días`}
+        subtitle={caja ? `Órdenes de ruedas anteriores de todos los ETF · últimos ${DIAS} días` : `Órdenes de ruedas anteriores de los AP de ${etfId ?? 'tus ETF'} · últimos ${DIAS} días`}
         searchable
         filterDrawer
-        filters={filtrosOrdenesEmisor(lista, {
+        filters={filtrosOrdenesConsulta(lista, {
+          rol,
           aps: nombresAps,
+          etfs: idsEtfs,
           min: fmtFecha(desde),
           max: fmtFecha(hasta),
           ultima: { id: 'liquidacion', label: 'Liquidación', valor: liquidacionDeOrden },
         })}
-        columns={columnasHistorialEmisor(liquidacionDeOrden)}
+        columns={columnasHistorialConsulta(rol, liquidacionDeOrden)}
         data={lista}
         getRowId={(o: Orden) => o.id}
         getRowLabel={(o: Orden) => `orden ${o.id}`}
@@ -117,14 +124,14 @@ export default function OrdenesHistorialEmisor() {
                 illustrationType: 'no internet',
                 onRetry: () => {
                   ordenes.refetch()
-                  if (!etfId) reintentarEtfs()
+                  if (!etfId || caja) reintentarEtfs()
                 },
               }
             : null
         }
         emptyState={{
           illustrationType: 'no messages',
-          title: `No hay órdenes de ${etfId ?? 'tu ETF'} en los últimos ${DIAS} días`,
+          title: caja ? `No hay órdenes en los últimos ${DIAS} días` : `No hay órdenes de ${etfId ?? 'tu ETF'} en los últimos ${DIAS} días`,
           description: 'Las órdenes de ruedas anteriores aparecen acá con cómo terminaron: liquidadas, caídas o dadas de baja. Las de hoy están en «Órdenes».',
           filteredIllustrationType: 'no messages',
           filteredTitle: vacioFiltrado.titulo,
@@ -134,7 +141,7 @@ export default function OrdenesHistorialEmisor() {
         }}
       />
 
-      {abierta && <OrdenEmisorModal key={abierta} ordenId={abierta} orden={lista.find((o) => o.id === abierta)} onCerrar={() => setAbierta(null)} />}
+      {abierta && <OrdenConsultaModal key={abierta} rol={rol} ordenId={abierta} orden={lista.find((o) => o.id === abierta)} onCerrar={() => setAbierta(null)} />}
     </>
   )
 }

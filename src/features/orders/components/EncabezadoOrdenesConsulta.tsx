@@ -1,8 +1,9 @@
 /**
- * Encabezado de las pantallas de órdenes del Emisor («Órdenes de los AP» e
- * «Historial de órdenes»): migas, un <h1> oculto (las capturas no tienen
- * título de página: el título es el de la tabla) y el selector «ETF
- * activo» sólo si el Emisor tiene más de un ETF.
+ * Encabezado de las pantallas de órdenes de consulta (Emisor y Caja:
+ * «Órdenes» e «Historial de órdenes»): migas, un <h1> oculto (las capturas
+ * no tienen título de página: el título es el de la tabla) y el selector
+ * «ETF activo» sólo si el Emisor tiene más de un ETF. Caja ve todos los
+ * ETF: no lleva selector (la pantalla le pasa `etfs` vacío).
  *
  * `useEtfDelEmisor`: el ETF activo dentro de los ETF del Emisor (el que
  * eligió en PCF; si no, el primero). Las tablas muestran las órdenes de
@@ -30,7 +31,7 @@ interface Props {
   etfs: { id: string; nombre: string }[]
 }
 
-export default function EncabezadoOrdenesEmisor({ titulo, migas, etfId, etfs }: Props) {
+export default function EncabezadoOrdenesConsulta({ titulo, migas, etfId, etfs }: Props) {
   const irA = useIrA()
   const [, elegir] = useEtfActivo()
   const etf = etfs.find((e) => e.id === etfId)
@@ -41,12 +42,12 @@ export default function EncabezadoOrdenesEmisor({ titulo, migas, etfId, etfs }: 
   }, [titulo])
 
   return (
-    <header className="etf-page-header etf-ordenes-emisor__encabezado layout-span-12">
+    <header className="etf-page-header etf-ordenes-consulta__encabezado layout-span-12">
       <div className="etf-page-header__fila">
         <Breadcrumb items={migas.map((m) => (m.ruta ? { label: m.label, href: m.ruta, onClick: irA(m.ruta) } : { label: m.label }))} />
         {etfs.length > 1 && etf && (
           <Input
-            className="etf-ordenes-emisor__etf"
+            className="etf-ordenes-consulta__etf"
             label="ETF activo"
             value={opcionEtf(etf)}
             options={etfs.map((e) => ({ label: opcionEtf(e), selected: e.id === etfId }))}

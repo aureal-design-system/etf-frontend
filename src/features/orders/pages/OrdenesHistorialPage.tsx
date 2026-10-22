@@ -12,8 +12,8 @@
  *   de hora, eso como otro filtro. Y que muestre hasta los últimos 3 meses.»
  *
  * FICHA
- *   Actor: AP (sus órdenes; Emisor y Caja, las de su alcance: lo filtra el
- *   backend) · Objetivo: consultar órdenes de ruedas anteriores · Entidad:
+ *   Actor: AP (sus órdenes; Emisor y Caja tienen su historial de consulta,
+ *   OrdenesHistorialConsulta) · Objetivo: consultar órdenes de ruedas anteriores · Entidad:
  *   orden · Acción de fila: ícono de documento → OrdenModal en modo historial
  *   (sólo consulta, «Cerrar») · Filtros: uno por columna (Chips + buscador +
  *   Drawer), «Fecha de registro» con un solo calendario de rango (el Chip
@@ -48,17 +48,17 @@ import { Breadcrumb, Table } from '../../../shared/ui'
 import { useAuth } from '../../auth/AuthProvider'
 import { useInstrumentos } from '../../etf/hooks/useInstrumentos'
 import OrdenModal from '../components/OrdenModal'
-import OrdenesHistorialEmisor from '../components/OrdenesHistorialEmisor'
+import OrdenesHistorialConsulta from '../components/OrdenesHistorialConsulta'
 import { columnasHistorialOrdenes, filtrosHistorialOrdenes } from '../components/tablaOrdenesAp'
 import { useOrdenes } from '../hooks/useOrdenes'
 import { liquidacionDeOrden } from '../mensajesOrden'
 
 const TITULO = 'Historial de órdenes'
 
-/** Emisor: su propio historial (30 días, columna AP; capturas del 20/10/2026). AP y Caja: este. */
+/** Emisor y Caja: el historial de consulta (30 días, columna AP / ETF · AP; capturas del 20/10 y 22/10/2026). AP: este. */
 export default function OrdenesHistorialPage() {
   const { rol } = useAuth()
-  return rol === 'EMISOR' ? <OrdenesHistorialEmisor /> : <HistorialOrdenes />
+  return rol === 'AP' ? <HistorialOrdenes /> : <OrdenesHistorialConsulta rol={rol === 'EMISOR' ? 'EMISOR' : 'CAJA'} />
 }
 
 function HistorialOrdenes() {

@@ -1,34 +1,38 @@
 /**
- * ETF Mercado Primario — Historial de PCF (Emisor) · subsección «Historial» de PCF
+ * ETF Mercado Primario — Historial de PCF (Emisor y Caja) · subsección «Historial» de PCF
  *
  * FUENTE
- *   Capturas del diseño en alta (20/10/2026), vista Emisor de ARGBL, + HU-1.7.
+ *   Capturas del diseño en alta: Emisor (20/10/2026) y Caja (22/10/2026,
+ *   «H2 · Historial de PCF», «E3 · Historial · filtro sin resultados»,
+ *   «H3 · Detalle de PCF histórico»), vista de ARGBL, + HU-1.7.
  *
  * REQUERIMIENTO
  *   HU-1.7 «Ruta: Inicio > PCF > Historial.» «El usuario visualiza los PCF de
  *   los últimos 7 días hábiles del ETF activo y puede ver el detalle de cada
  *   uno.» Se llega desde el menú: PCF › Historial (panel de segundo nivel
- *   del Sidebar del kit) o desde «Ver historial de PCF» de «PCF del día».
+ *   del Sidebar del kit), desde «Ver historial de PCF» de «PCF del día» y,
+ *   en Caja, desde «Ver historial» junto al selector de ETF.
  *
  * CONTENIDO
  *   Migas «Inicio › PCF › Historial» · «Historial de PCF» + «ETF · nombre ·
  *     Emisor: … · Últimos 7 días hábiles» → PageHeader; «ETF activo» → Input
- *     selector (el mismo de «PCF del día» del Emisor)
- *   «PCF publicados · últimos 7 días hábiles» → HistorialPcfEmisorTabla
+ *     selector (el mismo de «PCF del día»)
+ *   «PCF publicados · últimos 7 días hábiles» → HistorialPcfConsultaTabla
  *
  * AVISOS
  *   - El PCF de hoy no está en la lista (todavía no llegó, o llegó
  *     inválido) → Alert informative / error con el motivo y «Ver PCF del
  *     día»: el historial sólo lista PCF publicados (válidos), y sin el aviso
- *     la fila de hoy simplemente falta.
+ *     la fila de hoy simplemente falta. El copy cambia por rol: el Emisor
+ *     lo corrige en su endpoint; Caja espera a que el Emisor lo publique.
  *   - Falla la lista de ETF → Alert error «No pudimos cargar el historial»
  *     + «Reintentar» (sin el ETF no se puede valuar el historial).
- *   - Errores de la tabla → HistorialPcfEmisorTabla.
+ *   - Errores de la tabla → HistorialPcfConsultaTabla.
  *   Probar: «Hora simulada › PCF de ARGBL: Sin recibir / Inválido» y
  *   «Simular error de carga».
  *
- * Pantalla propia del Emisor: la del AP es HistorialPcfAp y la de Caja,
- * la tabla de versiones de PcfHistorialPage.
+ * Pantalla de los roles que sólo consultan el PCF (Emisor y Caja: el mismo
+ * diseño). La del AP es HistorialPcfAp.
  */
 import { useNavigate } from 'react-router'
 import { Cargando } from '../../../shared/components/EstadoSeccion'
@@ -39,18 +43,19 @@ import { useEtfActivo } from '../../etf/hooks/useEtfActivo'
 import { useInstrumentos } from '../../etf/hooks/useInstrumentos'
 import { usePcfDelDia } from '../hooks/usePcf'
 import AlertaDeCarga from './AlertaDeCarga'
-import HistorialPcfEmisorTabla from './HistorialPcfEmisorTabla'
+import HistorialPcfConsultaTabla from './HistorialPcfConsultaTabla'
+import type { RolConsulta } from './PcfDelDiaConsulta'
 
 const opcionEtf = (e: { id: string; nombre: string }) => `${e.id} · ${e.nombre}`
 
-export default function HistorialPcfEmisor({ etfId }: { etfId: string }) {
+export default function HistorialPcfConsulta({ rol, etfId }: { rol: RolConsulta; etfId: string }) {
   const navigate = useNavigate()
   const [, elegirEtfActivo] = useEtfActivo()
   const etfs = useInstrumentos('pcf.historial')
   const etf = etfs.data?.find((e) => e.id === etfId)
   // Misma caché que «PCF del día»: el estado del PCF de hoy.
   const hoy = usePcfDelDia(etfId).data
-  const avisoHoy = hoy?.habil && hoy.estado !== 'VALIDO' ? avisoDelPcfDeHoy(hoy, etfId) : null
+  const avisoHoy = hoy?.habil && hoy.estado !== 'VALIDO' ? avisoDelPcfDeHoy(hoy, etfId, rol) : null
 
   const cambiarEtf = (opcion: string) => {
     const elegido = etfs.data?.find((e) => opcionEtf(e) === opcion)
@@ -72,7 +77,7 @@ export default function HistorialPcfEmisor({ etfId }: { etfId: string }) {
           etfs.data &&
           etf && (
             <Input
-              className="etf-pcf-emisor__etf"
+              className="etf-pcf-consulta__etf"
               label="ETF activo"
               value={opcionEtf(etf)}
               options={etfs.data.map((e) => ({ label: opcionEtf(e), selected: e.id === etfId }))}
@@ -99,7 +104,7 @@ export default function HistorialPcfEmisor({ etfId }: { etfId: string }) {
       )}
 
       {etf ? (
-        <HistorialPcfEmisorTabla etf={etf} />
+        <HistorialPcfConsultaTabla rol={rol} etf={etf} />
       ) : etfs.error ? (
         <AlertaDeCarga
           tipo="inicial"
@@ -120,17 +125,26 @@ export default function HistorialPcfEmisor({ etfId }: { etfId: string }) {
 }
 
 /** Por qué el PCF de hoy no figura en el historial (sólo lista los publicados). */
-function avisoDelPcfDeHoy(hoy, etfId: string): { feedback: 'informative' | 'error'; titulo: string; texto: string } {
+function avisoDelPcfDeHoy(hoy, etfId: string, rol: RolConsulta): { feedback: 'informative' | 'error'; titulo: string; texto: string } {
+  const emisor = rol === 'EMISOR'
   if (hoy.estado === 'RECHAZADO') {
     return {
       feedback: 'error',
       titulo: `El PCF de hoy (${fmtFecha(hoy.fecha)}) es inválido y no figura en el historial.`,
-      texto: `${hoy.pcf?.motivoRechazo ?? 'Faltan campos obligatorios.'} El historial sólo lista los PCF publicados. Corregilo en tu endpoint: cuando llegue uno válido aparece primero en la lista.`,
+      texto: `${hoy.pcf?.motivoRechazo ?? 'Faltan campos obligatorios.'} El historial sólo lista los PCF publicados. ${
+        emisor
+          ? 'Corregilo en tu endpoint: cuando llegue uno válido aparece primero en la lista.'
+          : 'Cuando el Emisor envíe uno válido aparece primero en la lista.'
+      }`,
     }
   }
   return {
     feedback: 'informative',
-    titulo: `Todavía no recibimos el PCF de ${etfId} de hoy (${fmtFecha(hoy.fecha)}).`,
-    texto: 'Cuando se publique en tu endpoint y supere la validación aparece primero en la lista, como vigente.',
+    titulo: emisor
+      ? `Todavía no recibimos el PCF de ${etfId} de hoy (${fmtFecha(hoy.fecha)}).`
+      : `El PCF de ${etfId} de hoy (${fmtFecha(hoy.fecha)}) todavía no se publicó.`,
+    texto: emisor
+      ? 'Cuando se publique en tu endpoint y supere la validación aparece primero en la lista, como vigente.'
+      : 'Cuando el Emisor lo publique y supere la validación aparece primero en la lista, como vigente.',
   }
 }

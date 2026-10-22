@@ -75,11 +75,11 @@ import EscenarioDeOrden from '../../simulacion/components/EscenarioDeOrden'
 
 const ROL_INTERVINIENTE = { AP: 'AP', EMISOR: 'Emisor', CAJA: 'CVSA' }
 
-/** Emisor: el detalle es la modal sobre «Órdenes de los AP» (las notificaciones llegan acá). */
+/** Emisor y Caja: el detalle es la modal sobre su listado de órdenes (las notificaciones llegan acá). */
 export default function OrdenDetallePage() {
   const { id } = useParams()
   const { rol } = useAuth()
-  if (rol === 'EMISOR') return <Navigate to={`/ordenes?orden=${encodeURIComponent(id ?? '')}`} replace />
+  if (rol === 'EMISOR' || rol === 'CAJA') return <Navigate to={`/ordenes?orden=${encodeURIComponent(id ?? '')}`} replace />
   return <OrdenDetalle />
 }
 

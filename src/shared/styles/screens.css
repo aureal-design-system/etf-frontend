@@ -423,30 +423,38 @@
   font-weight: var(--typography-weight-bold);
 }
 
-/* — PCF del día e Historial de PCF (Emisor, capturas del 20/10/2026) —
-   Clases propias del Emisor: mismas medidas que las del AP hoy, pero
-   separadas para que un cambio en una pantalla no mueva la otra. */
-.etf-pcf-emisor__etf {
+/* — PCF del día e Historial de PCF (Emisor y Caja, capturas del 20/10 y
+   22/10/2026) —
+   Clases de las pantallas de consulta: mismas medidas que las del AP hoy,
+   pero separadas para que un cambio en una pantalla no mueva la otra. */
+.etf-pcf-consulta__acciones {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  gap: var(--spacing-16);
+}
+
+.etf-pcf-consulta__etf {
   width: 19rem; /* layout: el ancho del selector en las capturas */
 }
 
-.etf-pcf-emisor__meta {
+.etf-pcf-consulta__meta {
   font-size: var(--typography-size-12);
   line-height: var(--typography-line-height-1-5);
 }
 
 /* Pantallas muy grandes (1920px o más): un poco más grande. */
 @media (width >= 120rem) {
-  .etf-pcf-emisor__meta {
+  .etf-pcf-consulta__meta {
     font-size: var(--typography-size-14);
   }
 }
 
-.etf-pcf-emisor__meta > span {
+.etf-pcf-consulta__meta > span {
   white-space: nowrap;
 }
 
-.etf-pcf-emisor__meta strong {
+.etf-pcf-consulta__meta strong {
   font-weight: var(--typography-weight-bold);
 }
 
@@ -1338,35 +1346,35 @@
   font-weight: var(--typography-weight-bold);
 }
 
-/* — Órdenes del Emisor (capturas del 20/10/2026) —
-   Clases propias del Emisor: mismas medidas que la modal del AP hoy, pero
-   separadas para que un cambio en una pantalla no mueva la otra. */
-.etf-ordenes-emisor__etf {
+/* — Órdenes de Emisor y Caja (capturas del 20/10 y 22/10/2026) —
+   Clases de las pantallas de consulta: mismas medidas que la modal del AP
+   hoy, pero separadas para que un cambio en una pantalla no mueva la otra. */
+.etf-ordenes-consulta__etf {
   width: 19rem; /* layout: el ancho del selector de PCF del Emisor */
 }
 
-.etf-orden-emisor {
+.etf-orden-consulta {
   display: flex;
   flex-direction: column;
   gap: calc(var(--spacing-32) + var(--spacing-4));
   padding-inline-end: var(--spacing-32);
 }
 
-.etf-orden-emisor__resumen.etf-kv--2 {
+.etf-orden-consulta__resumen.etf-kv--2 {
   grid-template-columns: repeat(2, minmax(0, 1fr));
   column-gap: var(--spacing-32);
 }
 
-.etf-orden-emisor__resumen .etf-kv__fila {
+.etf-orden-consulta__resumen .etf-kv__fila {
   gap: var(--spacing-8);
 }
 
-.etf-orden-emisor__resumen .etf-kv__valor {
+.etf-orden-consulta__resumen .etf-kv__valor {
   font-size: var(--typography-size-14);
   font-weight: var(--typography-weight-semibold);
 }
 
-.etf-orden-emisor__grilla {
+.etf-orden-consulta__grilla {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
   column-gap: var(--spacing-32);
@@ -1374,19 +1382,19 @@
   align-items: start;
 }
 
-.etf-orden-emisor__grilla > .input {
+.etf-orden-consulta__grilla > .input {
   min-height: 5.9375rem; /* layout: el alto del campo con ayuda (95): todas las filas con el mismo paso */
 }
 
-.etf-orden-emisor__cargando {
+.etf-orden-consulta__cargando {
   display: flex;
   justify-content: center;
 }
 
 /* Modal angosta (zoom o ventana chica): una columna. */
 @media (max-width: 40rem) {
-  .etf-orden-emisor__grilla,
-  .etf-orden-emisor__resumen.etf-kv--2 {
+  .etf-orden-consulta__grilla,
+  .etf-orden-consulta__resumen.etf-kv--2 {
     grid-template-columns: minmax(0, 1fr);
   }
 }

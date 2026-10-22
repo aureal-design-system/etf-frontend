@@ -30,7 +30,7 @@
  *
  * PAGINACIÓN (`paginacion`)
  *   'auto' (default, AP): sólo con más de 10 especies, a pedido del usuario.
- *   'siempre' (Emisor): la captura del Emisor muestra «1 - 6 de 6».
+ *   'siempre' (Emisor y Caja): sus capturas muestran «1 - 6 de 6».
  *
  * SCROLL Y RESPONSIVE (pedido: «scroll a la tabla, horizontal y vertical,
  * pensá mucho en el responsive»)

@@ -1,10 +1,12 @@
 /**
- * ETF Mercado Primario — PCF publicados (Emisor) · tabla de «Historial de PCF»
+ * ETF Mercado Primario — PCF publicados (Emisor y Caja) · tabla de «Historial de PCF»
  *
  * FUENTE
- *   Capturas del diseño en alta (20/10/2026), vista Emisor de ARGBL:
- *   «Historial de PCF» con los 7 días y con el filtro de fecha sin
- *   resultados, + HU-1.7. Fidelidad: alta.
+ *   Capturas del diseño en alta, vista de ARGBL: Emisor (20/10/2026) y Caja
+ *   (22/10/2026, «H2 · Historial de PCF» y «E3 · Historial · filtro sin
+ *   resultados»), con los 7 días y con el filtro de fecha sin resultados,
+ *   + HU-1.7. Fidelidad: alta. Los dos roles tienen el mismo diseño; sólo
+ *   cambia el texto del vacío (ver `vacio`).
  *
  * REQUERIMIENTO
  *   HU-1.7 «Tabla con una fila por PCF: fecha operativa, PCF, estado
@@ -16,11 +18,11 @@
  *   resultados.» «El action icon de detalle abre un modal de solo consulta.»
  *
  * FICHA
- *   Actor: Emisor · Objetivo: consultar los PCF publicados de los últimos 7
+ *   Actor: Emisor · Caja · Objetivo: consultar los PCF publicados de los últimos 7
  *   días hábiles · Entidad: PCF (uno por día) · Acción de fila: ícono de
  *   documento → DetallePcfModal (sólo lectura, con paginación) · Filtros:
- *   uno por columna (Chips + buscador + Drawer). Tabla propia del Emisor:
- *   la del AP (HistorialPcfTabla) filtra la fecha con una lista y lleva el
+ *   uno por columna (Chips + buscador + Drawer). Tabla de los roles de
+ *   consulta (Emisor y Caja): la del AP (HistorialPcfTabla) filtra la fecha con una lista y lleva el
  *   Toggletip en el título; esta no.
  *
  * CONTENIDO (en el orden de las capturas)
@@ -37,7 +39,7 @@
  *
  * DATOS
  *   usePcfHistorial(etf, desde, hasta) → GET /api/pcf/:etf/history. Para el
- *   Emisor el servidor devuelve todas las versiones (rechazadas incluidas);
+ *   Emisor y Caja el servidor devuelve todas las versiones (rechazadas incluidas);
  *   «PCF publicados» son las válidas, la última de cada día
  *   (`publicadosPorDia`). La valuación sale de valuarPcf (dominio).
  *
@@ -78,6 +80,7 @@ import { usePcfHistorial } from '../hooks/usePcf'
 import { pesos } from './composicionPcf'
 import AlertaDeCarga from './AlertaDeCarga'
 import DetallePcfModal from './DetallePcfModal'
+import type { RolConsulta } from './PcfDelDiaConsulta'
 
 const DIAS = 7
 
@@ -114,10 +117,16 @@ function hayHabilEntre(desde: string, hasta: string) {
   return false
 }
 
+/** Descripción del vacío sin filtros, por rol: el Emisor publica desde su endpoint; Caja lo espera. */
+const vacio: Record<RolConsulta, string> = {
+  EMISOR: 'Cuando el PCF de tu endpoint supere la validación lo vas a ver acá, con su valuación por UMC.',
+  CAJA: 'Cuando el Emisor publique un PCF que supere la validación lo vas a ver acá, con su valuación por UMC.',
+}
+
 /** «10/10» de un «DD/MM/AAAA» del filtro. */
 const corta = (dmy: string) => fmtFechaCorta(aIso(dmy))
 
-export default function HistorialPcfEmisorTabla({ etf }: { etf: Pick<Etf, 'id' | 'unidadesPorUmc'> }) {
+export default function HistorialPcfConsultaTabla({ rol, etf }: { rol: RolConsulta; etf: Pick<Etf, 'id' | 'unidadesPorUmc'> }) {
   const etfId = etf.id
   const [detalle, setDetalle] = useState<string | null>(null)
   const [fechaFiltrada, setFechaFiltrada] = useState<RangoFecha>(undefined)
@@ -236,7 +245,7 @@ export default function HistorialPcfEmisorTabla({ etf }: { etf: Pick<Etf, 'id' |
         emptyState={{
           illustrationType: 'no data',
           title: `No hay PCF publicados de ${etfId} en los últimos ${DIAS} días hábiles.`,
-          description: 'Cuando el PCF de tu endpoint supere la validación lo vas a ver acá, con su valuación por UMC.',
+          description: vacio[rol],
           filteredTitle: conFecha ? 'No hay PCF en el rango elegido' : 'Ningún PCF coincide con los filtros.',
           filteredDescription: descripcionFiltrada,
           filteredActionLabel: 'Quitar filtros',

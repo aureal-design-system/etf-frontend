@@ -1,21 +1,26 @@
 /**
- * Tablas de órdenes del Emisor: «Órdenes de los AP» y «Historial de
- * órdenes» (capturas del diseño en alta, 20/10/2026; HU-2.7 y HU-2.11).
+ * Tablas de órdenes de los roles que sólo consultan: «Órdenes» e
+ * «Historial de órdenes» (capturas del diseño en alta: Emisor 20/10/2026,
+ * Caja 22/10/2026; HU-2.7, HU-2.8 y HU-2.11).
  *
- * Definición propia del Emisor, separada de la del AP (tablaOrdenesAp):
- *   - columna y filtro «AP» (el Emisor ve las órdenes de todos los AP de
- *     su ETF), con el nombre de la entidad;
- *   - sin columna «ETF» (la tabla es del ETF activo: «… de ARGBL»);
+ * Definición de consulta, separada de la del AP (tablaOrdenesAp):
+ *   - Emisor: columna y filtro «AP» (las órdenes de todos los AP de su
+ *     ETF), con el nombre de la entidad; sin columna «ETF» (la tabla es del
+ *     ETF activo: «… de ARGBL»).
+ *   - Caja: columna y filtro «ETF · AP» (ve todos los ETF: «ARGBL · …»);
+ *     el filtro ofrece los ETF y los AP (la captura filtra por un ETF sin
+ *     órdenes, ARGCR).
  *   - «Fecha de registro» y «Hora de registro» en columnas separadas (R7);
  *   - «PCF de referencia» con «PCF-D-» en las destrucciones, como las
- *     capturas del Emisor (el AP sigue con «PCF-» en todas: decisión del
- *     usuario, 20/10/2026).
+ *     capturas (el AP sigue con «PCF-» en todas: decisión del usuario,
+ *     20/10/2026).
  * Comparte con el AP sólo lo que es el mismo dato: el Tag de estado
  * (TagEstado, «Dada de baja» en Órdenes) y la condición de edición.
  *
- *   Órdenes:   Nº de orden · Tipo · AP · UMC · Unidades ETF · PCF de
- *              referencia · Fecha de registro · Hora de registro · Edición ·
- *              Estado · Acciones (ícono de documento → OrdenEmisorModal)
+ *   Órdenes:   Nº de orden · Tipo · AP (Emisor) / ETF · AP (Caja) · UMC ·
+ *              Unidades ETF · PCF de referencia · Fecha de registro · Hora
+ *              de registro · Edición · Estado · Acciones (ícono de
+ *              documento → OrdenConsultaModal)
  *   Historial: lo mismo con «Liquidación» en lugar de «Edición».
  *
  * Filtros: uno por columna (Chips + buscador + Drawer). «AP» ofrece los AP
@@ -26,10 +31,11 @@
 import { TIPOS_ORDEN } from '../../../domain/orders/estados'
 import type { Orden } from '../../../domain/orders/types'
 import { aIso, fmtEntero, fmtFecha, fmtFechaCorta, fmtHora } from '../../../shared/format/format'
+import type { RolConsulta } from '../avisosOrdenesConsulta'
 import { defEstadoEnOrdenes, edicionEnOrdenes, TagEstado } from './tablaOrdenesAp'
 
-/** «PCF-2026-10-14-ARGBL» · destrucción «PCF-D-2026-10-14-ARGBL» (capturas del Emisor). */
-export const referenciaPcfEmisor = (o: Orden) => `PCF-${o.tipo === 'DESTRUCCION' ? 'D-' : ''}${o.fechaT0}-${o.etfId}`
+/** «PCF-2026-10-14-ARGBL» · destrucción «PCF-D-2026-10-14-ARGBL» (capturas del Emisor y de Caja). */
+export const referenciaPcfConsulta = (o: Orden) => `PCF-${o.tipo === 'DESTRUCCION' ? 'D-' : ''}${o.fechaT0}-${o.etfId}`
 
 const numeroDeOrden = (id: string) => Number(id.replace(/\D/g, '')) || 0
 const horaDeRegistro = (o: Orden) => o.registradaAt.slice(11, 16)
@@ -40,15 +46,20 @@ const rango = (columnId: string, label: string) => [
   { id: `${columnId}Hasta`, columnId, label: `${label} hasta`, type: 'number', operator: 'to', placeholder: '0' },
 ]
 
+/** «ARGBL · Santander Valores»: la columna «ETF · AP» de Caja. */
+export const etfYAp = (o: Orden) => `${o.etfId} · ${o.apNombre}`
+
 /** Columnas comunes; `ultima` es «Edición» (Órdenes) o «Liquidación» (Historial). */
-function columnas(ultima: { id: string; header: string; accessor: (o: Orden) => string }) {
+function columnas(rol: RolConsulta, ultima: { id: string; header: string; accessor: (o: Orden) => string }) {
   return [
     { id: 'id', header: 'Nº de orden', nowrap: true, sortValue: (o: Orden) => numeroDeOrden(o.id) },
     { id: 'tipo', header: 'Tipo', accessor: (o: Orden) => TIPOS_ORDEN[o.tipo].label },
-    { id: 'ap', header: 'AP', accessor: (o: Orden) => o.apNombre },
+    rol === 'CAJA'
+      ? { id: 'ap', header: 'ETF · AP', nowrap: true, accessor: etfYAp }
+      : { id: 'ap', header: 'AP', accessor: (o: Orden) => o.apNombre },
     { id: 'umc', header: 'UMC', type: 'number' },
     { id: 'unidades', header: 'Unidades ETF', type: 'number', accessor: (o: Orden) => o.derivada.unidades, cell: (o: Orden) => fmtEntero(o.derivada.unidades) },
-    { id: 'pcf', header: 'PCF de referencia', nowrap: true, accessor: referenciaPcfEmisor },
+    { id: 'pcf', header: 'PCF de referencia', nowrap: true, accessor: referenciaPcfConsulta },
     {
       id: 'registradaAt',
       header: 'Fecha de registro',
@@ -68,15 +79,18 @@ function columnas(ultima: { id: string; header: string; accessor: (o: Orden) => 
   ]
 }
 
-export const columnasOrdenesEmisor = (ahora: Date) =>
-  columnas({ id: 'edicion', header: 'Edición', accessor: (o: Orden) => edicionEnOrdenes(o, ahora) })
+export const columnasOrdenesConsulta = (rol: RolConsulta, ahora: Date) =>
+  columnas(rol, { id: 'edicion', header: 'Edición', accessor: (o: Orden) => edicionEnOrdenes(o, ahora) })
 
-export const columnasHistorialEmisor = (liquidacion: (o: Orden) => string) =>
-  columnas({ id: 'liquidacion', header: 'Liquidación', accessor: liquidacion })
+export const columnasHistorialConsulta = (rol: RolConsulta, liquidacion: (o: Orden) => string) =>
+  columnas(rol, { id: 'liquidacion', header: 'Liquidación', accessor: liquidacion })
 
 interface OpcionesFiltros {
+  rol: RolConsulta
   /** Los AP autorizados del ETF (nombre de la entidad). */
   aps: string[]
+  /** Caja: los ETF que puede filtrar (también los que no tienen órdenes). */
+  etfs?: string[]
   /** Rango de «Fecha de registro» (DD/MM/AAAA). */
   min?: string
   max?: string
@@ -84,7 +98,7 @@ interface OpcionesFiltros {
   ultima: { id: string; label: string; valor: (o: Orden) => string }
 }
 
-export function filtrosOrdenesEmisor(ordenes: Orden[], { aps, min, max, ultima }: OpcionesFiltros) {
+export function filtrosOrdenesConsulta(ordenes: Orden[], { rol, aps, etfs = [], min, max, ultima }: OpcionesFiltros) {
   return [
     { id: 'numero', columnId: 'id', label: 'Nº de orden', type: 'text', placeholder: 'CR-0106' },
     {
@@ -95,14 +109,24 @@ export function filtrosOrdenesEmisor(ordenes: Orden[], { aps, min, max, ultima }
       options: Object.entries(TIPOS_ORDEN).map(([value, t]) => ({ value, label: t.label })),
       match: (o: Orden, valores: string[]) => valores.includes(o.tipo),
     },
-    {
-      id: 'ap',
-      columnId: 'ap',
-      label: 'AP',
-      type: 'multiselect',
-      options: unicos([...aps, ...ordenes.map((o) => o.apNombre)]).sort(),
-      match: (o: Orden, valores: string[]) => valores.includes(o.apNombre),
-    },
+    rol === 'CAJA'
+      ? {
+          // Caja: un solo criterio para la columna «ETF · AP»; elige ETF o AP.
+          id: 'ap',
+          columnId: 'ap',
+          label: 'ETF · AP',
+          type: 'multiselect',
+          options: [...unicos([...etfs, ...ordenes.map((o) => o.etfId)]).sort(), ...unicos([...aps, ...ordenes.map((o) => o.apNombre)]).sort()],
+          match: (o: Orden, valores: string[]) => valores.includes(o.etfId) || valores.includes(o.apNombre),
+        }
+      : {
+          id: 'ap',
+          columnId: 'ap',
+          label: 'AP',
+          type: 'multiselect',
+          options: unicos([...aps, ...ordenes.map((o) => o.apNombre)]).sort(),
+          match: (o: Orden, valores: string[]) => valores.includes(o.apNombre),
+        },
     ...rango('umc', 'UMC'),
     ...rango('unidades', 'Unidades ETF'),
     { id: 'pcf', columnId: 'pcf', label: 'PCF de referencia', type: 'text', placeholder: 'PCF-2026-10-14-ARGBL' },
@@ -128,19 +152,28 @@ export function filtrosOrdenesEmisor(ordenes: Orden[], { aps, min, max, ultima }
   ]
 }
 
-/** Vacío filtrado de las tablas del Emisor: nombra al AP o al rango elegido (captura «Participante 401»). */
-export function vacioFiltradoEmisor(etfId: string) {
+/**
+ * Vacío filtrado: nombra lo elegido. Emisor: el AP («Participante 401») o
+ * el rango, dentro de su ETF. Caja: el ETF («ARGCR no tiene órdenes
+ * registradas en el período…», captura), el AP o el rango.
+ */
+export function vacioFiltradoConsulta(rol: RolConsulta, etfId: string, etfs: string[] = []) {
   return {
     titulo: 'No hay órdenes para este filtro',
     descripcion: (filtros: Record<string, any>) => {
-      const aps: string[] = filtros.ap ?? []
+      const elegidos: string[] = filtros.ap ?? []
       const r = filtros.registro
       const otros = Object.entries(filtros).some(([k, v]) => k !== 'ap' && k !== 'registro' && v != null && v !== '' && !(Array.isArray(v) && !v.length))
-      if (aps.length === 1 && !otros && !(r?.from || r?.to)) return `${aps[0]} no registró órdenes en ${etfId}. Probá con otro AP o quitá el filtro.`
-      if ((r?.from || r?.to) && !aps.length && !otros) {
+      const donde = rol === 'CAJA' ? '' : ` en ${etfId}`
+      if (elegidos.length === 1 && !otros && !(r?.from || r?.to)) {
+        const [uno] = elegidos
+        if (rol === 'CAJA' && etfs.includes(uno)) return `${uno} no tiene órdenes registradas en el período. Probá con otro ETF o quitá el filtro.`
+        return `${uno} no registró órdenes${rol === 'CAJA' ? ' en el período' : donde}. Probá con otro AP o quitá el filtro.`
+      }
+      if ((r?.from || r?.to) && !elegidos.length && !otros) {
         const a = r.from || r.to
         const b = r.to || r.from
-        return `Entre el ${fmtFechaCorta(aIso(a))} y el ${fmtFechaCorta(aIso(b))} los AP no registraron órdenes en ${etfId}. Probá con otro rango de fechas.`
+        return `Entre el ${fmtFechaCorta(aIso(a))} y el ${fmtFechaCorta(aIso(b))} los AP no registraron órdenes${donde}. Probá con otro rango de fechas.`
       }
       return 'Ninguna orden coincide con los filtros elegidos. Probá con otros criterios o quitá los filtros.'
     },

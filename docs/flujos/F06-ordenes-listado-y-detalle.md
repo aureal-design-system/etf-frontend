@@ -125,13 +125,13 @@ Paso Instrucción     Cargada por  Origen        Destino       Especies Cash    
 
 ## Vista del Emisor (diseño en alta, 20/10/2026)
 
-Reemplaza, para el Emisor, el listado de gestión de arriba (que sigue siendo el de Caja). Fuente: capturas del diseño en alta y HU-2.7, HU-2.11, HU-6.1 (Historias de usuario v2).
+Reemplaza, para el Emisor, el listado de gestión de arriba. Desde el 22/10/2026 Caja usa las mismas pantallas (ver «Vista de Caja» abajo). Fuente: capturas del diseño en alta y HU-2.7, HU-2.11, HU-6.1 (Historias de usuario v2).
 
 | Pantalla | Ruta | Componente |
 | --- | --- | --- |
-| Órdenes de los AP | `/ordenes` | `features/orders/components/OrdenesEmisor.tsx` |
-| Historial de órdenes (últimos 30 días) | `/ordenes/historial` | `features/orders/components/OrdenesHistorialEmisor.tsx` |
-| Detalle (modal, sólo lectura, «Cerrar») | `/ordenes?orden=:id` | `features/orders/components/OrdenEmisorModal.tsx` |
+| Órdenes de los AP | `/ordenes` | `features/orders/components/OrdenesConsulta.tsx` |
+| Historial de órdenes (últimos 30 días) | `/ordenes/historial` | `features/orders/components/OrdenesHistorialConsulta.tsx` |
+| Detalle (modal, sólo lectura, «Cerrar») | `/ordenes?orden=:id` | `features/orders/components/OrdenConsultaModal.tsx` |
 
 - Sólo consulta: sin «Nueva orden», «Modificar» ni «Dar de baja». La única acción de fila es el ícono de documento.
 - Columnas: Nº de orden · Tipo · AP (nombre de la entidad) · UMC · Unidades ETF · PCF de referencia (`PCF-D-…` en destrucción, como las capturas del Emisor) · Fecha de registro · Hora de registro · Edición (Historial: Liquidación) · Estado.
@@ -140,3 +140,21 @@ Reemplaza, para el Emisor, el listado de gestión de arriba (que sigue siendo el
 - `/ordenes/:id` del Emisor (destino de las notificaciones) redirige a `/ordenes?orden=:id`: el detalle se abre como modal sobre la tabla.
 - Camino con error: sin datos, el ErrorState de la tabla («No pudimos cargar las órdenes» + «Reintentar»); con datos, un Alert warning. Nunca Toast.
 - Notificaciones del Emisor: PCF validado, orden pendiente de fondeo, diferida, caída, falla total y liquidada (última semana).
+
+---
+
+## Vista de Caja (diseño en alta, 22/10/2026)
+
+Reemplaza, para Caja, el listado de gestión de arriba. Son las mismas pantallas de consulta del Emisor (`OrdenesConsulta`, `OrdenesHistorialConsulta`, `OrdenConsultaModal`, con `rol="CAJA"`). Fuente: capturas del diseño en alta (listado con datos y con el panel de notificaciones, filtro ETF sin resultados, error de carga, detalle registrada / falla total / liquidada e historial).
+
+| Pantalla | Ruta | Diferencia con el Emisor |
+| --- | --- | --- |
+| Órdenes de todos los ETF | `/ordenes` | Todos los ETF, sin selector «ETF activo». Columna y filtro «ETF · AP» (el filtro ofrece ETF y AP). Aviso: «Ventana de carga abierta hasta las 18:00 de T0 (…) para todos los ETF…». |
+| Historial de órdenes (últimos 30 días) | `/ordenes/historial` | «Órdenes de ruedas anteriores de todos los ETF · últimos 30 días». |
+| Detalle (modal, sólo lectura, «Cerrar») | `/ordenes?orden=:id` | La bajada nombra ETF y AP: «Creación · ARGTR · <AP> · Registrada el … · Solo consulta». |
+
+- Filtro sin resultados por ETF: «ARGCR no tiene órdenes registradas en el período. Probá con otro ETF o quitá el filtro.»
+- `/ordenes/:id` de Caja (notificaciones) redirige a `/ordenes?orden=:id`.
+- Notificaciones de Caja (mock): «Falla total en CR-0098 (ARGTR)», «Orden CR-0099 caída (ARGBL)», «PCF inválido recibido para ARGEN», «Orden RD-0103 pendiente de unidades», «Orden CR-0101 liquidada».
+- Supuesto: «ETF · AP» lleva el nombre de la entidad del AP; las capturas muestran el número de participante («Part. 265»).
+

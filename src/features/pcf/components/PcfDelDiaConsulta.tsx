@@ -1,9 +1,11 @@
 /**
- * ETF Mercado Primario — PCF del día (Emisor) · arquetipo detalle + listado
+ * ETF Mercado Primario — PCF del día (Emisor y Caja) · arquetipo detalle + listado
  *
  * FUENTE
- *   Capturas del diseño en alta (20/10/2026), vista Emisor de ARGBL:
- *   «sin PCF recibido», «PCF inválido» (con el último válido) y «nueva
+ *   Emisor: capturas del diseño en alta (20/10/2026), vista Emisor de ARGBL.
+ *   Caja: capturas del diseño en alta (22/10/2026), vista Caja de ARGBL:
+ *   «no publicado», «inválido», «nueva versión» y «ETF activo» abierto.
+ *   Los dos: «sin PCF», «PCF inválido» (con el último válido) y «nueva
  *   versión», + Historias de usuario v2 HU-1.2 y HU-1.5. Fidelidad: alta.
  *
  * REQUERIMIENTO
@@ -12,16 +14,23 @@
  *   composición publicada.» «Misma estructura que "PCF del día" (HU-1.4)
  *   sin el acceso a "Nueva orden".» «El Emisor no carga ni modifica el PCF
  *   desde la plataforma.»
+ *   Caja: «crea este flujo que es para el rol Caja de PCF» (capturas).
+ *
+ * POR QUÉ UNA SOLA PANTALLA PARA LOS DOS ROLES
+ *   Emisor y Caja sólo CONSULTAN el PCF: el diseño es el mismo (selector
+ *   «ETF activo», valuación, composición, avisos), sin «Nueva orden». Lo que
+ *   cambia por rol está en `TEXTOS`: el copy de los avisos y del vacío, y
+ *   «Ver historial» junto al selector (sólo Caja). La del AP es otra
+ *   pantalla (PcfDelDiaAp); comparten las columnas y la valuación
+ *   (`composicionPcf`), que son el mismo dato con el mismo formato.
  *
  * FICHA
- *   Actor: Emisor · Objetivo: consultar · Entidad: PCF del día del ETF activo ·
- *   Atributos: valuación por UMC (6 datos) y composición por especie ·
- *   Acciones: «ETF activo» (cambiar de ETF); en el vacío, «Ver historial de
- *   PCF» y «Actualizar» · Estados del dato: recibido, sin recibir, inválido,
- *   nueva versión, día no hábil · carga y error.
- *   Pantalla propia del Emisor: no comparte JSX con la del AP
- *   (PcfDelDiaAp); comparten sólo las columnas y la valuación
- *   (`composicionPcf`), que son el mismo dato con el mismo formato.
+ *   Actor: Emisor · Caja · Objetivo: consultar · Entidad: PCF del día del
+ *   ETF activo · Atributos: valuación por UMC (6 datos) y composición por
+ *   especie · Acciones: «ETF activo» (cambiar de ETF); Caja: «Ver historial»;
+ *   en el vacío, «Ver historial de PCF» y «Actualizar» · Estados del dato:
+ *   recibido, sin recibir, inválido, nueva versión, día no hábil · carga y
+ *   error. Emisor: sólo sus ETF; Caja: todos (scope `pcf.ver`).
  *
  * CHROME
  *   Header / Sidebar (PCF › PCF del día) / Footer → AppLayout (sin cambios).
@@ -30,6 +39,7 @@
  *   Migas «Inicio › PCF» · «PCF del día» · «ARGBL: nombre | Emisor: … |
  *     Fecha operativa T0: …» → PageHeader
  *   ETF activo → Input selector del kit (sin «Nueva orden»: HU-1.5)
+ *   Ver historial (Caja) → Button secondary, a la derecha del selector
  *   Aviso del estado del PCF → Alert large (informative / error / warning)
  *   Nueva versión → Alert informative con «Actualizar» (lo arma PcfPage:
  *     no se reemplaza lo que se está mirando)
@@ -51,26 +61,37 @@
  *   Inválido → Alert error con el motivo; se muestra el último PCF válido
  *     (HU-1.2: «un PCF inválido no reemplaza al último PCF válido»)
  *   Día no hábil → Alert warning; el último PCF válido
+ *   Probar los estados: «Hora simulada › PCF de ARGBL: …».
  *
  * TRAZABILIDAD
- *   HU-1.5 «sin el acceso a "Nueva orden"» → acciones: sólo «ETF activo»
+ *   HU-1.5 «sin el acceso a "Nueva orden"» → acciones: «ETF activo» (+ «Ver historial» en Caja)
  *   HU-1.5 «el Emisor ve solo los ETF bajo su responsabilidad» → opciones del selector (scope pcf.ver)
  *   HU-1.5 «Puede acceder al historial de PCF (HU-1.7)» → menú PCF › Historial y «Ver historial de PCF»
  *   HU-1.2 «Emisor y Caja ven el resultado de la validación» → Alert de inválido con el motivo
  *   HU-1.2 «un PCF inválido no reemplaza al último PCF válido» → valuación y composición del último válido
  *   HU-1.1 «qué se muestra si todavía no se recibió el PCF del día» → Alert + EmptyState
  *   HU-1.4 «el aviso fijo de cash in lieu pasa a toggletip» → InfoToggletip en el título
+ *   Caja «Ver historial» (captura) → Button secondary en las acciones del encabezado
+ *   Caja «El Emisor lo publica antes de las 10:00; la pantalla se actualiza
+ *     sola cuando llegue» → usePcfDelDia refresca cada 30 s
  *
  * SUPUESTOS
  *   - Sin PCF, la bajada de la tabla dice «Sin PCF vigente | fecha
- *     operativa: …»: la captura repite «6 especies | 4 integrables…» con la
- *     tabla vacía (dato de la fuente, a revisar con diseño).
- *   - La bajada de la valuación «…para armar la orden» se copia de la
- *     captura aunque es lenguaje del AP (a revisar con diseño).
+ *     operativa: …»: las capturas repiten «6 especies | 4 integrables…» con
+ *     la tabla vacía (dato de la fuente, a revisar con diseño).
+ *   - La bajada de la valuación «…para armar la orden» se copia de las
+ *     capturas aunque es lenguaje del AP (a revisar con diseño).
  *   - Día no hábil: Alert warning + último válido.        [no viene del pedido]
+ *   - Caja: «Ver historial» lleva al historial del ETF activo, igual que
+ *     «Ver historial de PCF» del vacío.                   [no viene del pedido]
+ *   - El Sidebar dice «Inicio» (menú del producto); una captura de Caja dice
+ *     «Home» y otra «Inicio».                             [dato de la fuente]
  *
  * PENDIENTES FUNCIONALES ⚠️
  *   - HU-1.2: quién recibe la alerta de un PCF inválido (hoy sólo la pantalla).
+ *   - Caja dejó de ver en esta pantalla las versiones del día y su
+ *     distribución a BYMA (la vista anterior): el diseño no las tiene.
+ *     Siguen en «Ver PCF de la orden» (/pcf/:etf/version/:id).
  */
 import type { ReactNode } from 'react'
 import { useNavigate } from 'react-router'
@@ -82,8 +103,9 @@ import Icon from '../../../shared/components/Icon'
 import InfoToggletip from '../../../shared/components/InfoToggletip'
 import KeyValue from '../../../shared/components/KeyValue'
 import PageHeader from '../../../shared/components/PageHeader'
+import { REGLAS } from '../../../domain/jornada/reglas'
 import { fmtFecha } from '../../../shared/format/format'
-import { Alert, Input, Panel, Table } from '../../../shared/ui'
+import { Alert, Button, Input, Panel, Table } from '../../../shared/ui'
 import { useEtfActivo } from '../../etf/hooks/useEtfActivo'
 import AlertaDeCarga from './AlertaDeCarga'
 import { columnasComposicion, itemsValuacion, totalComposicion } from './composicionPcf'
@@ -91,7 +113,33 @@ import { columnasComposicion, itemsValuacion, totalComposicion } from './composi
 const MIGAS = [{ label: 'Inicio', ruta: '/panel' }, { label: 'PCF' }]
 const opcionEtf = (e: { id: string; nombre: string }) => `${e.id} · ${e.nombre}`
 
+/** Los roles que sólo consultan el PCF (el AP tiene su pantalla: PcfDelDiaAp). */
+export type RolConsulta = 'EMISOR' | 'CAJA'
+
+/** Lo que cambia por rol: el copy de las capturas de cada uno y «Ver historial». */
+const TEXTOS: Record<RolConsulta, { sinPcf: (etfId: string) => Aviso; vacio: string; verHistorial: boolean }> = {
+  EMISOR: {
+    sinPcf: (etfId) => ({
+      feedback: 'informative',
+      titulo: `Todavía no recibimos el PCF de ${etfId} de hoy.`,
+      texto: 'Lo tomamos automáticamente de tu endpoint cuando se publica. Las órdenes de los AP se habilitan cuando el PCF llega y supera la validación.',
+    }),
+    vacio: 'La canasta aparece acá cuando el PCF de T0 se reciba y supere la validación.',
+    verHistorial: false,
+  },
+  CAJA: {
+    sinPcf: (etfId) => ({
+      feedback: 'informative',
+      titulo: `El PCF de ${etfId} de hoy todavía no se publicó.`,
+      texto: `El Emisor lo publica antes de las ${REGLAS.PCF_LIMITE_PUBLICACION}; la pantalla se actualiza sola cuando llegue. Las órdenes se cargan de ${REGLAS.VENTANA_APERTURA} a ${REGLAS.VENTANA_CIERRE}.`,
+    }),
+    vacio: 'La canasta aparece acá cuando el Emisor publique el PCF de T0 y supere la validación.',
+    verHistorial: true,
+  },
+}
+
 interface Props {
+  rol: RolConsulta
   etfId: string
   etfs: EtfConPcfHoy[]
   /** El PCF que se muestra (puede no ser el último que llegó: ver `avisos`). */
@@ -107,7 +155,7 @@ interface Props {
   avisos?: ReactNode
 }
 
-export default function PcfDelDiaEmisor({ etfId, etfs, d, cargando, error, onReintentar, errorEtfs, onReintentarEtfs, avisos }: Props) {
+export default function PcfDelDiaConsulta({ rol, etfId, etfs, d, cargando, error, onReintentar, errorEtfs, onReintentarEtfs, avisos }: Props) {
   const navigate = useNavigate()
   const [, elegirEtfActivo] = useEtfActivo()
 
@@ -123,9 +171,11 @@ export default function PcfDelDiaEmisor({ etfId, etfs, d, cargando, error, onRei
   const alertaEtfs = !etfs.length && errorEtfs && (
     <AlertaDeCarga tipo="etfs" que={que} error={errorEtfs} onReintentar={() => onReintentarEtfs?.()} />
   )
+  const textos = TEXTOS[rol]
+  const verHistorial = () => navigate(`/pcf/${etfId}/historial`)
   const selector = etf && etfs.length > 0 && (
     <Input
-      className="etf-pcf-emisor__etf"
+      className="etf-pcf-consulta__etf"
       label="ETF activo"
       value={opcionEtf(etf)}
       options={etfs.map((e) => ({ label: opcionEtf(e), selected: e.id === etfId }))}
@@ -134,11 +184,21 @@ export default function PcfDelDiaEmisor({ etfId, etfs, d, cargando, error, onRei
       inputProps={{ readOnly: true, 'aria-label': 'ETF activo' }}
     />
   )
+  const acciones = (selector || textos.verHistorial) && (
+    <div className="etf-pcf-consulta__acciones">
+      {selector}
+      {textos.verHistorial && (
+        <Button type="secondary" onClick={verHistorial}>
+          Ver historial
+        </Button>
+      )}
+    </div>
+  )
 
   if (!d) {
     return (
       <>
-        <PageHeader migas={MIGAS} titulo="PCF del día" tituloDocumento={`PCF ${etfId}`} acciones={selector} />
+        <PageHeader migas={MIGAS} titulo="PCF del día" tituloDocumento={`PCF ${etfId}`} acciones={acciones} />
         {error && !cargando ? (
           // Un solo aviso: «Reintentar» vuelve a pedir el PCF y la lista de ETF.
           <AlertaDeCarga
@@ -169,10 +229,10 @@ export default function PcfDelDiaEmisor({ etfId, etfs, d, cargando, error, onRei
   const mostrado = vigenteHoy ? d.pcf : d.estado !== 'SIN_PCF' || !d.habil ? d.ultimoValido : null
   const val = vigenteHoy ? d.valuacion : mostrado ? valuarPcf(mostrado, d.etf.unidadesPorUmc) : null
 
-  const aviso = avisoDelEstado(d, etfId)
+  const aviso = avisoDelEstado(d, etfId, textos.sinPcf)
 
   const subtitulo = (
-    <span className="etf-pcf-emisor__meta">
+    <span className="etf-pcf-consulta__meta">
       {/* Cada dato es indivisible: si la línea no entra, corta entre datos. */}
       <span>
         <strong>{d.etf.id}:</strong> {d.etf.nombre}
@@ -199,7 +259,7 @@ export default function PcfDelDiaEmisor({ etfId, etfs, d, cargando, error, onRei
 
   return (
     <>
-      <PageHeader migas={MIGAS} titulo="PCF del día" tituloDocumento={`PCF ${d.etf.id}`} subtitulo={subtitulo} acciones={selector} />
+      <PageHeader migas={MIGAS} titulo="PCF del día" tituloDocumento={`PCF ${d.etf.id}`} subtitulo={subtitulo} acciones={acciones} />
 
       {/* Camino con error primero: lo que se ve abajo puede no estar al día. */}
       <AlertaDeCarga tipo="recarga" que={que} error={error} onReintentar={onReintentar} />
@@ -239,9 +299,9 @@ export default function PcfDelDiaEmisor({ etfId, etfs, d, cargando, error, onRei
         emptyState={{
           illustrationType: 'no data',
           title: 'Todavía no hay composición para mostrar',
-          description: 'La canasta aparece acá cuando el PCF de T0 se reciba y supere la validación.',
+          description: textos.vacio,
           secondaryLabel: 'Ver historial de PCF',
-          onSecondary: () => navigate(`/pcf/${etfId}/historial`),
+          onSecondary: verHistorial,
           actionLabel: 'Actualizar',
           actionIcon: <Icon name="refresh" />,
           onAction: onReintentar,
@@ -253,8 +313,8 @@ export default function PcfDelDiaEmisor({ etfId, etfs, d, cargando, error, onRei
 
 type Aviso = { feedback: 'informative' | 'error' | 'warning'; titulo: string; texto: string }
 
-/** El aviso de página según el estado del PCF de hoy (capturas del Emisor). */
-function avisoDelEstado(d: PcfDelDia, etfId: string): Aviso | null {
+/** El aviso de página según el estado del PCF de hoy (capturas del Emisor y de Caja). */
+function avisoDelEstado(d: PcfDelDia, etfId: string, sinPcf: (etfId: string) => Aviso): Aviso | null {
   if (!d.habil) {
     return {
       feedback: 'warning',
@@ -264,13 +324,7 @@ function avisoDelEstado(d: PcfDelDia, etfId: string): Aviso | null {
         : 'No hay operatoria ni PCF en días no hábiles.',
     }
   }
-  if (d.estado === 'SIN_PCF') {
-    return {
-      feedback: 'informative',
-      titulo: `Todavía no recibimos el PCF de ${etfId} de hoy.`,
-      texto: 'Lo tomamos automáticamente de tu endpoint cuando se publica. Las órdenes de los AP se habilitan cuando el PCF llega y supera la validación.',
-    }
-  }
+  if (d.estado === 'SIN_PCF') return sinPcf(etfId)
   if (d.estado === 'RECHAZADO') {
     const motivo = d.pcf?.motivoRechazo ?? 'Faltan campos obligatorios.'
     const ultimo = d.ultimoValido
