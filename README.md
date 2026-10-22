@@ -40,6 +40,7 @@ Variables en `.env` (ver `.env.example` y [doc 02 §10](./docs/02-arquitectura-f
 | Usuario | Qué permite probar |
 |---|---|
 | `emisor.quinto` | Emisor de ARGBL: «PCF del día» e «Historial de PCF» del diseño en alta. Los estados del PCF de hoy (recibido, sin recibir, inválido, nueva versión) se eligen en «Hora simulada › PCF de ARGBL». Camino con error (Alerts, no Toasts): «Simular error de carga» con la pantalla abierta → «No pudimos actualizar…»; recargando la página → «No pudimos cargar…»; en el historial, abrir el detalle con el error activo → alerta en el modal; «Inválido» / «Sin recibir» → aviso en el historial de por qué falta el PCF de hoy |
+| `emisor.quinto` (Órdenes) | «Órdenes de los AP» y «Historial de órdenes» del Emisor: órdenes de cuatro AP de ARGBL (Santander, Invertir Online, Adcap; Cocos sin órdenes, para el filtro sin resultados), detalle en modal de sólo lectura, notificaciones que abren ese modal. Error: «Hora simulada › Simular error de carga» |
 | `emisor.galicia` | Emisor de ARGTR (PCF válido) y ARGBND (PCF rechazado: operatoria suspendida); historial de PCF |
 | `ap.santander` | AP en ARGBL, ARGTR y BLZCD: alta, modificación y cancelación de órdenes. ARGBL trae el contenido del maquetado del PCF del AP |
 | `ap.macro` | Segundo AP de ARGTR: no ve las órdenes de Santander |

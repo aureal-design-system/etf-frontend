@@ -1337,3 +1337,56 @@
 .etf-notif__titulo--nueva {
   font-weight: var(--typography-weight-bold);
 }
+
+/* — Órdenes del Emisor (capturas del 20/10/2026) —
+   Clases propias del Emisor: mismas medidas que la modal del AP hoy, pero
+   separadas para que un cambio en una pantalla no mueva la otra. */
+.etf-ordenes-emisor__etf {
+  width: 19rem; /* layout: el ancho del selector de PCF del Emisor */
+}
+
+.etf-orden-emisor {
+  display: flex;
+  flex-direction: column;
+  gap: calc(var(--spacing-32) + var(--spacing-4));
+  padding-inline-end: var(--spacing-32);
+}
+
+.etf-orden-emisor__resumen.etf-kv--2 {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  column-gap: var(--spacing-32);
+}
+
+.etf-orden-emisor__resumen .etf-kv__fila {
+  gap: var(--spacing-8);
+}
+
+.etf-orden-emisor__resumen .etf-kv__valor {
+  font-size: var(--typography-size-14);
+  font-weight: var(--typography-weight-semibold);
+}
+
+.etf-orden-emisor__grilla {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  column-gap: var(--spacing-32);
+  row-gap: var(--spacing-10);
+  align-items: start;
+}
+
+.etf-orden-emisor__grilla > .input {
+  min-height: 5.9375rem; /* layout: el alto del campo con ayuda (95): todas las filas con el mismo paso */
+}
+
+.etf-orden-emisor__cargando {
+  display: flex;
+  justify-content: center;
+}
+
+/* Modal angosta (zoom o ventana chica): una columna. */
+@media (max-width: 40rem) {
+  .etf-orden-emisor__grilla,
+  .etf-orden-emisor__resumen.etf-kv--2 {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}

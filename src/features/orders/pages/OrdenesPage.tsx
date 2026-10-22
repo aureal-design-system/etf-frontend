@@ -16,6 +16,8 @@
  *   Creación / Destrucción.
  *
  * AP → la vista del maquetado en alta (`components/OrdenesAp`).
+ * Emisor → «Órdenes de los AP» (`components/OrdenesEmisor`, capturas del
+ * 20/10/2026). Caja → este listado de gestión.
  *
  * CONTENIDO (Emisor y Caja)
  *   Vistas → Tabs · Grilla → Table (filtros del kit en Chips, 3+ criterios)
@@ -47,13 +49,16 @@ import { ventanaDe } from '../../../domain/jornada/ventana'
 import { EstadoOrden, TipoBadge, requiereMiAccion, textoCash } from '../components/ordenes.shared'
 import { useOrdenes } from '../hooks/useOrdenes'
 import OrdenesAp from '../components/OrdenesAp'
+import OrdenesEmisor from '../components/OrdenesEmisor'
 
 const ABIERTAS = ['DIFERIDA', 'REPROGRAMADA', 'PENDIENTE_FONDEO', 'VINCULANTE', 'PENDIENTE_ENTREGA', 'PENDIENTE_VERIFICACION', 'VERIFICADA', 'CANASTA_MATCHEADA', 'ETF_EMITIDO', 'LIQUIDADA']
 
-/** AP: la vista del maquetado (sus órdenes). Emisor y Caja: el listado de gestión. */
+/** Una pantalla por rol: AP (sus órdenes), Emisor (las de los AP de su ETF), Caja (gestión). */
 export default function OrdenesPage() {
   const { rol } = useAuth()
-  return rol === 'AP' ? <OrdenesAp /> : <OrdenesGestion />
+  if (rol === 'AP') return <OrdenesAp />
+  if (rol === 'EMISOR') return <OrdenesEmisor />
+  return <OrdenesGestion />
 }
 
 function OrdenesGestion() {

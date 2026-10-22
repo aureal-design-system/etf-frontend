@@ -53,6 +53,19 @@ export function derivarNotificaciones(ctx) {
         destino: `/pcf/${etfId}`,
       })
     }
+    // Emisor: el PCF de su endpoint pasó la validación (capturas del Emisor, 20/10/2026).
+    if (estado === 'VALIDO' && rol === 'EMISOR') {
+      lista.push({
+        id: `pcf-validado-${pcf.id}`,
+        tipo: 'PCF',
+        severidad: 'success',
+        requiereAccion: false,
+        titulo: `PCF de ${etfId} del ${fmtFechaCorta(fecha)} validado`,
+        texto: 'Las órdenes de los AP quedan habilitadas con este PCF.',
+        at: pcf.recibidoAt,
+        destino: `/pcf/${etfId}`,
+      })
+    }
     if (estado === 'VALIDO' && pcf.distribucion === 'ERROR' && rol !== 'AP') {
       lista.push({
         id: `pcf-distribucion-${pcf.id}`,
@@ -72,10 +85,26 @@ export function derivarNotificaciones(ctx) {
     const d = o.derivada
     const ref = `#${o.id} de ${o.etfId}`
     const propia = o.apId === entidad
-    const at = ULTIMO_EVENTO(o)
+    // Emisor: el último evento que YA ocurrió. El último del historial puede ser
+    // un reintento programado (diferida, pendiente) y quedaría fuera del filtro
+    // `at <= ahora` del final. AP y Caja siguen como estaban (pendiente a revisar).
+    const at = rol === 'EMISOR' ? (o.derivada.historial.filter((h) => h.at && h.at <= ahoraIso).at(-1)?.at ?? ULTIMO_EVENTO(o)) : ULTIMO_EVENTO(o)
     switch (d.estado) {
       case 'PENDIENTE_FONDEO':
-        if (rol === 'EMISOR') return
+        // Emisor: aviso informativo, sin acción (capturas del Emisor, 20/10/2026).
+        if (rol === 'EMISOR') {
+          lista.push({
+            id: `orden-fondeo-${o.id}`,
+            tipo: 'ORDEN',
+            severidad: 'warning',
+            requiereAccion: false,
+            titulo: `Orden ${o.id} pendiente de fondeo`,
+            texto: `${nombreEntidad(o.apId)} todavía no fondeó el cash component.`,
+            at,
+            destino: `/ordenes/${o.id}`,
+          })
+          return
+        }
         lista.push({
           id: `orden-fondeo-${o.id}`,
           tipo: 'ORDEN',
@@ -93,7 +122,7 @@ export function derivarNotificaciones(ctx) {
           tipo: 'ORDEN',
           severidad: 'warning',
           requiereAccion: rol === 'AP' && propia,
-          titulo: `Orden ${ref} diferida, día ${d.diferimiento.dia} de ${d.diferimiento.de}`,
+          titulo: rol === 'EMISOR' ? `Orden ${o.id} diferida: sin fondeo` : `Orden ${ref} diferida, día ${d.diferimiento.dia} de ${d.diferimiento.de}`,
           texto: `Si no se regulariza antes del ${fmtFecha(d.diferimiento.limite)}, la creación cae.`,
           at,
           destino: `/ordenes/${o.id}`,
@@ -105,7 +134,7 @@ export function derivarNotificaciones(ctx) {
           tipo: 'ORDEN',
           severidad: 'danger',
           requiereAccion: false,
-          titulo: `Orden ${ref} caída`,
+          titulo: rol === 'EMISOR' ? `Orden ${o.id} caída: sin fondeo` : `Orden ${ref} caída`,
           texto: `Superó los 5 días hábiles de diferimiento el ${fmtFechaCorta(d.diferimiento.limite)}.`,
           at,
           destino: `/ordenes/${o.id}`,
@@ -117,7 +146,7 @@ export function derivarNotificaciones(ctx) {
           tipo: 'ORDEN',
           severidad: 'danger',
           requiereAccion: rol === 'CAJA',
-          titulo: rol === 'CAJA' ? `Alerta operativa: falla total en ${ref}` : `Falla total en la orden ${ref}`,
+          titulo: rol === 'CAJA' ? `Alerta operativa: falla total en ${ref}` : rol === 'EMISOR' ? `Orden ${o.id}: falla total` : `Falla total en la orden ${ref}`,
           texto: 'No se emitieron unidades. Las instrucciones pendientes se cancelaron.',
           at,
           destino: `/ordenes/${o.id}`,
@@ -131,6 +160,21 @@ export function derivarNotificaciones(ctx) {
           requiereAccion: (rol === 'EMISOR' && d.reprogramacion.parteFallida === 'Emisor') || (rol === 'AP' && propia && d.reprogramacion.parteFallida === 'AP'),
           titulo: `Destrucción ${ref} reprogramada para el ${fmtDiaCorto(d.reprogramacion.para)}`,
           texto: `Parte fallida: ${d.reprogramacion.parteFallida}.`,
+          at,
+          destino: `/ordenes/${o.id}`,
+        })
+        break
+      // Emisor: las liquidadas de la última semana (capturas del Emisor, 20/10/2026).
+      case 'LIQUIDADA':
+      case 'CERRADA':
+        if (rol !== 'EMISOR' || !at || ahora.getTime() - aDate(at).getTime() > 7 * 86400000) break
+        lista.push({
+          id: `orden-liquidada-${o.id}`,
+          tipo: 'ORDEN',
+          severidad: 'success',
+          requiereAccion: false,
+          titulo: `Orden ${o.id} liquidada`,
+          texto: `${nombreEntidad(o.apId)} · ${o.etfId}.`,
           at,
           destino: `/ordenes/${o.id}`,
         })

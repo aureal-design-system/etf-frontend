@@ -29,7 +29,7 @@ import { derivarOrden } from './engine/liquidacion'
 import { relojSimulado } from './http/reloj'
 
 const CLAVE = 'etf.mock'
-const VERSION = 7
+const VERSION = 8
 
 const inicial = () => ({
   version: VERSION,

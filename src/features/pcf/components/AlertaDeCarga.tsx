@@ -1,6 +1,6 @@
 /**
- * Alertas del camino con error de las pantallas de PCF del Emisor
- * («PCF del día», «Historial de PCF»). Un error de carga se avisa en la
+ * Alertas del camino con error de las pantallas del Emisor («PCF del
+ * día», «Historial de PCF», «Órdenes de los AP», «Historial de órdenes»). Un error de carga se avisa en la
  * página con un Alert del kit y su «Reintentar», nunca con un Toast: el
  * Toast se va solo y el problema sigue ahí.
  *
@@ -31,9 +31,18 @@ interface Props {
   onReintentar: () => void
   /** Impacto de un error inicial («Sin estos datos no podemos mostrarte …»). */
   impacto?: string
+  /** Qué puede estar desactualizado tras una recarga fallida (Órdenes lo cambia). */
+  desactualizado?: string
 }
 
-export default function AlertaDeCarga({ tipo, que, error, onReintentar, impacto = 'la valuación ni la composición' }: Props) {
+export default function AlertaDeCarga({
+  tipo,
+  que,
+  error,
+  onReintentar,
+  impacto = 'la valuación ni la composición',
+  desactualizado = 'si llegó una versión nueva o cambió la validación, todavía no la ves',
+}: Props) {
   if (!error) return null
   const motivo = textoDeError(error)
   const textos: Record<Tipo, { feedback: 'error' | 'warning'; titulo: string; texto: string }> = {
@@ -45,7 +54,7 @@ export default function AlertaDeCarga({ tipo, que, error, onReintentar, impacto 
     recarga: {
       feedback: 'warning',
       titulo: `No pudimos actualizar ${que}.`,
-      texto: `${motivo} Te mostramos lo último que cargamos: si llegó una versión nueva o cambió la validación, todavía no la ves. Probá de nuevo en unos segundos.`,
+      texto: `${motivo} Te mostramos lo último que cargamos: ${desactualizado}. Probá de nuevo en unos segundos.`,
     },
     etfs: {
       feedback: 'warning',

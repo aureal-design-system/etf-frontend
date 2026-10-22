@@ -118,4 +118,43 @@ export const AUTORIZACIONES_INICIALES = [
     resueltaPor: 'Diego Herrera (Emisor)',
     motivo: 'Revocada por el Emisor.',
   },
+  // ARGBL · otros AP del Emisor Quinto (vista «Órdenes de los AP», 20/10/2026).
+  // Resueltas en septiembre: no generan avisos en la ventana de los datos.
+  {
+    id: 'AUT-012',
+    etfId: 'ARGBL',
+    entidadId: 'iol',
+    estado: 'ACTIVA',
+    solicitadaAt: '2026-09-14T10:20',
+    solicitadaPor: 'Quinto Asset Management',
+    resueltaAt: '2026-09-14T16:00',
+    resueltaPor: 'Valeria Sosa (Caja)',
+    motivo: null,
+  },
+  // ARGBL · otros AP del Emisor Quinto (vista «Órdenes de los AP», 20/10/2026).
+  // Resueltas en septiembre: no generan avisos en la ventana de los datos.
+  {
+    id: 'AUT-013',
+    etfId: 'ARGBL',
+    entidadId: 'adcap',
+    estado: 'ACTIVA',
+    solicitadaAt: '2026-09-15T11:05',
+    solicitadaPor: 'Quinto Asset Management',
+    resueltaAt: '2026-09-15T16:00',
+    resueltaPor: 'Valeria Sosa (Caja)',
+    motivo: null,
+  },
+  // ARGBL · otros AP del Emisor Quinto (vista «Órdenes de los AP», 20/10/2026).
+  // Resueltas en septiembre: no generan avisos en la ventana de los datos.
+  {
+    id: 'AUT-014',
+    etfId: 'ARGBL',
+    entidadId: 'cocos',
+    estado: 'ACTIVA',
+    solicitadaAt: '2026-09-16T09:40',
+    solicitadaPor: 'Quinto Asset Management',
+    resueltaAt: '2026-09-16T16:00',
+    resueltaPor: 'Valeria Sosa (Caja)',
+    motivo: null,
+  },
 ]

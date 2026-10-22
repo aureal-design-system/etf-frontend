@@ -22,7 +22,8 @@ const conNombres = (a) => {
 
 export function getApsDeEtf(session, etfId) {
   quizasFallar('carga')
-  if (!can(session, 'aps.gestionar', etfId)) throw prohibido('La gestión de APs es para el Emisor del ETF.')
+  // Lectura: también Emisor y Caja (columna y filtro «AP» de Órdenes); la gestión es de OKTA (R1).
+  if (!can(session, 'aps.gestionar', etfId) && !can(session, 'ordenes.columnaAp', etfId)) throw prohibido('No tenés acceso a los AP de este ETF con tu rol actual.')
   return autorizacionesVigentes()
     .filter((a) => a.etfId === etfId)
     .map((a) => ({ ...conNombres(a), ordenesHoy: contarOrdenesDeHoyDelAp(etfId, a.entidadId) }))

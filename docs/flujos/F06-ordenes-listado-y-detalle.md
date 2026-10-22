@@ -120,3 +120,23 @@ Paso Instrucción     Cargada por  Origen        Destino       Especies Cash    
 ## Puntos abiertos
 - Mecanismo de actualización en vivo (polling vs push).
 - Plazo durante el cual se muestran órdenes cerradas por defecto.
+
+---
+
+## Vista del Emisor (diseño en alta, 20/10/2026)
+
+Reemplaza, para el Emisor, el listado de gestión de arriba (que sigue siendo el de Caja). Fuente: capturas del diseño en alta y HU-2.7, HU-2.11, HU-6.1 (Historias de usuario v2).
+
+| Pantalla | Ruta | Componente |
+| --- | --- | --- |
+| Órdenes de los AP | `/ordenes` | `features/orders/components/OrdenesEmisor.tsx` |
+| Historial de órdenes (últimos 30 días) | `/ordenes/historial` | `features/orders/components/OrdenesHistorialEmisor.tsx` |
+| Detalle (modal, sólo lectura, «Cerrar») | `/ordenes?orden=:id` | `features/orders/components/OrdenEmisorModal.tsx` |
+
+- Sólo consulta: sin «Nueva orden», «Modificar» ni «Dar de baja». La única acción de fila es el ícono de documento.
+- Columnas: Nº de orden · Tipo · AP (nombre de la entidad) · UMC · Unidades ETF · PCF de referencia (`PCF-D-…` en destrucción, como las capturas del Emisor) · Fecha de registro · Hora de registro · Edición (Historial: Liquidación) · Estado.
+- El filtro «AP» ofrece los AP autorizados del ETF, también los que no tienen órdenes («X no registró órdenes en ARGBL»).
+- Arriba de la tabla, un `Message` con la ventana de carga contada al Emisor («los AP pueden modificar o dar de baja…»).
+- `/ordenes/:id` del Emisor (destino de las notificaciones) redirige a `/ordenes?orden=:id`: el detalle se abre como modal sobre la tabla.
+- Camino con error: sin datos, el ErrorState de la tabla («No pudimos cargar las órdenes» + «Reintentar»); con datos, un Alert warning. Nunca Toast.
+- Notificaciones del Emisor: PCF validado, orden pendiente de fondeo, diferida, caída, falla total y liquidada (última semana).

@@ -48,13 +48,20 @@ import { Breadcrumb, Table } from '../../../shared/ui'
 import { useAuth } from '../../auth/AuthProvider'
 import { useInstrumentos } from '../../etf/hooks/useInstrumentos'
 import OrdenModal from '../components/OrdenModal'
+import OrdenesHistorialEmisor from '../components/OrdenesHistorialEmisor'
 import { columnasHistorialOrdenes, filtrosHistorialOrdenes } from '../components/tablaOrdenesAp'
 import { useOrdenes } from '../hooks/useOrdenes'
 import { liquidacionDeOrden } from '../mensajesOrden'
 
 const TITULO = 'Historial de órdenes'
 
+/** Emisor: su propio historial (30 días, columna AP; capturas del 20/10/2026). AP y Caja: este. */
 export default function OrdenesHistorialPage() {
+  const { rol } = useAuth()
+  return rol === 'EMISOR' ? <OrdenesHistorialEmisor /> : <HistorialOrdenes />
+}
+
+function HistorialOrdenes() {
   const { rol } = useAuth()
   const irA = useIrA()
   const [abierta, setAbierta] = useState<string | null>(null)
