@@ -8,6 +8,11 @@
 
    Riel vertical de 152px fijo. Cada Menu Item apila ícono (32px) + label
    debajo, no lado a lado — no hay variante "expandida" en Figma.
+
+   Debajo de S (< 1280, fuera del alcance del kit) se agregó el mínimo de
+   mobile usable: el panel de segundo nivel no sale de la pantalla. En
+   mobile la plataforma lo monta dentro de un drawer de navegación (ver
+   el bloque junto a `.sidebar__panel`).
    =================================================================== */
 
 /* ===================================================================
@@ -307,6 +312,18 @@
   width: var(--sidebar-panel-width);
   height: 100%;
   background-color: var(--sidebar-background);
+}
+
+/* Debajo de S (< 1280): fuera del alcance del kit — Quick start/Quick
+   Start.md §11.1 y §11.10. Mínimo de mobile usable, no una variante de
+   Figma: el panel de segundo nivel (152 + 10 + 208 = 370) no entra en un
+   teléfono de 360; se angosta para no salir de la pantalla y el texto
+   envuelve. Donde entra, `max-width` no cambia nada. Literal: las custom
+   properties no funcionan en la condición de @media. */
+@media (width < 80rem) {
+  .sidebar__panel {
+    max-width: calc(100vw - 100% - var(--sidebar-panel-gap));
+  }
 }
 
 /* El SidebarBg del panel arranca en y=16 (mismo padding-block-start de

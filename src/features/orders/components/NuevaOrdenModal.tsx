@@ -43,6 +43,16 @@
  *   F04 «el PCF cambió mientras cargabas» → 409 ETF_PCF_CHANGED: Alert, se recalcula con el nuevo
  *   S2 «modificar o dar de baja hasta las 18:00 de T0» → nota del pie
  *
+ * ESTADOS
+ *   Cantidad inválida (vacía, no entera, ≤ 0 o > 9.999) → el mensaje de
+ *     validateUmc en el campo; lo escrito no se toca. Mientras sea inválida,
+ *     «Unidades ETF» y el cash estimado muestran «—» (no un cálculo con un
+ *     número que no es la orden).
+ *   Cerrar con datos cargados (Escape, ✕ o «Cancelar») → «Tenés cambios sin
+ *     guardar» con «Salir» / «Seguir editando», el mismo diálogo que la
+ *     página del alta. Mientras tanto, cambiar de rol o cerrar sesión también
+ *     avisa (marcarCambiosSinGuardar).
+ *
  * SUPUESTOS
  *   - Por cada título elegido el AP escribe los nominales que integra en
  *     efectivo (obligatorio, entero, > 0 y hasta los de la orden); el cash
@@ -68,15 +78,19 @@ import { TIPOS_ORDEN } from '../../../domain/orders/estados'
 import { declaradoDesdeNominales, estimarCashConCashInLieu, sentidoCash, validarNominalesPorTitulo, validateUmc } from '../../../domain/orders/orderRules'
 import type { Orden, TipoOrden } from '../../../domain/orders/types'
 import type { Valuacion } from '../../../domain/pcf/types'
+import ConfirmDialog from '../../../shared/components/ConfirmDialog'
 import { useToast } from '../../../shared/components/Toaster'
-import { fmtEntero, fmtFecha, fmtNumero } from '../../../shared/format/format'
+import { fmtEntero, fmtFecha } from '../../../shared/format/format'
 import { Alert, Input, Modal, TextSwitch } from '../../../shared/ui'
+import { useAuth } from '../../auth/AuthProvider'
 import { faltan } from '../../pcf/avisosPcf'
 import { usePcfDelDia } from '../../pcf/hooks/usePcf'
 import { useOrdenDelDia, useRegistrarOrden } from '../hooks/useOrdenes'
+import { pesos, SIN_DATO } from './ordenes.shared'
 import TitulosEnEfectivo from './TitulosEnEfectivo'
 
-const pesos = (n: number) => `${n < 0 ? '-' : ''}$ ${fmtNumero(Math.abs(n))}`
+/** Mismo texto que la página del alta (OrdenFormPage). */
+const AVISO_SIN_GUARDAR = 'Tenés una orden sin registrar. Si salís, se pierde.'
 const TIPOS: Record<string, TipoOrden> = { Creación: 'CREACION', Destrucción: 'DESTRUCCION' }
 
 interface Props {
@@ -124,6 +138,9 @@ export default function NuevaOrdenModal({ etfId, etfs, onCambiarEtf, onModificar
   const [nominales, setNominales] = useState<Record<string, string>>({})
   const [intentado, setIntentado] = useState(false)
   const [error, setError] = useState<any>(null)
+  // «Tenés cambios sin guardar» abierto: la modal se oculta (su estado vive acá) y vuelve con lo cargado.
+  const [descartar, setDescartar] = useState(false)
+  const { marcarCambiosSinGuardar } = useAuth()
   // RN-01: una orden de creación y una de destrucción por ETF y por día (la dada de baja no cuenta).
   const delDiaCreacion = useOrdenDelDia(etfId, 'CREACION')
   const delDiaDestruccion = useOrdenDelDia(etfId, 'DESTRUCCION')
@@ -131,7 +148,10 @@ export default function NuevaOrdenModal({ etfId, etfs, onCambiarEtf, onModificar
   const ventana = ventanaDe(useAhora(15000))
 
   const creacion = tipo === 'CREACION'
-  const n = /^\d+$/.test(umc.trim()) ? Number(umc) : 0
+  // Sólo una cantidad válida entra en los cálculos; a medio escribir o inválida, «—».
+  const umcValida = validateUmc(umc) === null
+  const n = umcValida ? Number(umc.trim()) : 0
+  const sinDato = umc.trim() !== '' && !umcValida
   const declarado = creacion ? declaradoDesdeNominales(titulos, nominales) : {}
   const erroresCil = creacion ? validarNominalesPorTitulo(valuacion.filas, n, titulos, nominales) : {}
   const cash = estimarCashConCashInLieu(valuacion, n, declarado)
@@ -145,6 +165,16 @@ export default function NuevaOrdenModal({ etfId, etfs, onCambiarEtf, onModificar
   const ambasCargadas = Boolean(delDia.CREACION && delDia.DESTRUCCION)
   const otro: TipoOrden = creacion ? 'DESTRUCCION' : 'CREACION'
   const elegirEtf = etfs && etfs.length > 1
+  const hayCambios = umc.trim() !== '' || titulos.length > 0
+
+  // Con datos cargados, cambiar de rol o cerrar sesión pide confirmación (Layout).
+  useEffect(() => {
+    marcarCambiosSinGuardar(hayCambios ? AVISO_SIN_GUARDAR.replace('Si salís', 'Si cambiás de rol o cerrás sesión') : null)
+    return () => marcarCambiosSinGuardar(null)
+  }, [hayCambios, marcarCambiosSinGuardar])
+
+  /** Escape, ✕ y «Cancelar»: con datos cargados, primero la confirmación. */
+  const pedirCerrar = () => (hayCambios && !registrar.isPending ? setDescartar(true) : onCerrar())
 
   // El tipo ya cargado hoy no se puede elegir: si es el que estaba, pasa solo al libre.
   useEffect(() => {
@@ -193,6 +223,24 @@ export default function NuevaOrdenModal({ etfId, etfs, onCambiarEtf, onModificar
     }
   }
 
+  if (descartar) {
+    return (
+      <ConfirmDialog
+        titulo="Tenés cambios sin guardar"
+        tipo="warning"
+        confirmar="Salir"
+        cancelar="Seguir editando"
+        onConfirmar={() => {
+          marcarCambiosSinGuardar(null)
+          onCerrar()
+        }}
+        onCerrar={() => setDescartar(false)}
+      >
+        <p>{AVISO_SIN_GUARDAR}</p>
+      </ConfirmDialog>
+    )
+  }
+
   return (
     <Modal
       size="L"
@@ -202,10 +250,10 @@ export default function NuevaOrdenModal({ etfId, etfs, onCambiarEtf, onModificar
       primaryAction="Registrar orden"
       secondaryAction="Cancelar"
       onPrimary={confirmar}
-      onSecondary={onCerrar}
+      onSecondary={pedirCerrar}
       primaryLoading={registrar.isPending}
       primaryDisabled={!vigente || Boolean(existente) || !ventana.abierta}
-      onClose={onCerrar}
+      onClose={pedirCerrar}
     >
       <div className="etf-nueva-orden">
         {!ventana.abierta ? (
@@ -316,7 +364,7 @@ export default function NuevaOrdenModal({ etfId, etfs, onCambiarEtf, onModificar
               <Input
                 type="readOnly"
                 label={creacion ? 'Unidades ETF a crear' : 'Unidades ETF a destruir'}
-                value={fmtEntero(n * valuacion.unidadesPorUmc)}
+                value={sinDato ? SIN_DATO : fmtEntero(n * valuacion.unidadesPorUmc)}
                 showCopy={false}
                 inputProps={{ readOnly: true }}
               />
@@ -343,7 +391,7 @@ export default function NuevaOrdenModal({ etfId, etfs, onCambiarEtf, onModificar
             <Input
               type="readOnly"
               label={sentido.aCargoDelAp || cash.total === 0 ? 'Cash estimado a integrar' : 'Cash estimado a recibir'}
-              value={pesos(Math.abs(cash.total))}
+              value={sinDato ? SIN_DATO : pesos(Math.abs(cash.total))}
               feedback={creacion ? 'Cash component + cash in lieu' : 'Cash component'}
               showCopy={false}
               inputProps={{ readOnly: true }}

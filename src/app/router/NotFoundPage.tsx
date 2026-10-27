@@ -3,12 +3,23 @@
  *
  * FUENTE
  *   doc 02 §4: «Rutas inexistentes → 404 con "Ir al panel"».
+ *
+ * También lo muestra el guard de ruta cuando el ETF de la URL no existe
+ * (`/pcf/XXXX`): eso es «no encontrado», no «acceso denegado».
  */
 import { useNavigate } from 'react-router'
 import { ErrorState, Panel } from '../../shared/ui'
 import PageHeader from '../../shared/components/PageHeader'
 
-export default function NotFoundPage() {
+interface Props {
+  titulo?: string
+  descripcion?: string
+}
+
+export default function NotFoundPage({
+  titulo = 'No encontramos lo que buscás',
+  descripcion = 'La dirección no existe o cambió. Volvé al panel para seguir desde ahí.',
+}: Props) {
   const navigate = useNavigate()
   return (
     <>
@@ -18,8 +29,8 @@ export default function NotFoundPage() {
           <ErrorState
             size="M"
             illustrationType="error 404"
-            title="No encontramos lo que buscás"
-            description="La dirección no existe o cambió. Volvé al panel para seguir desde ahí."
+            title={titulo}
+            description={descripcion}
             primaryAction="Ir al panel"
             onPrimary={() => navigate('/panel')}
             secondaryAction="Volver"

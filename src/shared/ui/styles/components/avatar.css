@@ -60,9 +60,25 @@
   --avatar-crop-guide: var(--color-neutral-50);
 }
 
-:root {
-  /* imageCrop/border e image selector/border — teal/500 en los dos. */
+/* `image selector/border` es teal/500 en los dos modos en la tabla.
+   ⚠️ Desvío en claro (Quick Start §10.6): es el aro de las opciones y del
+   slot de la foto —el límite del control— y sobre el neutral-50 del modal
+   teal/500 daba 2,46:1. teal/600 da 4,01. En oscuro sigue teal/500 (5,37
+   sobre blue-700). */
+:root,
+[data-theme='light'],
+.avatar-modal--light {
+  --image-selector-border: var(--color-teal-600);
+}
+
+[data-theme='dark'],
+.avatar-modal--dark {
   --image-selector-border: var(--color-teal-500);
+}
+
+:root {
+  /* imageCrop/border — teal/500 en los dos. Sin consumidor hoy: el
+     recorte no dibuja borde. */
   --avatar-crop-border: var(--color-teal-500);
   --image-selector-background-secondary: var(--color-neutral-200);
 }
@@ -90,7 +106,7 @@
    image selector · imageCrop — tablas propias de la tabla de variables
 
      image selector/icon                 neutral/50  → blue/900
-     image selector/border               teal/500    → teal/500
+     image selector/border               teal/500    → teal/500 (⚠️ teal/600 en código)
      image selector/background/primary   blue/800    → neutral/60
      image selector/background/secondary neutral/200 → neutral/200
      image selector/border/error         red/500     → red/600

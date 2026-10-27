@@ -15,11 +15,13 @@ export const fmtNumero = (n) => (n == null || Number.isNaN(n) ? '—' : numero2.
 export const fmtEntero = (n) => (n == null || Number.isNaN(n) ? '—' : entero.format(n))
 export const fmtPct = (n) => (n == null ? '—' : `${porcentaje1.format(n)} %`)
 
-/** «ARS 37.290,00». El signo lo explica el texto («a cargo del AP»), no el número. */
-export const fmtMonto = (n, moneda = 'ARS') => (n == null ? '—' : `${moneda} ${numero2.format(Math.abs(n))}`)
+/** «$ 37.290,00». El signo lo explica el texto («a cargo del AP»), no el número.
+ *  «$» y no «ARS»: es como escriben los montos los diseños en alta (Órdenes,
+ *  PCF, modales); antes convivían los dos en la misma app. */
+export const fmtMonto = (n, moneda = '$') => (n == null ? '—' : `${moneda} ${numero2.format(Math.abs(n))}`)
 
 /** Monto con signo explícito, para tablas donde no hay leyenda al lado. */
-export const fmtMontoConSigno = (n, moneda = 'ARS') => {
+export const fmtMontoConSigno = (n, moneda = '$') => {
   if (n == null) return '—'
   const signo = n < 0 ? '−' : ''
   return `${signo}${moneda} ${numero2.format(Math.abs(n))}`

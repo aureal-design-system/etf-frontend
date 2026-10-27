@@ -7,7 +7,9 @@
  *
  * `useEtfDelEmisor`: el ETF activo dentro de los ETF del Emisor (el que
  * eligió en PCF; si no, el primero). Las tablas muestran las órdenes de
- * ese ETF («… de ARGBL»).
+ * ese ETF («… de ARGBL»). Mientras cargan los ETF del rol no hay ETF: el
+ * activo guardado puede ser de OTRO rol (balanz.operador pasa de AP de
+ * ARGTR a Emisor de BLZCD) y pedir sus AP daba 403.
  */
 import { useEffect } from 'react'
 import useIrA from '../../../shared/hooks/useIrA'
@@ -20,7 +22,8 @@ const opcionEtf = (e: { id: string; nombre: string }) => `${e.id} · ${e.nombre}
 export function useEtfDelEmisor() {
   const etfs = useInstrumentos('ordenes.ver')
   const ids = etfs.data?.map((e) => e.id)
-  const [activo, elegir] = useEtfActivo(ids)
+  // `?? []`: sin la lista del rol actual, ningún activo guardado es válido.
+  const [activo, elegir] = useEtfActivo(ids ?? [])
   return { etfId: activo ?? ids?.[0] ?? null, etfs: etfs.data ?? [], elegir, reintentarEtfs: () => etfs.refetch() }
 }
 

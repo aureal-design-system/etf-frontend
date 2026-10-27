@@ -24,7 +24,8 @@
  *     ARS» → título montserrat/16 semibold + bajada
  *   Tabla → Table del kit, estática, dentro de ContextoPanel (la modal es el
  *     contenedor), con la fila Total y la paginación; mismas columnas que
- *     «PCF del día» sin Vigencia
+ *     «PCF del día» sin Vigencia; «Exportar CSV» (pedido de producto: la
+ *     composición como se ve, con el Total)
  *   «Solo consulta. Las órdenes se registran contra el PCF vigente del día.»
  *     → nota lato/12
  *
@@ -53,8 +54,11 @@
  * SUPUESTOS
  *   - Una versión rechazada muestra su motivo en un Alert arriba de la
  *     valuación.                                           [no viene del pedido]
- *   - Si el día tuvo más de una versión, el nombre suma «v2».
- *                                                          [no viene del pedido]
+ *   - Si el día tuvo más de una versión, el nombre suma «· v2» (`nombrePcf`,
+ *     el mismo que la columna PCF del historial).          [no viene del pedido]
+ *   - «Vigente» es el PCF que «PCF del día» presenta como vigente
+ *     (`esVigente` del servidor): con el de hoy inválido, o en día no hábil,
+ *     el último válido (HU-1.2), igual que en la tabla del historial.
  */
 import { textoDeError } from '../../../core/http/errors'
 import { ESTADOS_PCF } from '../../../domain/pcf/estados'
@@ -62,7 +66,7 @@ import KeyValue from '../../../shared/components/KeyValue'
 import { fmtFecha } from '../../../shared/format/format'
 import { Alert, ContextoPanel, Divider, Modal, Spinner, Table, Tag } from '../../../shared/ui'
 import { usePcfVersion } from '../hooks/usePcf'
-import { columnasComposicion, itemsValuacion, totalComposicion } from './composicionPcf'
+import { columnasComposicion, itemsValuacion, nombrePcf, totalComposicion } from './composicionPcf'
 
 interface Props {
   pcfId: string
@@ -77,7 +81,7 @@ export default function DetallePcfModal({ pcfId, paginacion = 'auto', onCerrar }
   const pcf = d?.pcf
   const val = d?.valuacion ?? null
 
-  const vigente = Boolean(pcf && d?.esHoy && pcf.estado === 'VALIDO')
+  const vigente = Boolean(pcf && d?.esVigente)
   const rechazado = pcf?.estado === 'RECHAZADO'
   const tag = vigente
     ? { color: 'green', texto: 'Vigente' }
@@ -113,7 +117,7 @@ export default function DetallePcfModal({ pcfId, paginacion = 'auto', onCerrar }
                 {tag.texto}
               </Tag>
               <span>
-                {`PCF-${pcf.fecha}-${pcf.etfId}${pcf.version > 1 ? ` · v${pcf.version}` : ''} · ${d.etf.id} · ${d.etf.nombre}${d.etf.emisor ? ` · Emisor: ${d.etf.emisor}` : ''}`}
+                {`${nombrePcf(pcf)} · ${d.etf.id} · ${d.etf.nombre}${d.etf.emisor ? ` · Emisor: ${d.etf.emisor}` : ''}`}
               </span>
             </p>
 
@@ -145,6 +149,8 @@ export default function DetallePcfModal({ pcfId, paginacion = 'auto', onCerrar }
               <ContextoPanel.Provider value>
                 <Table
                   interactive={false}
+                  label={`Composición del ${nombrePcf(pcf)}`}
+                  exportable={{ archivo: `pcf-${pcf.etfId}-${pcf.fecha}${pcf.version > 1 ? `-v${pcf.version}` : ''}` }}
                   columns={columnasComposicion({ vigencia: false })}
                   data={val.filas}
                   getRowId={(r) => r.ticker}

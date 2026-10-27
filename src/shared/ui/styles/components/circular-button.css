@@ -28,12 +28,21 @@
 
    El ícono del primary es `blue/900` en los tres estados y en los dos
    modos — es el único de la familia que no se mueve.
+
+   ⚠️ Desvío de la tabla en claro (Quick Start §10.6): el primary va
+   teal/500 (default) y teal/400 (hover) en vez de teal/600 y teal/500.
+   Al ícono solo le alcanzaba 3:1 (blue/900 sobre teal/600 da 4,43), pero
+   el Button primary tuvo que pasar a teal/500 porque su TEXTO no llegaba
+   al 4,5:1, y los dos primarios viven uno al lado del otro (Header,
+   barras de acciones): con valores distintos se verían dos teales. El
+   active se queda en el teal/700 de la tabla (ícono 3,07:1, pasa).
    =================================================================== */
 
 :root,
 [data-theme='light'] {
-  --button-circular-primary-background-default: var(--color-teal-600);
-  --button-circular-primary-background-hover: var(--color-teal-500);
+  /* ⚠️ Alineado con el Button primary claro (ver la cabecera). */
+  --button-circular-primary-background-default: var(--color-teal-500);
+  --button-circular-primary-background-hover: var(--color-teal-400);
   --button-circular-primary-background-active: var(--color-teal-700);
   --button-circular-primary-background-disabled: var(--color-neutral-500);
   --button-circular-primary-icon-disabled: var(--color-neutral-150);

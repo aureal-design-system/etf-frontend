@@ -27,8 +27,8 @@
      token                         oscuro          claro
      --profile-menu-option-hover   blue-600        lightBlue-50
      --profile-menu-option-text    neutral-50      blue-900
-     --profile-menu-switch-track   neutral-100     neutral-500   (apagado)
-     --profile-menu-switch-track-active  teal-500  teal-500      (prendido)
+     --profile-menu-switch-track   neutral-500     neutral-500   (apagado)
+     --profile-menu-switch-track-active  teal-600  teal-600      (prendido)
 
    El hover es `listbox/background/hover`. Corregido: en claro era
    lightBlue-100 porque la paleta traía lightBlue-50 = #F9FAFB, invisible
@@ -37,23 +37,28 @@
    apagado en claro baja a neutral-500 para que el handle blanco no
    desaparezca sobre el fondo blanco.
 
-   El prendido es `switch/track/active`, teal-500 en los dos modos (antes
-   escrito como primitivo en la regla). Prendido = modo oscuro, así que
-   en uso normal sólo se ve sobre blue-700 (5,37:1). */
+   ⚠️ DESVÍO POR CONTRASTE (WCAG 1.4.11, 3:1; Quick Start §10.6), el
+   mismo que tiene el Switch del kit (switch.css): el estado lo dicen el
+   riel y la posición de la perilla, y la perilla es neutral-50 fija. Con
+   la tabla (`switch/track`) daba perilla sobre riel prendido teal-500
+   2,46:1 y, en oscuro, sobre el riel apagado neutral-100 1,26:1. Ahora,
+   en los dos modos, apagado neutral-500 (perilla 3,89:1) y prendido
+   teal-600 (perilla 4,01:1); los dos se distinguen del fondo del menú. */
 :root,
 [data-theme='light'] {
   --profile-menu-option-hover: var(--color-lightblue-50);
   --profile-menu-option-text: var(--color-blue-900);
   --profile-menu-switch-track: var(--color-neutral-500);
-  --profile-menu-switch-track-active: var(--color-teal-500);
+  --profile-menu-switch-track-active: var(--color-teal-600);
   --profile-menu-switch-handle: var(--color-neutral-50);
 }
 
 [data-theme='dark'] {
   --profile-menu-option-hover: var(--color-blue-600);
   --profile-menu-option-text: var(--color-neutral-50);
-  --profile-menu-switch-track: var(--color-neutral-100);
-  --profile-menu-switch-track-active: var(--color-teal-500);
+  /* ⚠️ Desvío por contraste (ver arriba): la tabla da neutral-100 y teal-500. */
+  --profile-menu-switch-track: var(--color-neutral-500);
+  --profile-menu-switch-track-active: var(--color-teal-600);
   --profile-menu-switch-handle: var(--color-neutral-50);
 }
 

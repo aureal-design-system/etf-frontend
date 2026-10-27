@@ -3,7 +3,8 @@
  * acción primero. Es el `NotificationModal` del kit, anclado bajo la
  * campana del Header.
  *
- * Tocar una notificación la marca leída y navega al destino. El ícono
+ * Tocar una notificación la marca leída y navega al destino; si no tiene
+ * (`destino: null`), sólo la marca leída y el popover queda abierto. El ícono
  * `open_in_new` del modal lleva a «Ver todas» (/notificaciones). Escape
  * y el click afuera cierran; el foco vuelve a la campana.
  *
@@ -67,7 +68,8 @@ export default function NotificacionesPopover({ notificaciones, onLeer, onCerrar
           enfocarCampana()
         }}
         onSelect={(n) => {
-          onLeer(n.id)
+          if (!n.leida) onLeer(n.id)
+          if (!n.destino) return
           onCerrar()
           navigate(n.destino)
         }}

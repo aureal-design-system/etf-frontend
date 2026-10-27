@@ -30,6 +30,14 @@
    Como es una isla clara, los componentes que viven adentro necesitan el
    juego de tokens CLARO aunque la página esté en oscuro; ver "Islas
    claras" en style.css.
+
+   ⚠️ Desvío de la tabla (Quick Start §10.6): `alert/icon/warning` es
+   yellow/700 y no yellow/500, que daba 1,46:1 sobre el fondo yellow/50
+   —el ícono que identifica la advertencia casi no se veía—. yellow/700 da
+   5,01. Va en los dos modos porque el fondo es el mismo en los dos.
+   `alert/border/warning` sigue en yellow/500: es otra variable, y el
+   tipo de alerta lo dicen el ícono y el texto, no el borde. Los otros
+   tres íconos pasan (3,59–5,82).
    =================================================================== */
 
 :root {
@@ -47,7 +55,7 @@
   --alert-border-success: var(--color-green-600);
   --alert-icon-informative: var(--color-cyan-500);
   --alert-border-informative: var(--color-cyan-500);
-  --alert-icon-warning: var(--color-yellow-500);
+  --alert-icon-warning: var(--color-yellow-700); /* ⚠️ tabla: yellow-500, 1,46:1 */
   --alert-border-warning: var(--color-yellow-500);
 }
 

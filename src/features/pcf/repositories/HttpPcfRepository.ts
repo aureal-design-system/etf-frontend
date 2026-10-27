@@ -19,8 +19,4 @@ export class HttpPcfRepository implements PcfRepository {
     const lista = await this.http.get<(PcfDto & { esVigente?: boolean })[]>(`/pcf/${encodeURIComponent(etfId)}/history`, { desde, hasta })
     return lista.map((p) => ({ ...aPcf(p), esVigente: p.esVigente }))
   }
-
-  csv(pcfId: string) {
-    return this.http.getTexto(`/pcf/versions/${encodeURIComponent(pcfId)}/csv`)
-  }
 }

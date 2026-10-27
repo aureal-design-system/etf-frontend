@@ -39,6 +39,16 @@
    ⚠️ Corregido: el base no tenía ni hover ni active —sólo default y
    disabled— y todo el juego estaba montado sobre `:root` con los valores
    oscuros, así que en claro el link base salía blanco.
+
+   ⚠️ Desvíos de la tabla para pasar WCAG AA en el TEXTO (Quick Start
+   §10.6), con el valor más cercano que pasa:
+     accent claro   default teal/600 → teal/700   4,01 → 5,79 (`--accent-typography`)
+                    hover   teal/500 → teal/700   2,36 → 5,21–5,79 (el código
+                                                  ya tenía teal/600: 3,61–4,01)
+     accent oscuro  active  teal/600 → teal/500   3,90 → 6,34 sobre blue-800
+     base claro     active  blue/500 → blue/600   4,30 sobre neutral-80 → 9,03
+   El hover y el active quedan del mismo color que el default en esos
+   casos: los distingue el glow (hover lo prende, active lo apaga).
    =================================================================== */
 
 :root,
@@ -46,16 +56,21 @@
   /* Texto, no ícono: teal/600 sobre neutral-50 da 4.01:1 y no llega al
      4.5 de WCAG AA. `--accent-typography` es teal/700 en claro (5.79) y
      teal/500 en oscuro, donde ya pasaba. Ver style.css. */
-  --linkbutton-accent-typography-hover: var(--color-teal-600);
+  /* ⚠️ El hover era teal/600, 3,61:1 sobre neutral-80: pasa al teal/700
+     de `--accent-typography` claro. Se escribe el primitivo porque el
+     alias cambia por modo y acá estamos en el bloque claro. */
+  --linkbutton-accent-typography-hover: var(--color-teal-700);
   --linkbutton-accent-typography-active: var(--color-teal-800);
   --linkbutton-base-typography-default: var(--color-blue-900);
-  --linkbutton-base-typography-active: var(--color-blue-500);
+  /* ⚠️ La tabla da blue/500: 4,30:1 sobre neutral-80. */
+  --linkbutton-base-typography-active: var(--color-blue-600);
 }
 
 [data-theme='dark'] {
   --linkbutton-accent-typography-default: var(--color-teal-500);
   --linkbutton-accent-typography-hover: var(--color-teal-300);
-  --linkbutton-accent-typography-active: var(--color-teal-600);
+  /* ⚠️ La tabla da teal/600: como texto, 3,90:1 sobre blue-800. */
+  --linkbutton-accent-typography-active: var(--color-teal-500);
   --linkbutton-base-typography-default: var(--color-neutral-50);
   --linkbutton-base-typography-active: var(--color-blue-300); /* selection/active */
 }

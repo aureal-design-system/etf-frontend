@@ -9,20 +9,25 @@
  *   Registrada · Edición · Estado · Acciones (menú «⋮»: Ver detalle ·
  *   Modificar · Dar de baja, en OrdenesAp)
  *
- * En esta sección la cancelación del AP se llama «dada de baja» (Figma
- * 07h): Tag gris «Dada de baja» y «—» en «Edición». El catálogo del
- * dominio y el resto de las pantallas siguen diciendo «Cancelada».
+ * La cancelación del AP se llama «dada de baja» (Figma 07h): Tag gris
+ * «Dada de baja» y «—» en «Edición». Desde el 23/10/2026 es el nombre del
+ * catálogo del dominio, así que lo dicen todas las pantallas.
  *
  * Filtros: uno por columna, como Chips, en el Drawer de filtros y con el
- * buscador (mismo diseño que la composición del PCF).
+ * buscador (mismo diseño que la composición del PCF). Desde el Inicio
+ * («Órdenes de hoy») se suma «Órdenes del día» (filtrosDelInicio).
+ *
+ * Exportar CSV: la columna «Estado» exporta el texto del Tag (`exportValue`),
+ * porque TagEstado lo calcula adentro y la Table no lo puede leer.
  */
 import type { ReactNode } from 'react'
 import type { DefEstado } from '../../../domain/catalogo'
+import { filtroDelDia, primeroLosDelInicio, type FiltrosDelInicio } from '../filtrosDelInicio'
 import { ESTADOS_ORDEN, TIPOS_ORDEN } from '../../../domain/orders/estados'
 import { edicionDeOrden } from '../../../domain/orders/orderRules'
 import type { EstadoOrden, Orden } from '../../../domain/orders/types'
 import { TONOS } from '../../../shared/components/tonos'
-import { aIso, fmtEntero, fmtFecha, fmtHora } from '../../../shared/format/format'
+import { aIso, fmtEntero, fmtFecha, fmtHora, isoFecha } from '../../../shared/format/format'
 import { Tag } from '../../../shared/ui'
 
 /** «PCF-2026-10-14-ARGBL»: el PCF de T0 con el que se registró la orden. */
@@ -31,9 +36,21 @@ export const referenciaPcf = (o: Orden) => `PCF-${o.fechaT0}-${o.etfId}`
 /** Para ordenar «CR-0106» / «RD-0105» por su número, no alfabéticamente. */
 const numeroDeOrden = (id: string) => Number(id.replace(/\D/g, '')) || 0
 
-/** Estado tal como se nombra en «Órdenes»: CANCELADA → «Dada de baja». */
-export const defEstadoEnOrdenes = (estado: EstadoOrden): DefEstado | undefined =>
-  estado === 'CANCELADA' ? { ...ESTADOS_ORDEN.CANCELADA, label: 'Dada de baja', corto: 'Dada de baja' } : ESTADOS_ORDEN[estado]
+/** Estado tal como se nombra en «Órdenes» (el catálogo ya dice «Dada de baja»). */
+export const defEstadoEnOrdenes = (estado: EstadoOrden): DefEstado | undefined => ESTADOS_ORDEN[estado]
+
+/** El texto que muestra el Tag de estado: el corto si lo hay. Lo usa el CSV. */
+export const textoEstado = (o: Orden) => {
+  const def = defEstadoEnOrdenes(o.derivada.estado)
+  return def ? (def.corto ?? def.label) : o.derivada.estado
+}
+
+/**
+ * Opciones del filtro «Estado»: los de las órdenes y los que pidió el link
+ * del Inicio aunque hoy no haya ninguna (el chip dice «Caída», no «CAIDA»).
+ */
+export const opcionesDeEstado = (ordenes: Orden[], extra: string[] = []) =>
+  [...new Set([...ordenes.map((o) => o.derivada.estado), ...extra])].map((e) => ({ value: e, label: defEstadoEnOrdenes(e as EstadoOrden)?.label ?? e }))
 
 /** Columna «Edición»: hasta cuándo se puede editar; «—» si está dada de baja. */
 export const edicionEnOrdenes = (o: Orden, ahora: Date) =>
@@ -70,6 +87,7 @@ export function columnasOrdenesAp(ahora: Date) {
       header: 'Estado',
       accessor: (o: Orden) => defEstadoEnOrdenes(o.derivada.estado)?.label ?? o.derivada.estado,
       cell: (o: Orden) => <TagEstado orden={o} />,
+      exportValue: textoEstado,
     },
   ]
 }
@@ -88,10 +106,12 @@ const fechaDeRegistro = (o: Orden) => o.registradaAt.slice(0, 10)
  * opciones para Tipo, ETF, Edición y Estado; texto para Nº de orden y PCF
  * de referencia; rangos desde / hasta para UMC, Unidades ETF y Registrada.
  */
-export function filtrosOrdenesAp(ordenes: Orden[], ahora: Date) {
+export function filtrosOrdenesAp(ordenes: Orden[], ahora: Date, delInicio: FiltrosDelInicio | null = null) {
   const unicos = <T,>(xs: T[]) => [...new Set(xs)]
   const edicion = (o: Orden) => edicionEnOrdenes(o, ahora)
-  return [
+  // Con los del Inicio, «Órdenes del día» y «Estado» primero: sus chips se ven sin abrir «+X».
+  return primeroLosDelInicio([
+    ...(delInicio?.fecha ? [filtroDelDia(delInicio.fecha, isoFecha(ahora))] : []),
     { id: 'numero', columnId: 'id', label: 'Nº de orden', type: 'text', placeholder: 'CR-0106' },
     {
       id: 'tipo',
@@ -135,10 +155,10 @@ export function filtrosOrdenesAp(ordenes: Orden[], ahora: Date) {
       columnId: 'estado',
       label: 'Estado',
       type: 'multiselect',
-      options: unicos(ordenes.map((o) => o.derivada.estado)).map((e) => ({ value: e, label: defEstadoEnOrdenes(e)?.label ?? e })),
+      options: opcionesDeEstado(ordenes, delInicio?.estados),
       match: (o: Orden, valores: string[]) => valores.includes(o.derivada.estado),
     },
-  ]
+  ], delInicio)
 }
 
 /* ===================================================================
@@ -175,6 +195,7 @@ export function columnasHistorialOrdenes(liquidacion: (o: Orden) => string) {
       header: 'Estado',
       accessor: (o: Orden) => defEstadoEnOrdenes(o.derivada.estado)?.label ?? o.derivada.estado,
       cell: (o: Orden) => <TagEstado orden={o} />,
+      exportValue: textoEstado,
     },
   ]
 }
@@ -211,7 +232,7 @@ export function filtrosHistorialOrdenes(ordenes: Orden[], liquidacion: (o: Orden
       columnId: 'estado',
       label: 'Estado',
       type: 'multiselect',
-      options: unicos(ordenes.map((o) => o.derivada.estado)).map((e) => ({ value: e, label: defEstadoEnOrdenes(e)?.label ?? e })),
+      options: opcionesDeEstado(ordenes),
       match: (o: Orden, valores: string[]) => valores.includes(o.derivada.estado),
     },
   ]

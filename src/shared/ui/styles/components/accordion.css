@@ -36,9 +36,13 @@
    ⚠️ `accordion/icon/default` en lightMode = teal/300 sale de la tabla de
    variables, pero el render del componente muestra teal/600 — y teal/600
    es también `actionIcon/accent/default` en claro, con el que coinciden
-   el hover y el active de esta misma tabla. Sobre el fondo neutral-60 el
-   teal/300 queda en 1.9:1 de contraste. Se implementa el valor de la
-   tabla; si en Figma gana el render, es cambiar esta línea.
+   el hover y el active de esta misma tabla.
+
+   ⚠️ Desvío de la tabla en claro (Quick Start §10.6): el chevron necesita
+   3:1 sobre el fondo neutral-60 del Accordion y no llegaba:
+     default  teal/300 → teal/600   1,81 → 3,84 (el valor del render)
+     hover    teal/500 → teal/700   2,36 → 5,55
+   El active ya era teal/700. En oscuro no cambia nada.
    =================================================================== */
 
 :root,
@@ -46,8 +50,8 @@
 .accordion--light {
   --accordion-background: var(--color-neutral-60); /* #f8f8f8 */
   --accordion-typography: var(--color-blue-900); /* #061533 */
-  --accordion-icon-default: var(--color-teal-300); /* #56ccce */
-  --accordion-icon-hover: var(--color-teal-500); /* #00b6b8 */
+  --accordion-icon-default: var(--color-teal-600); /* ⚠️ tabla: teal-300, 1,81:1 */
+  --accordion-icon-hover: var(--color-teal-700); /* ⚠️ tabla: teal-500, 2,36:1 */
   --accordion-icon-active: var(--color-teal-700); /* #047072 */
 }
 

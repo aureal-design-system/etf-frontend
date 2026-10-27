@@ -23,15 +23,22 @@
 
    El resto —fondo y tipografía— sale de Panel, que es el contenedor que
    reutiliza (§5.1 del spec).
+
+   ⚠️ Desvío por contraste (Quick Start §10.6): el chevron de la pregunta
+   seleccionada es `actionIcon/accent/default` (teal/600 en claro) sobre
+   el fondo activo lightBlue/200: 2,94:1. En esa fila va teal/700 (4,25).
+   En oscuro sigue teal/500 sobre blue-700 (5,37).
    =================================================================== */
 
 :root,
 [data-theme='light'] {
   --faqs-panel-highlight: var(--color-neutral-200);
+  --faqs-panel-icon-current: var(--color-teal-700);
 }
 
 [data-theme='dark'] {
   --faqs-panel-highlight: var(--color-blue-600);
+  --faqs-panel-icon-current: var(--color-teal-500);
 }
 
 .faqs-panel {
@@ -252,6 +259,10 @@
 .faqs-panel__question[aria-current='true'] {
   background-color: var(--dual-panel-background-active);
   color: var(--dual-panel-typography-active);
+}
+
+.faqs-panel__question[aria-current='true'] svg {
+  color: var(--faqs-panel-icon-current);
 }
 
 .faqs-panel__question:focus-visible {

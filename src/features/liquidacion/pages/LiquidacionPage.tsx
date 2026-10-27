@@ -1,5 +1,5 @@
 /**
- * ETF Mercado Primario — Monitor de liquidación (ciclo T1) · arquetipo listado con filtros
+ * ETF Mercado Primario — Monitor de T1 (liquidación del ciclo T1) · arquetipo listado con filtros
  *
  * FUENTE
  *   F07-monitor-de-liquidacion.md. HU-3.1 a HU-3.4, HU-4.1 a HU-4.3, HU-5.1 a HU-5.6, HU-6.2. Visión §6.5.
@@ -31,6 +31,13 @@
  *   «Abre una orden → detalle (F06)» → acción de fila
  *
  * SUPUESTOS
+ *   - Se llama «Monitor de T1» en todos lados (menú, migas, título), no
+ *     «Liquidación»: es el nombre que el usuario ve en el menú.
+ *   - «Fecha de liquidación» acepta sólo fechas que existen y son días
+ *     hábiles (sin ciclo de liquidación en fines de semana ni feriados): si
+ *     no, el campo explica por qué y el monitor sigue en la última válida.
+ *   - AP sin ETF activos (autorización pendiente de Caja): en lugar del
+ *     vacío «Cambiá la fecha», se explica la autorización pendiente.
  *   - Los filtros se combinan (y) ← F07 «combinables por defecto; TODO-NEGOCIO».
  *   - «Cargada por» filtra la vista de instrucciones; en la vista por orden
  *     queda la columna de estado de la orden.
@@ -45,25 +52,50 @@ import { Alert, Chip, DatePickerInput, Table, TextSwitch } from '../../../shared
 import Icon from '../../../shared/components/Icon'
 import PageHeader from '../../../shared/components/PageHeader'
 import { useAuth } from '../../auth/AuthProvider'
+import { esHabil, feriadoDe } from '../../../domain/jornada/calendario'
 import { useFechaLiquidacionPorDefecto, useMonitorLiquidacion } from '../hooks/useLiquidacion'
 import { useAhora } from '../../../core/clock'
 import { REGLAS } from '../../../domain/jornada/reglas'
 import { ESTADOS_INSTRUCCION, ESTADOS_ORDEN, INTERVINIENTES, TIPOS_ORDEN } from '../../../domain/orders/estados'
-import { aIso, fmtDiaCorto, fmtFecha, isoFecha } from '../../../shared/format/format'
+import { aDate, aIso, fmtDiaCorto, fmtFecha, isoFecha } from '../../../shared/format/format'
 import { cicloDe } from '../../../domain/jornada/ventana'
 import { columnasInstrucciones } from '../../orders/pages/OrdenDetallePage'
 import { EstadoOrden, TipoBadge } from '../../orders/components/ordenes.shared'
 
 const VISTAS = ['Por orden', 'Todas las instrucciones']
+const TITULO = 'Monitor de T1'
+
+/** «DD/MM/AAAA» → ISO si la fecha EXISTE (no 31/02, no 99/99/9999); si no, `null`. */
+function fechaExistente(texto: string): string | null {
+  const iso = aIso(texto)
+  return iso && isoFecha(aDate(iso)) === iso ? iso : null
+}
+
+/** El motivo por el que la fecha no sirve, o `null` si sirve. */
+function errorDeFecha(texto: string): string | null {
+  if (!texto) return 'Ingresá la fecha de liquidación (DD/MM/AAAA).'
+  if (texto.length < 10) return null // todavía la está escribiendo
+  const iso = fechaExistente(texto)
+  if (!iso) return 'La fecha no existe. Escribila como DD/MM/AAAA.'
+  if (!esHabil(iso)) {
+    const feriado = feriadoDe(iso)
+    const motivo = feriado ? `es feriado (${feriado.nombre})` : 'es fin de semana'
+    return `El ${fmtFecha(iso)} ${motivo}: no hay ciclo de liquidación. Elegí un día hábil.`
+  }
+  return null
+}
+
+/** La fecha de la URL sólo si es un día hábil que existe. */
+const fechaDeUrl = (iso: string | null) => (iso && isoFecha(aDate(iso)) === iso && esHabil(iso) ? iso : null)
 
 export default function LiquidacionPage() {
-  const { rol, can } = useAuth()
+  const { rol, can, activas, pendientes } = useAuth()
   const navigate = useNavigate()
   const [params, setParams] = useSearchParams()
   const ahora = useAhora(15000)
   // Sin fecha en la URL: la jornada T1 actual, que define el servidor.
   const porDefecto = useFechaLiquidacionPorDefecto()
-  const [elegida, setFecha] = useState<string | null>(() => params.get('fecha'))
+  const [elegida, setFecha] = useState<string | null>(() => fechaDeUrl(params.get('fecha')))
   const fecha = elegida ?? porDefecto.data ?? null
   const [textoEditado, setTextoFecha] = useState<string | null>(null)
   const textoFecha = textoEditado ?? (fecha ? fmtFecha(fecha) : '')
@@ -111,10 +143,15 @@ export default function LiquidacionPage() {
             ? { feedback: 'informative', titulo: 'Post-ciclo: distribución al Emisor y burn de unidades.', texto: `Hasta las ${REGLAS.POST_CICLO_FIN}.` }
             : null
 
+  const errorFecha = textoEditado === null ? null : errorDeFecha(textoEditado)
+  // AP sin ningún ETF activo: no tiene órdenes que liquidar en ninguna fecha.
+  const sinEtfActivos = rol === 'AP' && activas().length === 0
+  const etfsPendientes = pendientes().map((p) => p.etfId)
+
   const cambiarFecha = (texto: string) => {
     setTextoFecha(texto)
-    const iso = aIso(texto)
-    if (iso) {
+    const iso = fechaExistente(texto)
+    if (iso && esHabil(iso)) {
       setFecha(iso)
       setParams((p) => {
         const n = new URLSearchParams(p)
@@ -133,10 +170,10 @@ export default function LiquidacionPage() {
   return (
     <>
       <PageHeader
-        migas={[{ label: 'Inicio', ruta: '/panel' }, { label: 'Liquidación' }]}
-        titulo="Liquidación"
+        migas={[{ label: 'Inicio', ruta: '/panel' }, { label: TITULO }]}
+        titulo={TITULO}
         subtitulo={`Liquidación del ${fmtFecha(fecha)} (T1). ${rol === 'AP' ? 'Tus órdenes.' : rol === 'EMISOR' ? 'Las órdenes de tus ETFs.' : 'Todas las órdenes.'} Incluye las diferidas y reprogramadas que siguen abiertas.`}
-        acciones={<DatePickerInput label="Fecha de liquidación" value={textoFecha} onChange={cambiarFecha} error={textoFecha && !aIso(textoFecha) && textoFecha.length >= 10 ? 'La fecha no existe.' : undefined} />}
+        acciones={<DatePickerInput label="Fecha de liquidación" value={textoFecha} onChange={cambiarFecha} error={errorFecha ?? undefined} />}
       />
 
       {banner && (
@@ -210,13 +247,23 @@ export default function LiquidacionPage() {
           defaultState={ordenParam ? { expandedRowIds: [ordenParam] } : undefined}
           highlightedRowIds={cambiadas}
           rowActions={(r) => [{ label: 'Ver detalle de la orden', icon: <Icon name="open_in_new" />, onClick: () => navigate(`/ordenes/${r.id}`) }]}
-          emptyState={{
-            title: 'No hay órdenes para liquidar en esta fecha.',
-            description: 'Cambiá la fecha de liquidación o revisá las órdenes.',
-            actionLabel: 'Ver órdenes',
-            onAction: () => navigate('/ordenes'),
-            filteredTitle: 'Ninguna orden coincide con los filtros.',
-          }}
+          emptyState={
+            sinEtfActivos
+              ? {
+                  title: 'Todavía no tenés órdenes para liquidar',
+                  description: etfsPendientes.length
+                    ? `Tu autorización como AP en ${etfsPendientes.join(', ')} está pendiente de aprobación de Caja. Cuando se apruebe vas a poder cargar órdenes y seguir su liquidación acá.`
+                    : 'No tenés ETF autorizados como AP. Para operar uno, su Emisor tiene que solicitar tu autorización y Caja, aprobarla.',
+                  filteredTitle: 'Ninguna orden coincide con los filtros.',
+                }
+              : {
+                  title: 'No hay órdenes para liquidar en esta fecha.',
+                  description: 'Cambiá la fecha de liquidación o revisá las órdenes.',
+                  actionLabel: 'Ver órdenes',
+                  onAction: () => navigate('/ordenes'),
+                  filteredTitle: 'Ninguna orden coincide con los filtros.',
+                }
+          }
         />
       ) : (
         <Table
@@ -251,7 +298,11 @@ export default function LiquidacionPage() {
           getRowLabel={(r) => `paso ${r.paso} de la orden ${r.ordenId}`}
           onRowClick={(r) => navigate(`/ordenes/${r.ordenId}`)}
           pageSize={20}
-          emptyState={{ title: 'No hay instrucciones en esta fecha.', filteredTitle: 'Ninguna instrucción coincide.' }}
+          emptyState={
+            sinEtfActivos
+              ? { title: 'Todavía no tenés instrucciones para liquidar', description: 'Vas a verlas cuando Caja apruebe tu autorización como AP y cargues órdenes.', filteredTitle: 'Ninguna instrucción coincide.' }
+              : { title: 'No hay instrucciones en esta fecha.', filteredTitle: 'Ninguna instrucción coincide.' }
+          }
         />
       )}
     </>

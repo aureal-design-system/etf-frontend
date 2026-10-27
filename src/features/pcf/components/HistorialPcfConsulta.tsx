@@ -25,6 +25,8 @@
  *     día»: el historial sólo lista PCF publicados (válidos), y sin el aviso
  *     la fila de hoy simplemente falta. El copy cambia por rol: el Emisor
  *     lo corrige en su endpoint; Caja espera a que el Emisor lo publique.
+ *     Con el de hoy inválido, el último válido sigue «Vigente» en la tabla
+ *     (HU-1.2, el mismo que muestra «PCF del día») y el aviso lo dice.
  *   - Falla la lista de ETF → Alert error «No pudimos cargar el historial»
  *     + «Reintentar» (sin el ETF no se puede valuar el historial).
  *   - Errores de la tabla → HistorialPcfConsultaTabla.
@@ -131,7 +133,9 @@ function avisoDelPcfDeHoy(hoy, etfId: string, rol: RolConsulta): { feedback: 'in
     return {
       feedback: 'error',
       titulo: `El PCF de hoy (${fmtFecha(hoy.fecha)}) es inválido y no figura en el historial.`,
-      texto: `${hoy.pcf?.motivoRechazo ?? 'Faltan campos obligatorios.'} El historial sólo lista los PCF publicados. ${
+      texto: `${hoy.pcf?.motivoRechazo ?? 'Faltan campos obligatorios.'} El historial sólo lista los PCF publicados${
+        hoy.ultimoValido ? `; sigue vigente el último válido, del ${fmtFecha(hoy.ultimoValido.fecha)}` : ''
+      }. ${
         emisor
           ? 'Corregilo en tu endpoint: cuando llegue uno válido aparece primero en la lista.'
           : 'Cuando el Emisor envíe uno válido aparece primero en la lista.'

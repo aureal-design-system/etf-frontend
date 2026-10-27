@@ -21,6 +21,7 @@ export interface Pcf {
   cashComponentPorUmc: number
   composicion: Especie[]
   origen: string
+  /** Historial: es el PCF que «PCF del día» presenta como vigente (ver `esVigente` de PcfVersion). */
   esVigente?: boolean
 }
 
@@ -63,4 +64,11 @@ export interface PcfVersion {
   pcf: Pcf
   valuacion: Valuacion
   esHoy: boolean
+  /**
+   * Es el PCF que «PCF del día» presenta como vigente para el rol: la
+   * última versión válida de hoy; con el de hoy inválido o en día no hábil,
+   * el último válido (HU-1.2: un inválido no reemplaza al último válido).
+   * El AP no ve el rechazo: para él sólo es vigente el válido de hoy.
+   */
+  esVigente: boolean
 }

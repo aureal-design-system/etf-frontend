@@ -14,5 +14,6 @@ export interface Tarea {
 export interface DashboardRepository {
   tareas(): Promise<Tarea[]>
   pcfDeHoy(): Promise<EtfConPcfHoy[]>
-  contadores(): Promise<ContadoresOrdenes>
+  /** `etfId`: sólo las órdenes de ese ETF (Emisor con más de uno: el ETF activo de Órdenes). */
+  contadores(etfId?: string | null): Promise<ContadoresOrdenes>
 }

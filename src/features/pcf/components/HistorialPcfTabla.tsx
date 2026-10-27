@@ -31,7 +31,10 @@
  *   Columnas: Fecha operativa («14/10/2026», sin el día de la semana) · PCF · Estado (Tag
  *     Vigente verde / Histórico gris) · Especies · Integrables en ARS · Valor
  *     de la canasta / UMC · Cash component / UMC · NAV / UMC · NAV / unidad ·
- *     Acciones (ícono de documento)
+ *     Acciones (ícono de documento). PCF: «PCF-AAAA-MM-DD-ETF», con «· vN»
+ *     si ese día hubo más de una versión (el mismo nombre que el detalle).
+ *   «Exportar CSV» (pedido de producto): las filas filtradas y ordenadas,
+ *     el Estado como su etiqueta y los montos como se ven.
  *
  * DATOS
  *   usePcfHistorial(etf, desde) → GET /api/pcf/:etf/history?desde= — para el
@@ -53,7 +56,7 @@ import InfoToggletip from '../../../shared/components/InfoToggletip'
 import { fmtEntero, fmtFecha, isoFecha } from '../../../shared/format/format'
 import { Table, Tag } from '../../../shared/ui'
 import { usePcfHistorial } from '../hooks/usePcf'
-import { pesos } from './composicionPcf'
+import { nombrePcf, pesos } from './composicionPcf'
 import DetallePcfModal from './DetallePcfModal'
 
 const DIAS = 7
@@ -93,7 +96,7 @@ export default function HistorialPcfTabla({ etf }: { etf: Pick<Etf, 'id' | 'unid
     return {
       id: p.id,
       fecha: p.fecha,
-      nombre: `PCF-${p.fecha}-${p.etfId}`,
+      nombre: nombrePcf(p),
       vigente: Boolean(p.esVigente),
       especies: v.especies,
       integrables: v.sustituibles,
@@ -129,7 +132,7 @@ export default function HistorialPcfTabla({ etf }: { etf: Pick<Etf, 'id' | 'unid
             options: filas.map((r) => ({ value: r.fecha, label: fmtFecha(r.fecha) })),
             match: (r: FilaHistorial, valores: string[]) => valores.includes(r.fecha),
           },
-          { id: 'pcf', columnId: 'nombre', label: 'PCF', type: 'text', placeholder: 'PCF-2026-10-14-ARGBL' },
+          { id: 'pcf', columnId: 'nombre', label: 'PCF', type: 'text', placeholder: nombrePcf({ fecha: hasta, etfId, version: 1 }) },
           {
             id: 'estado',
             columnId: 'estado',
@@ -173,6 +176,7 @@ export default function HistorialPcfTabla({ etf }: { etf: Pick<Etf, 'id' | 'unid
           { id: 'navUnidad', header: 'NAV / unidad', type: 'number', cell: (r: FilaHistorial) => pesos(r.navUnidad) },
         ]}
         data={filas}
+        exportable={{ archivo: `historial-pcf-${etfId}-${hasta}` }}
         getRowId={(r: FilaHistorial) => r.id}
         getRowLabel={(r: FilaHistorial) => `PCF del ${fmtFecha(r.fecha)}`}
         rowActions={(r: FilaHistorial) => [{ label: 'Ver detalle del PCF', icon: <Icon name="description" />, onClick: () => setDetalle(r.id) }]}

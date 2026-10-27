@@ -11,7 +11,7 @@ import type { ContextoAcceso } from '../../domain/access/permissions'
 import { rolesDe } from '../../domain/access/permissions'
 import type { Rol } from '../../domain/access/roles'
 import { REGLAS } from '../../domain/jornada/reglas'
-import { asignacionesDe, usuarioPorUsername, usuarioPublico } from '../db'
+import { asignacionesDe, autorizacionesVigentes, usuarioPorUsername, usuarioPublico } from '../db'
 import { noAutenticado } from './errors'
 
 export function emitirToken(username: string) {
@@ -30,10 +30,32 @@ function usuarioDelToken(request: Request) {
   return usuario
 }
 
+/**
+ * Autorizaciones de AP de la entidad que terminaron sin acceso (rechazadas
+ * o revocadas) en ETF donde hoy no tiene otra vigente: la última por ETF.
+ * Sin ellas, un AP al que Caja le rechazó su única autorización entraría
+ * sin ningún rol y sin saber por qué (F00).
+ */
+function autorizacionesCerradasDe(entityId: string) {
+  const vigentes = autorizacionesVigentes().filter((a) => a.entidadId === entityId)
+  const conAcceso = new Set(vigentes.filter((a) => ['ACTIVA', 'PENDIENTE_CAJA'].includes(a.estado)).map((a) => a.etfId))
+  const ultimas = new Map<string, any>()
+  vigentes
+    .filter((a) => ['RECHAZADA', 'REVOCADA'].includes(a.estado) && !conAcceso.has(a.etfId))
+    .forEach((a) => {
+      if (!ultimas.has(a.etfId) || ultimas.get(a.etfId).resueltaAt < a.resueltaAt) ultimas.set(a.etfId, a)
+    })
+  return [...ultimas.values()].map((a) => ({ etfId: a.etfId, role: 'AP' as const, estado: a.estado, resueltaAt: a.resueltaAt, motivo: a.motivo ?? null }))
+}
+
 /** El usuario autenticado con sus pares ETF–rol vigentes (`/auth/me`). */
 export function perfilDe(request: Request) {
   const usuario = usuarioDelToken(request)
-  return { user: usuarioPublico(usuario), assignments: asignacionesDe(usuario.entityId) }
+  return {
+    user: usuarioPublico(usuario),
+    assignments: asignacionesDe(usuario.entityId),
+    autorizacionesCerradas: autorizacionesCerradasDe(usuario.entityId),
+  }
 }
 
 /** Contexto de acceso del pedido: usuario + pares ETF–rol + rol activo. */

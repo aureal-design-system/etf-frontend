@@ -299,7 +299,7 @@ export function derivarOrden(orden, ctx) {
     vinculanteAt: isoFechaHora(momentoVinculante(orden)),
   }
 
-  // — Cancelada por el AP (S2) —
+  // — Dada de baja por el AP (S2) —
   if (orden.canceladaAt) {
     return {
       ...base,
@@ -311,7 +311,7 @@ export function derivarOrden(orden, ctx) {
         origen: 'Usuario',
         detalle: `Cancelada por ${orden.canceladaPor ?? orden.registradaPor}.`,
       }),
-      situacion: `Cancelada por el AP el ${fmtFecha(orden.canceladaAt)} a las ${fmtHora(orden.canceladaAt)}. No genera instrucciones de liquidación.`,
+      situacion: `Dada de baja por el AP el ${fmtFecha(orden.canceladaAt)} a las ${fmtHora(orden.canceladaAt)}. No genera instrucciones de liquidación.`,
       requiereAccionDe: [],
     }
   }

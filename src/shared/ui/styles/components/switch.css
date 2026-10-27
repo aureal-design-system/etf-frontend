@@ -54,25 +54,43 @@
    El riel sólo cambia de tono entre modos cuando NO está activo: prendido
    es teal/500 en los dos. La perilla es siempre neutral/50 salvo
    deshabilitada.
+
+   ⚠️ DESVÍO DE LA TABLA PARA PASAR WCAG AA (1.4.11, 3:1; Quick Start
+   §10.6). El estado del switch lo dicen el riel y la posición de la
+   perilla, así que los dos tienen que verse:
+
+     claro   riel apagado neutral/200 sobre neutral-60/80   1,42–1,52
+             perilla neutral/50 sobre ese riel               1,58
+             riel prendido teal/500 sobre neutral-60         2,36
+     oscuro  perilla neutral/50 sobre el riel neutral/100    1,26
+             perilla sobre el riel prendido teal/500         2,46
+
+   La perilla es neutral/50 fija, así que el riel tiene que ser lo bastante
+   oscuro para que ella contraste Y lo bastante distinto del fondo de la
+   pantalla. Los únicos valores que cumplen las dos cosas en los dos modos
+   son neutral/500 apagado (3,50–3,89 contra el fondo claro, 4,02 contra
+   blue-800; perilla 3,89) y teal/600 prendido (3,61–3,90 contra los
+   fondos; perilla 4,01). Quedan iguales en los dos modos. El riel
+   deshabilitado sigue la tabla: lo inactivo está exento (WCAG 1.4.3).
    =================================================================== */
 
 :root,
 [data-theme='light'] {
-  --switch-track-default: var(--color-neutral-200);
-  --switch-track-hover: var(--color-neutral-200);
   --switch-track-disabled: var(--color-neutral-200);
   --switch-handle-disabled: var(--color-neutral-500);
 }
 
 [data-theme='dark'] {
-  --switch-track-default: var(--color-neutral-100);
-  --switch-track-hover: var(--color-neutral-100);
   --switch-track-disabled: var(--color-neutral-100);
   --switch-handle-disabled: var(--color-neutral-400);
 }
 
 :root {
-  --switch-track-active: var(--color-teal-500);
+  /* ⚠️ Desvío por contraste (ver la cabecera): la tabla da neutral/200
+     en claro, neutral/100 en oscuro y teal/500 prendido. */
+  --switch-track-default: var(--color-neutral-500);
+  --switch-track-hover: var(--color-neutral-500);
+  --switch-track-active: var(--color-teal-600);
   --switch-handle-default: var(--color-neutral-50);
   --switch-handle-hover: var(--color-neutral-50);
   --switch-handle-active: var(--color-neutral-50);

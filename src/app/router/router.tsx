@@ -28,7 +28,13 @@ import LiquidacionPage from '../../features/liquidacion/pages/LiquidacionPage'
 import CronogramaPage from '../../features/cronograma/pages/CronogramaPage'
 import NotificacionesPage from '../../features/notificaciones/pages/NotificacionesPage'
 
-export const router = createBrowserRouter([
+/**
+ * Se crea al montar la app, no al importar el módulo: el router lee la URL
+ * al crearse y `main.tsx` todavía tiene que quitarle los parámetros de
+ * entrada (`?usuario=…&rol=…`). Creado antes, el router se quedaba con la
+ * URL vieja y esos parámetros terminaban en el `redirect` del login.
+ */
+export const crearRouter = () => createBrowserRouter([
   {
     element: <RaizApp />,
     errorElement: <ErrorRuta />,

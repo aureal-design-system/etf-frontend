@@ -191,6 +191,175 @@
   gap: var(--spacing-12);
 }
 
+/* ─── Shell en mobile ─────────────────────────────────────────────────
+   Por debajo de 1280 (S) la app está fuera del alcance del kit (Quick
+   start §11.1 y §11.10). Esto es el MÍNIMO para poder usarla en una
+   tablet o un teléfono sin scroll horizontal de la página, no un diseño
+   de mobile. En desktop (≥ 1280) no aplica nada: el botón de menú y el ✕
+   del drawer no se muestran y el resto vive dentro del `@media`.
+   Ver la cabecera de layouts/Layout.tsx y layouts/SectionNav.tsx. */
+
+.etf__menu,
+.etf__rail-cierre,
+.etf__velo,
+.etf__perfil-rol {
+  display: none;
+}
+
+/* < 768 (doc 02 §5: «Mobile (< 768 px): el menú pasa a un drawer con
+   botón `menu`»). Mismo literal que `CORTE_MENU_MOBILE`
+   (layouts/navigation.ts): las custom properties no funcionan en la
+   condición de @media. */
+@media (width < 48rem) {
+  /* Grilla de mobile de la fuente (Quick start §11.10): margen y gutter
+     de 16 y UNA sola columna de contenido. Los tokens de grilla se
+     redefinen sólo dentro del contenido de ETF; cualquier span (de
+     componente o `.layout-span-N`) ocupa la única columna. */
+  .etf__main {
+    --grid-margin: var(--spacing-16);
+    --grid-gutter: var(--spacing-16);
+  }
+
+  .etf .etf__main .layout-grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .etf .etf__main .layout-grid > * {
+    grid-column: 1 / -1;
+  }
+
+  .etf__main > .layout-content {
+    padding-block-start: var(--spacing-24);
+  }
+
+  /* — Header compacto: botón de menú, marca «ETF» y chip con el rol — */
+  .etf__menu {
+    display: inline-flex;
+  }
+
+  /* Lo que se saca de la vista sigue para el lector de pantalla (mismas
+     declaraciones que `.visually-hidden`, style.css). El menú del Profile
+     Chip muestra el nombre completo: el cambio es sólo DENTRO del chip,
+     que muestra el rol solo (`aria-hidden`: el lector ya lo lee en el
+     texto completo). */
+  .etf .profile-chip .etf__perfil-rol {
+    display: inline;
+  }
+
+  .etf__marca-resto,
+  .etf .profile-chip .etf__perfil {
+    position: absolute;
+    width: 0.0625rem;
+    height: 0.0625rem;
+    padding: 0;
+    margin: -0.0625rem;
+    overflow: hidden;
+    clip: rect(0, 0, 0, 0);
+    white-space: nowrap;
+    border: 0;
+  }
+
+  /* — Drawer de navegación: el Sidebar del kit entra desde la izquierda,
+     sobre el velo (Backdrop del kit, z-index 40), como el Drawer (41). — */
+  .etf__body {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .etf__rail {
+    position: fixed;
+    inset-block: 0;
+    inset-inline-start: 0;
+    z-index: 41;
+    display: flex;
+    flex-direction: column;
+    height: 100dvh;
+    background-color: var(--sidebar-background);
+    translate: -100% 0;
+    visibility: hidden;
+    transition: translate var(--motion-base), visibility var(--motion-base);
+  }
+
+  .etf__rail--abierto {
+    translate: 0 0;
+    visibility: visible;
+    box-shadow: var(--glow-level-1);
+  }
+
+  /* El ✕ ocupa el lugar del botón de menú: misma altura que el Header y
+     el mismo margen de 16. */
+  .etf__rail-cierre {
+    display: flex;
+    align-items: center;
+    flex-shrink: 0;
+    height: var(--layout-header-height);
+    padding-inline: var(--spacing-16);
+  }
+
+  /* Dentro del drawer el alto lo reparte el flex (el kit usa 100%). */
+  .etf__rail > .sidebar {
+    flex: 1 1 0%;
+    min-height: 0;
+    height: auto;
+  }
+
+  .etf__velo {
+    display: block;
+  }
+
+  /* El popover de notificaciones (400 de ancho) no entra: va de margen a
+     margen (el NotificationModal ya tiene `max-width: 100%`). */
+  .etf-notificaciones-popover {
+    inset-inline: var(--spacing-16);
+  }
+
+  /* «Hora simulada» (sólo mock): sus opciones (hasta 250 de ancho)
+     colgaban hacia la izquierda desde el botón y salían de la pantalla.
+     Van bajo el Header, contra el margen derecho. */
+  .etf .etf-simulacion .listbox {
+    position: fixed;
+    top: calc(var(--etf-alto-header, var(--layout-header-height)) + var(--spacing-8));
+    inset-inline-end: var(--spacing-16);
+    max-width: calc(100vw - 2 * var(--spacing-16));
+  }
+
+  /* Los toasts (460, mínimo 400 en el kit) tampoco entran: van de margen
+     a margen y cada Toast toma ese ancho, como un componente en su
+     columna de la grilla (style.css §4.1.5). */
+  .etf-toasts {
+    inset-inline: var(--spacing-16);
+    inset-block-end: var(--spacing-16);
+  }
+
+  .etf-toasts > * {
+    min-width: 0;
+    max-width: 100%;
+  }
+}
+
+/* Debajo de S (< 1280): el popover de notificaciones va debajo del
+   Header REAL, que puede tener dos filas (multi-rol; `--etf-alto-header`
+   lo mide Layout.tsx), y nunca pasa el alto visible: con el teléfono
+   acostado la lista se achica y scrollea (notifications.css). */
+@media (width < 80rem) {
+  .etf-notificaciones-popover {
+    --etf-popover-top: calc(var(--etf-alto-header, var(--layout-header-height)) + var(--spacing-8));
+    top: var(--etf-popover-top);
+    display: flex;
+    flex-direction: column;
+    max-height: calc(100dvh - var(--etf-popover-top) - var(--spacing-16));
+  }
+
+  .etf-notificaciones-popover > .notification-modal {
+    min-height: 0;
+  }
+}
+
+@media (width < 48rem) and (prefers-reduced-motion: reduce) {
+  .etf__rail {
+    transition: none;
+  }
+}
+
 /* ─── Encabezado de página ────────────────────────────────────────── */
 
 .etf-page-header {
@@ -380,14 +549,20 @@
 }
 
 .etf-motivo__texto {
-  display: inline-flex;
-  align-items: flex-start;
-  gap: var(--spacing-4);
+  /* En bloque, con el ícono EN la línea: con el motivo en dos o más
+     líneas, un flex dejaba el ícono en el borde izquierdo de la caja y el
+     texto pegado a la derecha, lejos uno del otro (en desktop y mobile). */
+  display: block;
   max-width: 22rem; /* layout: el motivo no estira la fila de acciones */
   font-size: var(--typography-size-12);
   line-height: var(--typography-line-height-1-5);
   color: var(--typography-secondary);
   text-align: end;
+}
+
+.etf-motivo__texto > .ms-icon {
+  margin-inline-end: var(--spacing-4);
+  vertical-align: text-bottom;
 }
 
 /* — PCF del día (AP, Figma 2102:15287) — */
@@ -1283,6 +1458,17 @@
 
 /* ─── Cronograma ──────────────────────────────────────────────────── */
 
+/* «Solo mi rol»: el Switch del kit no muestra texto (sólo aria-label). El
+   <label> lo rotula a la vista y hace que tocar el texto también lo cambie. */
+.etf-switch-rotulado {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--spacing-8);
+  font-size: var(--typography-size-14);
+  color: var(--pantalla-texto);
+  cursor: pointer;
+}
+
 .etf-timeline {
   display: flex;
   flex-direction: column;
@@ -1332,6 +1518,17 @@
 .etf-timeline__que {
   margin: 0;
   color: inherit;
+}
+
+/* Mobile (< 768, fuera del alcance del kit — Quick start §11.10): la
+   columna de la hora (mínimo 128) dejaba el cuerpo en ~120 y el Tag
+   «Ahora · HH:mm», que no se parte, desbordaba la página en 360. La hora
+   pasa arriba del cuerpo. */
+@media (width < 48rem) {
+  .etf-timeline__item {
+    grid-template-columns: minmax(0, 1fr);
+    gap: var(--spacing-4);
+  }
 }
 
 /* ─── Notificaciones ──────────────────────────────────────────────── */

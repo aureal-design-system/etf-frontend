@@ -8,14 +8,12 @@ import { can, puedeVerOrden } from '../../domain/access/permissions'
 import { REGLAS } from '../../domain/jornada/reglas'
 import { ventanaDe } from '../../domain/jornada/ventana'
 import { TIPOS_ORDEN } from '../../domain/orders/estados'
-import { isBinding, validarCashInLieu, validateUmc } from '../../domain/orders/orderRules'
+import { esOrdenDelDia, isBinding, validarCashInLieu, validateUmc } from '../../domain/orders/orderRules'
 import { ahora, ahoraIso, conDerivada, db, hoy, ordenesEnAlcance, pcfDelDia } from '../db'
+import { sinAutorizacionAp } from '../http/autorizacionAp'
 import { noEncontrado, prohibido, reglaDeNegocio } from '../http/errors'
 import { api, ruta } from '../http/ruta'
 import { quizasFallar } from '../http/simulation'
-
-/** Abiertas de días anteriores: se muestran en «hoy» con su fecha de origen (F06 §2). */
-const sigueAbierta = (o) => ['DIFERIDA', 'REPROGRAMADA', 'PENDIENTE_FONDEO', 'VINCULANTE', 'PENDIENTE_ENTREGA', 'PENDIENTE_VERIFICACION', 'VERIFICADA', 'CANASTA_MATCHEADA', 'ETF_EMITIDO', 'LIQUIDADA'].includes(o.derivada.estado)
 
 export function getOrdenes(session, filtros: { fecha?: string | null; tipo?: string | null; desde?: string | null; hasta?: string | null } = {}) {
   quizasFallar('carga')
@@ -24,7 +22,9 @@ export function getOrdenes(session, filtros: { fecha?: string | null; tipo?: str
   if (filtros.desde) lista = lista.filter((o) => o.fechaT0 >= filtros.desde)
   if (filtros.hasta) lista = lista.filter((o) => o.fechaT0 <= filtros.hasta)
   if (filtros.fecha) {
-    lista = lista.filter((o) => o.fechaT0 === filtros.fecha || (filtros.fecha === hoy() && o.fechaT0 < filtros.fecha && sigueAbierta(o)))
+    // Las de esa T0 y, si es hoy, las abiertas de días anteriores (F06 §2):
+    // la misma regla con la que «Órdenes» filtra el link del Inicio.
+    lista = lista.filter((o) => esOrdenDelDia(o, o.derivada.estado, filtros.fecha, hoy()))
   }
   if (filtros.tipo) lista = lista.filter((o) => o.tipo === filtros.tipo)
   return lista.sort((a, b) => (a.registradaAt < b.registradaAt ? 1 : -1))
@@ -66,7 +66,8 @@ export function getContadoresOrdenes(session) {
 function validarAlta(session, { tipo, etfId, umc, pcfId }) {
   const v = ventanaDe(ahora())
   if (!can(session, 'ordenes.cargar', etfId)) {
-    throw new EtfError({ message: `Ya no estás autorizado como AP en ${etfId}.`, code: 'ETF_FORBIDDEN', httpStatus: 403 })
+    // El motivo según su historia en ese ETF (revocada, pendiente, rechazada o nunca la tuvo).
+    throw sinAutorizacionAp(session, etfId)
   }
   if (!v.abierta) {
     throw reglaDeNegocio('ETF_OUT_OF_WINDOW', `Fuera de horario: las órdenes se cargan de ${REGLAS.VENTANA_APERTURA} a ${REGLAS.VENTANA_CIERRE}.`)

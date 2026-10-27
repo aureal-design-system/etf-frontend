@@ -52,6 +52,27 @@
    Lo único que no coincide con el patrón: en el tertiary, `hover` y
    `active` tienen el MISMO fondo en oscuro (blue-600) pero distinto en
    claro (lightBlue/50 vs lightBlue/200). Está así en la tabla.
+
+   ⚠️ DESVÍOS DE LA TABLA PARA PASAR WCAG AA (Quick Start §10.6). Se
+   aparta sólo el modo que no llegaba, con el valor más cercano que pasa:
+
+     primary claro   default teal/600 → teal/500   `static` 4,43 → 7,21
+                     hover   teal/500 → teal/400   (un paso más claro que
+                                                   el default, como la
+                                                   tabla) 8,66
+                     active  teal/700 → teal/500   3,07 → 7,21
+                     icon/active blue/500 → blue/900 (sobre teal/500 el
+                                                   blue/500 daba 1,9)
+     primary oscuro  active  teal/600 → teal/500   4,43 → 7,21
+     secondary claro border/hover teal/500 → teal/700  2,36 → 5,55
+                     typography/hover teal/500 → teal/700  2,36 → 5,21–5,79
+                                      (el código ya tenía teal/600: 3,61–4,01)
+     secondary oscuro typography/active teal/600 → teal/500  3,90 → 6,34
+     feedback oscuro background/error red/500 → red/600   blanco 4,37 → 6,55
+
+   El active del primary queda del mismo teal que el default: el
+   presionado se distingue porque se apaga el glow del hover. No hay un
+   teal más oscuro que pase con texto `static` (teal/600 da 4,43).
    =================================================================== */
 
 :root,
@@ -66,23 +87,32 @@
     0rem 0rem 1.25rem 0rem rgba(6, 21, 51, 0.15),
     0rem 0rem 0.75rem 0rem rgba(6, 21, 51, 0.24),
     0rem 0rem 0.375rem 0rem rgba(6, 21, 51, 0.27);
-  --button-primary-background-default: var(--color-teal-600);
-  --button-primary-background-hover: var(--color-teal-500);
-  --button-primary-background-active: var(--color-teal-700);
+  /* ⚠️ Desvío por contraste: la tabla da teal/600 → 500 → 700 y el
+     texto `static` sobre teal/600 daba 4,43:1 (sobre teal/700, 3,07).
+     Ver la cabecera. */
+  --button-primary-background-default: var(--color-teal-500);
+  --button-primary-background-hover: var(--color-teal-400);
+  --button-primary-background-active: var(--color-teal-500);
   --button-primary-background-disabled: var(--color-neutral-500);
   --button-primary-icon-default: var(--color-blue-900);
-  --button-primary-icon-active: var(--color-blue-500);
+  /* La tabla da blue/500, pensado para el teal/700 del active; sobre el
+     teal/500 que queda daría 1,9:1. Va `static`, como en oscuro. */
+  --button-primary-icon-active: var(--color-blue-900);
   --button-primary-typography-default: var(--color-blue-900); /* static */
   --button-primary-typography-disabled: var(--color-neutral-150);
 
   --button-secondary-border-default: var(--color-teal-600);
-  --button-secondary-border-hover: var(--color-teal-500);
+  /* ⚠️ teal/700 y no el teal/500 de la tabla: el borde es el único
+     límite del botón y teal/500 daba 2,36:1 sobre neutral-60. */
+  --button-secondary-border-hover: var(--color-teal-700);
   --button-secondary-border-active: var(--color-teal-700);
   --button-secondary-border-disabled: var(--color-neutral-500);
   --button-secondary-typography-disabled: var(--color-neutral-500);
-  /* Texto del hover y del active: un paso más oscuro que la tabla, como
-     el default (ver la nota del final de la hoja). */
-  --button-secondary-typography-hover: var(--color-teal-600);
+  /* Texto del hover y del active: más oscuro que la tabla, como el
+     default (ver la nota del final de la hoja). ⚠️ El hover era teal/600,
+     3,61–4,01:1 sobre las superficies claras; pasa a teal/700, el mismo
+     `--accent-typography` del default (5,21–5,79). */
+  --button-secondary-typography-hover: var(--color-teal-700);
   --button-secondary-typography-active: var(--color-teal-800);
 
   --button-tertiary-background-default: var(--color-lightblue-50);
@@ -93,7 +123,6 @@
   --button-tertiary-typography-active: var(--color-blue-700);
   --button-tertiary-typography-disabled: var(--color-neutral-500);
 
-  --button-feedback-background-error: var(--color-red-600);
   --button-feedback-background-disabled: var(--color-neutral-500);
   --button-feedback-typography-disabled: var(--color-neutral-150);
 }
@@ -109,7 +138,8 @@
     0rem 0rem 0.375rem 0rem rgba(253, 253, 253, 0.27);
   --button-primary-background-default: var(--color-teal-500);
   --button-primary-background-hover: var(--color-teal-300);
-  --button-primary-background-active: var(--color-teal-600);
+  /* ⚠️ teal/500 y no el teal/600 de la tabla: `static` encima daba 4,43. */
+  --button-primary-background-active: var(--color-teal-500);
   --button-primary-background-disabled: var(--color-neutral-100);
   --button-primary-icon-default: var(--color-blue-900);
   --button-primary-icon-active: var(--color-blue-900);
@@ -121,9 +151,11 @@
   --button-secondary-border-active: var(--color-teal-600);
   --button-secondary-border-disabled: var(--color-neutral-500);
   --button-secondary-typography-disabled: var(--color-neutral-500);
-  /* `accent/hover` y `accent/active` de la tabla, como el Link. */
+  /* `accent/hover` y `accent/active` de la tabla, como el Link.
+     ⚠️ El active es teal/500 y no teal/600: como texto daba 3,90:1 sobre
+     blue-800. El borde del active sí sigue en teal/600 (3:1 alcanza). */
   --button-secondary-typography-hover: var(--color-teal-300);
-  --button-secondary-typography-active: var(--color-teal-600);
+  --button-secondary-typography-active: var(--color-teal-500);
 
   --button-tertiary-background-default: var(--color-blue-700);
   --button-tertiary-background-hover: var(--color-blue-600);
@@ -133,7 +165,6 @@
   --button-tertiary-typography-active: var(--color-blue-300);
   --button-tertiary-typography-disabled: var(--color-neutral-100);
 
-  --button-feedback-background-error: var(--color-red-500);
   --button-feedback-background-disabled: var(--color-neutral-100);
   --button-feedback-typography-disabled: var(--color-neutral-500);
 }
@@ -162,6 +193,11 @@
      modo: la regla de `:hover` seguía apuntando al token, que ya no
      existía, y el botón secundario se quedó sin glow. */
   /* Iguales en los dos modos. */
+  /* ⚠️ La tabla da red/500 en oscuro y red/600 en claro. Con el texto
+     blanco del tono error (ver la nota del final), red/500 daba 4,37:1 —
+     también en el «Ver detalle» de los Alert—; red/600 da 6,55, así que
+     el error queda red/600 en los dos modos. */
+  --button-feedback-background-error: var(--color-red-600);
   --button-feedback-background-success: var(--color-green-600);
   --button-feedback-background-informative: var(--color-cyan-500);
   --button-feedback-background-warning: var(--color-yellow-500);
@@ -371,6 +407,11 @@
   inset: 0;
   display: grid;
   place-items: center;
+  /* ⚠️ El Spinner suelto es teal, y el botón que carga queda deshabilitado
+     (fondo neutral/500 en claro, neutral/100 en oscuro): el anillo teal
+     encima daba 1,0–1,6:1, no se veía. Adentro del botón toma el color
+     del texto del propio botón, que ya contrasta con su fondo. */
+  --spinner-background: currentColor;
 }
 
 /* ===================================================================
@@ -387,9 +428,9 @@
    tres se quedan en `static`, donde sí pasa (green/600 4.63, cyan/500
    4.51, yellow/500 12.12).
 
-   Queda una combinación justa: blanco sobre red/500 da 4.37, apenas por
-   debajo. Es el modo oscuro del botón de error y conviene revisarlo con
-   diseño; cambiarlo a red/600 en los dos modos lo llevaría a 6.55.
+   ⚠️ Resuelto: en oscuro el fondo era red/500 y el blanco daba 4.37,
+   apenas por debajo. El fondo del error pasó a red/600 también en oscuro
+   (6.55), ver el bloque `:root` de arriba.
    =================================================================== */
 
 :root {

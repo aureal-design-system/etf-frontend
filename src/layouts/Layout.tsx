@@ -21,10 +21,27 @@
  * de cada pantalla al navegar.
  *
  * Layout: `.screen-shell` del kit + `.layout-content` / `.layout-grid`
- * (Quick start §11.5). Mobile (< 1280) fuera del alcance del kit
- * (Quick start §11.10): ⚠️ doc 02 §5 pide drawer en mobile — pendiente.
+ * (Quick start §11.5).
+ *
+ * MOBILE (< 1280 está fuera del alcance del kit, Quick start §11.10: esto
+ * es el mínimo para que la app se pueda usar, no un diseño de mobile)
+ *   - < 768 (doc 02 §5): el Sidebar del kit pasa a un drawer de
+ *     navegación desde la izquierda. Lo abre el botón «Abrir menú» (ícono
+ *     `menu`, Circular Button del kit) que va antes de la marca; lo
+ *     cierran su ✕, el velo (Backdrop del kit), Escape, elegir una
+ *     sección o volver a un ancho de desktop. Mientras está abierto se
+ *     comporta como el Drawer del kit (`useOverlayEffects`: foco atrapado,
+ *     scroll bloqueado, foco de vuelta al botón).
+ *   - < 768 el Header se compacta: la marca queda en «ETF» y el Profile
+ *     Chip muestra sólo el rol («AP ▾»). El resto del texto queda para el
+ *     lector de pantalla y el menú del chip sigue mostrando el nombre
+ *     completo. Por debajo de S, si los controles no entran en una fila
+ *     (multi-rol con «Cambiar de rol»), pasan a una segunda fila del
+ *     Header (header.css).
+ *   En desktop (≥ 1280) no cambia nada: el botón de menú y el ✕ del
+ *   drawer no se muestran y el estado del menú no se usa.
  */
-import { useCallback, useEffect, useState } from 'react'
+import { useCallback, useEffect, useRef, useState } from 'react'
 import { Outlet, useLocation, useNavigate } from 'react-router'
 import { env } from '../core/env'
 import { ROLES, type Rol } from '../domain/access/roles'
@@ -35,11 +52,14 @@ import ClockControl from '../features/simulacion/ClockControl'
 import ConfirmDialog from '../shared/components/ConfirmDialog'
 import Icon from '../shared/components/Icon'
 import { useToast } from '../shared/components/Toaster'
-import { Alert, ButtonDropdown, Header, Modal } from '../shared/ui'
+import { Alert, Backdrop, ButtonDropdown, CircularButton, Header, Modal } from '../shared/ui'
+import { CORTE_MENU_MOBILE } from './navigation'
 import SectionNav from './SectionNav'
 import { useThemeToggle } from './ThemeToggle'
 
-const MARCA = 'ETF Mercado Primario'
+/** La marca en dos partes: en mobile se ve sólo «ETF» (el resto queda
+ *  para el lector de pantalla). */
+const MARCA = { corta: 'ETF', resto: 'Mercado Primario' }
 
 interface Confirmacion {
   titulo: string
@@ -55,6 +75,9 @@ export default function Layout() {
   const toast = useToast()
   const tema = useThemeToggle()
   const [popover, setPopover] = useState(false)
+  // Drawer de navegación (sólo mobile, < 768). En desktop queda en false.
+  const [menu, setMenu] = useState(false)
+  const shell = useRef<HTMLDivElement>(null)
   const [confirmar, setConfirmar] = useState<Confirmacion | null>(null)
   const [offline, setOffline] = useState(typeof navigator !== 'undefined' && !navigator.onLine)
 
@@ -62,6 +85,29 @@ export default function Layout() {
   const marcarLeida = useMarcarLeida()
   const lista = notificaciones.data ?? []
   const noLeidas = lista.filter((n) => !n.leida).length
+
+  // El drawer de navegación se cierra al cambiar de pantalla y si la
+  // ventana vuelve a un ancho con Sidebar fijo (no queda un velo colgado).
+  useEffect(() => setMenu(false), [ubicacion.pathname])
+  useEffect(() => {
+    const mobile = window.matchMedia(CORTE_MENU_MOBILE)
+    const alCambiar = () => !mobile.matches && setMenu(false)
+    mobile.addEventListener('change', alCambiar)
+    return () => mobile.removeEventListener('change', alCambiar)
+  }, [])
+
+  // Alto real del Header en `--etf-alto-header`: en mobile puede tener dos
+  // filas (multi-rol) y el popover de notificaciones se ancla debajo
+  // (screens.css). En desktop la variable no se usa.
+  useEffect(() => {
+    const header = shell.current?.querySelector<HTMLElement>(':scope > .header')
+    if (!header) return undefined
+    const medir = () => shell.current?.style.setProperty('--etf-alto-header', `${header.offsetHeight}px`)
+    medir()
+    const observador = new ResizeObserver(medir)
+    observador.observe(header)
+    return () => observador.disconnect()
+  }, [])
 
   // Foco al título al cambiar de pantalla (lector de pantalla y teclado).
   useEffect(() => {
@@ -109,8 +155,9 @@ export default function Layout() {
     conConfirmacion(
       () => {
         marcarCambiosSinGuardar(null)
-        cambiarRol(nuevo)
-        navigate('/panel')
+        // Navega al panel antes de cambiar el rol (lo resuelve `cambiarRol`):
+        // la pantalla actual puede no existir para el rol nuevo.
+        cambiarRol(nuevo, { irA: '/panel' })
         toast.mostrar({ estado: 'informative', titulo: `Ahora operás como ${ROLES[nuevo].label}.`, texto: 'El menú y los datos se ajustaron a tu nuevo rol.' })
       },
       { titulo: 'Tenés cambios sin guardar', etiqueta: 'Cambiar de rol' },
@@ -118,12 +165,49 @@ export default function Layout() {
 
   const otrosRoles = roles.filter((r) => r !== rol)
   // El Profile Chip muestra quién es y con qué rol opera (pedido de diseño).
-  const perfil = `${sesion.user.displayName} · ${ROLES[rol]?.label}`
+  // En mobile (< 768) el chip muestra sólo el rol (`.etf__perfil-rol`,
+  // oculto en desktop y para el lector de pantalla); el texto completo
+  // queda para el lector y el menú lo sigue mostrando entero (screens.css).
+  // El texto completo va en UN solo nodo: partido en dos, el ancho del
+  // chip cambiaba una fracción de píxel y el Header de desktop no quedaba
+  // idéntico.
+  const rolActivo = ROLES[rol]?.label
+  const perfil = (
+    <>
+      <span className="etf__perfil">{`${sesion.user.displayName} · ${rolActivo}`}</span>
+      <span className="etf__perfil-rol" aria-hidden="true">
+        {rolActivo}
+      </span>
+    </>
+  )
 
   return (
-    <div className="screen-shell etf">
+    <div className="screen-shell etf" ref={shell}>
       <Header
-        logo={<span className="etf__marca">{MARCA}</span>}
+        logo={
+          <>
+            {/* Sólo mobile (< 768): en desktop `.etf__menu` no se muestra. */}
+            <span className="etf__menu">
+              <CircularButton
+                type="tertiary"
+                size="medium"
+                icon={<Icon name="menu" />}
+                label="Abrir menú"
+                aria-haspopup="dialog"
+                aria-expanded={menu}
+                aria-controls="etf-menu"
+                onClick={() => setMenu(true)}
+              />
+            </span>
+            {/* Un solo hijo dentro del inline-flex de la marca: así el
+                espacio entre «ETF» y el resto no se pierde. */}
+            <span className="etf__marca">
+              <span>
+                {MARCA.corta} <span className="etf__marca-resto">{MARCA.resto}</span>
+              </span>
+            </span>
+          </>
+        }
         showHelp={false}
         showAvatar={false}
         notifications={noLeidas}
@@ -149,7 +233,8 @@ export default function Layout() {
       )}
 
       <div className="screen-shell__content etf__body">
-        <SectionNav />
+        {menu && <Backdrop opacity={50} onClose={() => setMenu(false)} className="etf__velo" />}
+        <SectionNav abierto={menu} onCerrar={() => setMenu(false)} />
 
         <main className="etf__main" id="contenido">
           <div className="layout-content">

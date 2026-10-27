@@ -17,7 +17,7 @@ import TimePicker from '../TimePicker'
 import TimePickerPanel from '../TimePickerPanel'
 import TooltipTrigger from '../TooltipTrigger'
 import { ChevronDownIcon, ChevronUpIcon, CloseIcon, FilterIcon, SearchIcon } from '../icons'
-import { erroresDeFiltros, filtroActivo, mascaraFecha, normalizar } from './datos'
+import { erroresDeFiltros, filtroActivo, filtrosVigentes, mascaraFecha, normalizar } from './datos'
 
 /* ===================================================================
    TABLE — patrón de filtrado (guía de Tables §11)
@@ -266,7 +266,8 @@ export function CampoFiltro({ def, valor, error, onChange }) {
    =================================================================== */
 
 /** Lo que va adentro del panel de un chip. Edita un borrador: el filtro
- *  se aplica con «Aplicar» (o al elegir, en los de opción única). */
+ *  se aplica con «Aplicar» (o al elegir, en los de opción única), y
+ *  «Limpiar» lo quita en el acto. */
 function PanelDeChip({ criterio, valores, onAplicar, onCerrar }) {
   const [borrador, setBorrador] = useState(() =>
     Object.fromEntries(criterio.defs.map((d) => [d.id, valores[d.id]])),
@@ -278,6 +279,16 @@ function PanelDeChip({ criterio, valores, onAplicar, onCerrar }) {
   const aplicar = (valoresNuevos = borrador) => {
     onAplicar(valoresNuevos)
     onCerrar()
+  }
+
+  // «Limpiar» QUITA el filtro de este criterio, sin esperar «Aplicar»:
+  // antes sólo vaciaba el borrador y, si el panel se cerraba con Esc o
+  // con un click afuera, el filtro seguía aplicado aunque los campos se
+  // hubieran visto vacíos. El panel queda abierto para elegir otro valor.
+  const limpiar = () => {
+    const vacio = Object.fromEntries(criterio.defs.map((d) => [d.id, undefined]))
+    setBorrador(vacio)
+    onAplicar(vacio)
   }
 
   // Rango de fechas: el panel es el Calendar del kit en modo rango.
@@ -334,11 +345,7 @@ function PanelDeChip({ criterio, valores, onAplicar, onCerrar }) {
           </p>
         )}
         <div className="popover__pie">
-          <Button
-            type="tertiary"
-            size="small"
-            onClick={() => setBorrador(Object.fromEntries(criterio.defs.map((d) => [d.id, undefined])))}
-          >
+          <Button type="tertiary" size="small" onClick={limpiar}>
             Limpiar
           </Button>
           <Button type="primary" size="small" disabled={hayErrores} onClick={() => !hayErrores && aplicar()}>
@@ -387,7 +394,7 @@ function PanelDeChip({ criterio, valores, onAplicar, onCerrar }) {
           ))}
         </div>
         <div className="popover__pie">
-          <Button type="tertiary" size="small" onClick={() => setBorrador({ [def.id]: [] })}>
+          <Button type="tertiary" size="small" onClick={limpiar}>
             Limpiar
           </Button>
           <Button type="primary" size="small" onClick={() => aplicar()}>
@@ -417,11 +424,7 @@ function PanelDeChip({ criterio, valores, onAplicar, onCerrar }) {
         />
       ))}
       <div className="popover__pie">
-        <Button
-          type="tertiary"
-          size="small"
-          onClick={() => setBorrador(Object.fromEntries(criterio.defs.map((d) => [d.id, undefined])))}
-        >
+        <Button type="tertiary" size="small" onClick={limpiar}>
           Limpiar
         </Button>
         <Button type="primary" size="small" disabled={hayErrores} onClick={() => !hayErrores && aplicar()}>
@@ -729,8 +732,19 @@ function Busqueda({ valor, onBuscar, etiqueta = 'Buscar en la tabla' }) {
             label={abierta ? 'Cerrar la búsqueda' : 'Buscar'}
             aria-expanded={abierta}
             onClick={() => {
-              if (abierta && !texto) setAbierta(false)
-              else setAbierta(true)
+              if (!abierta) {
+                setAbierta(true)
+                return
+              }
+              // «Cerrar la búsqueda» cierra Y limpia: antes, con texto, no
+              // cerraba y la tabla seguía filtrada por un campo que el
+              // usuario pidió sacar. Una búsqueda escondida que sigue
+              // recortando filas no se ve; cerrar es renunciar a ella.
+              if (texto || valor) {
+                setTexto('')
+                onBuscar('')
+              }
+              setAbierta(false)
             }}
           />
         </TooltipTrigger>
@@ -742,6 +756,10 @@ function Busqueda({ valor, onBuscar, etiqueta = 'Buscar en la tabla' }) {
 /* ===================================================================
    LA FILA DE FILTROS
    =================================================================== */
+
+/** «1 aplicado» / «2 aplicados»: el lector de pantalla lee el número y
+ *  la concordancia tiene que acompañarlo. */
+const aplicados = (n) => `${n} ${n === 1 ? 'aplicado' : 'aplicados'}`
 
 export default function TableFilters({
   defs = [],
@@ -770,7 +788,9 @@ export default function TableFilters({
   const criterios = agruparCriterios(defs)
   const comoChips = pattern === 'chips' || (pattern === 'auto' && criterios.length >= 3)
   const conDrawer = defs.length > 0 && (drawer || compacto)
-  const cantidadActivos = criterios.filter((c) => resumenCriterio(c, valores) !== null).length
+  // El badge cuenta lo que de verdad filtra: un campo con error no se aplica.
+  const vigentes = filtrosVigentes(valores, errores)
+  const cantidadActivos = criterios.filter((c) => resumenCriterio(c, vigentes) !== null).length
 
   const hayCampos = Boolean(slot) || (!compacto && defs.length > 0) || searchable
   const hayAcciones = searchable || conDrawer || Boolean(acciones)
@@ -807,7 +827,7 @@ export default function TableFilters({
         <div className="table__filters-actions">
           {searchable && <Busqueda valor={busqueda} onBuscar={onBuscar} />}
           {conDrawer && (
-            <TooltipTrigger label={cantidadActivos ? `Filtros (${cantidadActivos} aplicados)` : 'Filtros'}>
+            <TooltipTrigger label={cantidadActivos ? `Filtros (${aplicados(cantidadActivos)})` : 'Filtros'}>
               {/* Siempre tertiary: los filtros aplicados se cuentan en el
                   badge, no cambiando el color del botón. */}
               <CircularButton
@@ -815,7 +835,7 @@ export default function TableFilters({
                 size="medium"
                 icon={<FilterIcon />}
                 badge={cantidadActivos}
-                label={cantidadActivos ? `Filtros, ${cantidadActivos} aplicados` : 'Filtros'}
+                label={cantidadActivos ? `Filtros, ${aplicados(cantidadActivos)}` : 'Filtros'}
                 aria-haspopup="dialog"
                 aria-expanded={drawerAbierto}
                 onClick={() => setDrawerAbierto(true)}

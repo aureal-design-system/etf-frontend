@@ -22,20 +22,28 @@
 [data-theme='light'] {
   --breadcrumb-current: var(--color-blue-900);
   /* Hover y active del nivel navegable: los mismos que el Link accent
-     en claro (un paso más oscuro que `accent/*`, ver link.css). */
-  --breadcrumb-link-hover: var(--color-teal-600);
+     en claro (más oscuros que `accent/*`, ver link.css). ⚠️ El hover era
+     teal/600, 3,61–4,01:1 sobre las superficies claras: pasa a teal/700
+     (5,21–5,79), como el Link. */
+  --breadcrumb-link-hover: var(--color-teal-700);
   --breadcrumb-link-active: var(--color-teal-800);
-  /* `selection/disabled` claro de la tabla. ⚠️ Corregido: el alias
-     global `--selection-disabled` es neutral/100 en los dos modos, y en
-     claro el nivel deshabilitado quedaba blanco sobre blanco (1,26:1). */
-  --breadcrumb-link-disabled: var(--color-neutral-500);
 }
 
 [data-theme='dark'] {
   --breadcrumb-current: var(--color-neutral-50);
   --breadcrumb-link-hover: var(--color-teal-300);
-  --breadcrumb-link-active: var(--color-teal-600);
-  --breadcrumb-link-disabled: var(--color-neutral-100);
+  /* ⚠️ Como el Link: teal/600 daba 3,90:1 sobre blue-800. */
+  --breadcrumb-link-active: var(--color-teal-500);
+}
+
+:root {
+  /* Nivel deshabilitado: `secondary` (neutral/500) en los dos modos, el
+     mismo gris que el Link deshabilitado.
+     ⚠️ Corregido: en claro, el alias global `--selection-disabled`
+     dejaba el nivel blanco sobre blanco (1,26:1); y en oscuro era
+     neutral/100, casi igual al nivel actual (neutral/50) — deshabilitado
+     y actual no se distinguían. */
+  --breadcrumb-link-disabled: var(--color-neutral-500);
 }
 
 /* breadcrumb/icon — confirmado en vivo contra Figma (get_variable_defs,

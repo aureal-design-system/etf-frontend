@@ -54,6 +54,11 @@
  *     con lo cargado (el estado vive en este componente). Al confirmar se
  *     cierra todo y el resultado (éxito o error) va en el Toast
  *   Resultado → Toast del kit (ToastProvider, abajo a la derecha)
+ *   Cantidad inválida (Modificar) → mensaje de validateUmc en el campo, lo
+ *     escrito no se toca; «Unidades ETF» y el cash muestran «—» mientras
+ *     tanto (no un cálculo con un número que no es la orden)
+ *   Cerrar con cambios sin guardar (Modificar: Escape, ✕ o «Cancelar») →
+ *     «Tenés cambios sin guardar» (Salir / Seguir editando), como «Nueva orden»
  *
  * TRAZABILIDAD
  *   «ícono de la derecha → modal» → OrdenesAp.rowActions abre esta modal
@@ -96,7 +101,7 @@ import type { Orden } from '../../../domain/orders/types'
 import ConfirmDialog from '../../../shared/components/ConfirmDialog'
 import KeyValue from '../../../shared/components/KeyValue'
 import { useToast } from '../../../shared/components/Toaster'
-import { fmtEntero, fmtFecha, fmtHora, fmtNumero } from '../../../shared/format/format'
+import { fmtEntero, fmtFecha, fmtHora } from '../../../shared/format/format'
 import { Alert, Input, Modal, Spinner } from '../../../shared/ui'
 import { usePcfDelDia } from '../../pcf/hooks/usePcf'
 import { useCancelarOrden, useModificarOrden } from '../hooks/useOrdenes'
@@ -111,11 +116,11 @@ import {
   toastDeError,
   toastGuardada,
 } from '../mensajesOrden'
+import { pesos, SIN_DATO } from './ordenes.shared'
 import TitulosEnEfectivo from './TitulosEnEfectivo'
 import { referenciaPcf, TagEstado } from './tablaOrdenesAp'
 
 const LIQUIDADA_O_CERRADA = ['LIQUIDADA', 'CERRADA']
-const pesos = (n: number) => `${n < 0 ? '-' : ''}$ ${fmtNumero(Math.abs(n))}`
 /** Mismo cash in lieu declarado (títulos y nominales), sin importar el orden. */
 const mismoDeclarado = (a: Record<string, number>, b: Record<string, number>) =>
   JSON.stringify(Object.entries(a).sort()) === JSON.stringify(Object.entries(b).sort())
@@ -162,12 +167,15 @@ export default function OrdenModal({ orden, modo, etfs, historial = false, onCer
   )
   const [intentado, setIntentado] = useState(false)
   // «Dar de baja» abre directo la confirmación.
-  const [confirmar, setConfirmar] = useState<'guardar' | 'baja' | null>(modo === 'baja' ? 'baja' : null)
+  const [confirmar, setConfirmar] = useState<'guardar' | 'baja' | 'descartar' | null>(modo === 'baja' ? 'baja' : null)
 
   const creacion = orden.tipo === 'CREACION'
   const tipoTxt = TIPOS_ORDEN[orden.tipo].label
   const nombreEtf = orden.etf?.nombre ?? d?.etf?.nombre ?? etfs?.find((e) => e.id === orden.etfId)?.nombre
-  const n = /^\d+$/.test(umc.trim()) ? Number(umc) : 0
+  // Sólo una cantidad válida entra en los cálculos; inválida, «—» en lo calculado.
+  const umcValida = validateUmc(umc) === null
+  const n = umcValida ? Number(umc.trim()) : 0
+  const sinDato = enEdicion && !umcValida
 
   // Con PCF vigente se recalcula con lo que el AP va cargando; si no, lo que devolvió el backend.
   const valuacion = vigente ? d.valuacion : null
@@ -182,7 +190,9 @@ export default function OrdenModal({ orden, modo, etfs, historial = false, onCer
     : { monto: orden.derivada.cash.monto, aCargoDelAp: orden.derivada.cash.aCargoDelAp || orden.derivada.cash.monto === 0 }
   const cashLabel = cash.aCargoDelAp ? 'Cash estimado a integrar' : 'Cash estimado a recibir'
 
-  const hayCambios = n !== orden.umc || (creacion && !mismoDeclarado(declarado, declaradoInicial))
+  const hayCambios = umc.trim() !== String(orden.umc) || (creacion && !mismoDeclarado(declarado, declaradoInicial))
+  /** Escape, ✕ y «Cancelar» en Modificar: con cambios, primero la confirmación. */
+  const pedirCerrar = () => (enEdicion && hayCambios ? setConfirmar('descartar') : onCerrar())
   const ocupado = modificar.isPending || cancelar.isPending
   const paso = historial ? { label: 'Liquidación', valor: liquidacionDeOrden(orden) + (LIQUIDADA_O_CERRADA.includes(orden.derivada.estado) ? ' · T1' : '') } : proximoPaso(orden, editable)
 
@@ -250,7 +260,7 @@ export default function OrdenModal({ orden, modo, etfs, historial = false, onCer
         onPrimary: pedirGuardar,
         primaryDisabled: !vigente || !hayCambios,
         secondaryAction: 'Cancelar',
-        onSecondary: onCerrar,
+        onSecondary: pedirCerrar,
       }
     : !editable && orden.derivada.estado !== 'CANCELADA'
       ? { primaryAction: 'Ver en Monitor de T1', onPrimary: () => navigate(`/liquidacion?orden=${encodeURIComponent(orden.id)}`) }
@@ -266,7 +276,7 @@ export default function OrdenModal({ orden, modo, etfs, historial = false, onCer
         className="etf-modal-orden"
         title={enEdicion ? `Modificar orden ${orden.id}` : `Orden ${orden.id}`}
         subtitle={`${tipoTxt} · ${orden.etfId} · Registrada el ${fmtFecha(orden.registradaAt)} a las ${fmtHora(orden.registradaAt)}${historial ? ' · Solo consulta' : ''}`}
-        onClose={ocupado ? () => {} : onCerrar}
+        onClose={ocupado ? () => {} : pedirCerrar}
         {...pie}
       >
         <div className="etf-orden-modal">
@@ -319,7 +329,7 @@ export default function OrdenModal({ orden, modo, etfs, historial = false, onCer
             <Input
               type="readOnly"
               label={historial ? 'Unidades ETF' : creacion ? 'Unidades ETF a crear' : 'Unidades ETF a destruir'}
-              value={pcfDelDia.isLoading && enEdicion ? '…' : fmtEntero(unidades)}
+              value={pcfDelDia.isLoading && enEdicion ? '…' : sinDato ? SIN_DATO : fmtEntero(unidades)}
               showCopy={false}
               inputProps={{ readOnly: true }}
             />
@@ -364,7 +374,7 @@ export default function OrdenModal({ orden, modo, etfs, historial = false, onCer
               <Input
                 type="readOnly"
                 label={cashLabel}
-                value={pcfDelDia.isLoading ? '…' : pesos(cash.monto)}
+                value={pcfDelDia.isLoading ? '…' : sinDato ? SIN_DATO : pesos(cash.monto)}
                 feedback={creacion ? 'Cash component + cash in lieu' : 'Cash component'}
                 showCopy={false}
                 inputProps={{ readOnly: true }}
@@ -383,7 +393,20 @@ export default function OrdenModal({ orden, modo, etfs, historial = false, onCer
       </Modal>
       )}
 
-      {confirmar && (
+      {confirmar === 'descartar' && (
+        <ConfirmDialog
+          titulo="Tenés cambios sin guardar"
+          tipo="warning"
+          confirmar="Salir"
+          cancelar="Seguir editando"
+          onConfirmar={onCerrar}
+          onCerrar={() => setConfirmar(null)}
+        >
+          <p>Modificaste la orden {orden.id} y no la guardaste. Si salís, se pierden los cambios.</p>
+        </ConfirmDialog>
+      )}
+
+      {confirmar && confirmar !== 'descartar' && (
         <ConfirmDialog
           tipo="warning"
           titulo={textoConfirmacion.titulo}

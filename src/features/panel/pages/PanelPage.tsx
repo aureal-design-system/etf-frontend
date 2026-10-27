@@ -44,6 +44,10 @@
  *   «AP sin ETFs activos: explicación, quién la aprueba (Caja) y link a Cronograma» → EmptyState
  *
  * SUPUESTOS
+ *   - Emisor con más de un ETF: «Órdenes de hoy» cuenta las del ETF activo
+ *     (el mismo que muestra Órdenes, adonde lleva cada contador) y lo dice
+ *     en el subtítulo. Si contara todos sus ETF, el número no coincidiría
+ *     con la lista que abre.
  *   - «Nueva orden ▾» es un ButtonDropdown (tertiary) con Creación /
  *     Destrucción: el kit no tiene Button primary con opciones ← F01 «[Nueva orden ▾]».
  *
@@ -54,6 +58,8 @@ import { useNavigate } from 'react-router'
 import { useMarcarRechazoVisto } from '../../aps/hooks/useAps'
 import { useMarcarLeida, useNotificaciones } from '../../notificaciones/hooks/useNotificaciones'
 import { useContadores, usePcfDeHoy, useTareas } from '../hooks/usePanel'
+import { useEtfActivo } from '../../etf/hooks/useEtfActivo'
+import { useInstrumentos } from '../../etf/hooks/useInstrumentos'
 import { Alert, Button, ButtonDropdown, Card, Link, Panel, Table, Tag } from '../../../shared/ui'
 import Icon from '../../../shared/components/Icon'
 import PageHeader from '../../../shared/components/PageHeader'
@@ -90,7 +96,13 @@ export default function PanelPage() {
 
   const tareas = useTareas()
   const pcfs = usePcfDeHoy()
-  const contadores = useContadores()
+  // Emisor con varios ETF: Órdenes muestra uno (el activo); los contadores también.
+  const etfsOrdenes = useInstrumentos('ordenes.ver', { vivo: false })
+  const idsOrdenes = rol === 'EMISOR' ? etfsOrdenes.data?.map((e) => e.id) : undefined
+  const [etfGuardado] = useEtfActivo(idsOrdenes ?? [])
+  const etfContadores = idsOrdenes && idsOrdenes.length > 1 ? (etfGuardado ?? idsOrdenes[0]) : null
+  // Espera a saber cuál es (si la lista falla, cuenta todos: mejor que nada).
+  const contadores = useContadores(etfContadores, { enabled: rol !== 'EMISOR' || !etfsOrdenes.isPending })
   const notificaciones = useNotificaciones()
   const marcarLeida = useMarcarLeida()
   const marcarRechazoVisto = useMarcarRechazoVisto()
@@ -227,10 +239,10 @@ export default function PanelPage() {
         <Table
           size="S"
           title="Órdenes de hoy"
-          subtitle="Cada estado abre Órdenes con ese filtro."
+          subtitle={etfContadores ? `De ${etfContadores}, el ETF activo en Órdenes. Cada estado abre Órdenes con ese filtro.` : 'Cada estado abre Órdenes con ese filtro.'}
           interactive={false}
           pagination={false}
-          loading={contadores.isLoading ? 'skeleton' : false}
+          loading={contadores.isPending ? 'skeleton' : false}
           error={contadores.error ? { title: 'No pudimos cargar los contadores.', description: contadores.error.message, onRetry: contadores.refetch } : null}
           columns={[
             {

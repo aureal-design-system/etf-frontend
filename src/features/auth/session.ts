@@ -10,11 +10,13 @@ import { registrarCabeceras } from '../../core/http/apiClient'
 import type { ContextoAcceso } from '../../domain/access/permissions'
 import { rolesDe } from '../../domain/access/permissions'
 import type { Rol } from '../../domain/access/roles'
-import type { PerfilAutenticado, TokenSesion } from './repositories/AuthRepository'
+import type { AutorizacionCerrada, PerfilAutenticado, TokenSesion } from './repositories/AuthRepository'
 
 export interface Sesion extends ContextoAcceso {
   token: string | null
   expiresAt: number | null
+  /** Ver `PerfilAutenticado.autorizacionesCerradas`. */
+  autorizacionesCerradas?: AutorizacionCerrada[]
 }
 
 const CLAVE = 'etf.sesion'
@@ -100,7 +102,8 @@ export const sesionStore = {
 
   /** Los pares ETF–rol cambiaron en el servidor (Caja aprobó o revocó una autorización). */
   actualizarPerfil(perfil: PerfilAutenticado) {
-    if (!sesion || JSON.stringify(perfil.assignments) === JSON.stringify(sesion.assignments)) return
+    const igual = (a: unknown, b: unknown) => JSON.stringify(a ?? null) === JSON.stringify(b ?? null)
+    if (!sesion || (igual(perfil.assignments, sesion.assignments) && igual(perfil.autorizacionesCerradas, sesion.autorizacionesCerradas))) return
     const roles = rolesDe({ ...perfil, activeRole: null })
     const activeRole = sesion.activeRole && roles.includes(sesion.activeRole) ? sesion.activeRole : roles.length === 1 ? roles[0] : null
     guardar({ ...sesion, ...perfil, activeRole })

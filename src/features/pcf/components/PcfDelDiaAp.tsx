@@ -27,8 +27,10 @@
  *     por columna —como Chips y en el Drawer de filtros, todos a la vez,
  *     con el contador de aplicados; rangos desde / hasta en los números y
  *     la vigencia—, orden, paginación, columnas) con fila de Total (`totalRow`, no se
- *     ordena ni pagina) y el régimen de cash in lieu en un Toggletip («i»
- *     junto al título)
+ *     ordena ni pagina; con filtros o búsqueda suma lo que queda a la vista
+ *     y se rotula «Total filtrado (N de M especies)»), «Exportar CSV» (lo
+ *     que se ve: filtros, búsqueda, orden, columnas y el Total) y el
+ *     régimen de cash in lieu en un Toggletip («i» junto al título)
  *
  * SIN PCF VIGENTE (antes de la publicación, rechazado, día no hábil)
  *   Como el diseño: la valuación con «—» y el Tag «Pendiente», y la Table
@@ -51,12 +53,15 @@
  *
  * SUPUESTOS
  *   - Los montos van con «$» como en el diseño (el resto de la app usa «ARS»).
+ *   - El Toggletip de cash in lieu y la bajada de la tabla dicen
+ *     «integrables en ARS», como la columna «Integrable en ARS», el detalle
+ *     del historial y la pantalla de Emisor y Caja (antes «en $» / «en pesos»).
  *
  * PENDIENTES ⚠️
  *   - Descarga del PCF: no está en el diseño del AP; sigue disponible para
  *     Emisor y Caja.
  */
-import { useState, type ReactNode } from 'react'
+import { useMemo, useState, type ReactNode } from 'react'
 import { useNavigate } from 'react-router'
 import { useAhora } from '../../../core/clock'
 import type { EtfConPcfHoy } from '../../../domain/etf/types'
@@ -69,13 +74,14 @@ import PageHeader from '../../../shared/components/PageHeader'
 import { fmtFecha } from '../../../shared/format/format'
 import { Alert, Button, Input, Panel, Table } from '../../../shared/ui'
 import { useEtfActivo } from '../../etf/hooks/useEtfActivo'
-import { columnasComposicion, itemsValuacion, margen, totalComposicion } from './composicionPcf'
+import { columnasComposicion, itemsValuacion, margen, totalComposicion, useFilasFiltradas } from './composicionPcf'
 import NuevaOrdenModal from '../../orders/components/NuevaOrdenModal'
 import { avisosDelPcf } from '../avisosPcf'
 
 const opcionEtf = (e: { id: string; nombre: string }) => `${e.id} - ${e.nombre}`
 
 type Fila = EspecieValuada
+const SIN_FILAS: Fila[] = []
 
 /** Un rango numérico desde / hasta sobre una columna (se agrupa en un solo criterio). */
 const rango = (columnId: string, label: string) => [
@@ -128,6 +134,9 @@ interface Props {
   onActualizar: () => void
 }
 
+// Fuera del componente: `useFilasFiltradas` memoiza con ellas.
+const COLUMNAS = columnasComposicion()
+
 export default function PcfDelDiaAp({ d, etfId, etfs, avisos, onActualizar }: Props) {
   const navigate = useNavigate()
   // Cada 15 s: la cuenta regresiva del cierre y los cambios de franja se ven solos.
@@ -138,6 +147,9 @@ export default function PcfDelDiaAp({ d, etfId, etfs, avisos, onActualizar }: Pr
   const vigente = Boolean(d.pcf && d.valuacion && d.estado === 'VALIDO')
   const val = vigente ? d.valuacion : null
   const { aviso, vacio, puedeCargar } = avisosDelPcf({ ahora, ventana: v, vigente, etfId })
+  const filas = val?.filas ?? SIN_FILAS
+  const filtros = useMemo(() => (val ? filtrosDeComposicion(val.filas) : null), [val])
+  const { filtradas, onStateChange } = useFilasFiltradas(filas, COLUMNAS, filtros)
 
   const cambiarEtf = (opcion: string) => {
     const elegido = etfs.find((e) => opcionEtf(e) === opcion)
@@ -184,7 +196,7 @@ export default function PcfDelDiaAp({ d, etfId, etfs, avisos, onActualizar }: Pr
     <>
       Composición de la canasta: por UMC
       <InfoToggletip titulo="Régimen de cash in lieu" label="Régimen de cash in lieu">
-        Los integrables en $ se pagan a cierre de T0 más margen. Si falta un no integrable, la creación se difiere.
+        Los integrables en ARS se pagan a cierre de T0 más margen. Si falta un no integrable, la creación se difiere.
       </InfoToggletip>
     </>
   )
@@ -223,20 +235,22 @@ export default function PcfDelDiaAp({ d, etfId, etfs, avisos, onActualizar }: Pr
         title={titulo}
         subtitle={
           val
-            ? `${val.especies} especies | ${val.sustituibles} integrables en pesos | vigencia: ${fmtFecha(d.pcf.fecha)}`
+            ? `${val.especies} especies | ${val.sustituibles} integrables en ARS | vigencia: ${fmtFecha(d.pcf.fecha)}`
             : `Sin PCF vigente | fecha operativa: ${fmtFecha(d.fecha)}`
         }
         searchable={Boolean(val)}
         filterDrawer={Boolean(val)}
-        filters={val ? filtrosDeComposicion(val.filas) : null}
-        columns={columnasComposicion()}
-        data={val?.filas ?? []}
+        filters={filtros}
+        onStateChange={onStateChange}
+        exportable={val ? { archivo: `pcf-${etfId}-${d.pcf.fecha}${d.pcf.version > 1 ? `-v${d.pcf.version}` : ''}` } : false}
+        columns={COLUMNAS}
+        data={filas}
         getRowId={(r: Fila) => r.ticker}
         getRowLabel={(r: Fila) => `${r.ticker} · ${r.descripcion}`}
         pageSize={10}
         pageSizeOptions={[10, 20]}
         pagination={(val?.filas.length ?? 0) > 10}
-        totalRow={val ? totalComposicion(val) : null}
+        totalRow={val ? totalComposicion(val, filtradas) : null}
         emptyState={{
           illustrationType: 'no data',
           title: vacio.titulo,

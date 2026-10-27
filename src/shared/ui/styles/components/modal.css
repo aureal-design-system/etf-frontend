@@ -6,6 +6,10 @@
    existen en S; M, L y XL solo tienen `default`.
 
    Reutiliza Button, Link y Scrollbar (§9.1), y se usa junto con Backdrop.
+
+   Debajo de S (< 1280, fuera del alcance del kit) se agregó el mínimo de
+   mobile usable: el alto mínimo de cada tamaño no pasa el alto visible
+   (ver el bloque después de los tamaños).
    =================================================================== */
 
 /* ===================================================================
@@ -80,6 +84,26 @@
 .modal--compact.modal--l,
 .modal--compact.modal--xl {
   min-height: 0;
+}
+
+/* Debajo de S (< 1280): fuera del alcance del kit — Quick start/Quick
+   Start.md §11.1 y §11.10. Mínimo de mobile usable, no una variante de
+   Figma. El ancho ya se ajusta (`max-width`), pero el alto mínimo de
+   cada tamaño ganaba sobre `max-height` (en CSS el mínimo manda): un XL
+   (920) en una pantalla de 844, o un L (656) en un teléfono acostado,
+   salía de la pantalla con el header y los botones fuera de alcance.
+   Ahora el mínimo nunca pasa el alto visible y el cuerpo scrollea.
+   `dvh`: el alto real, sin la barra del navegador del teléfono. Literal:
+   las custom properties no funcionan en la condición de @media. */
+@media (width < 80rem) {
+  .modal {
+    max-height: calc(100dvh - var(--spacing-32));
+  }
+
+  .modal--s { min-height: min(16.25rem, calc(100dvh - var(--spacing-32))); }
+  .modal--m { min-height: min(31.25rem, calc(100dvh - var(--spacing-32))); }
+  .modal--l { min-height: min(41rem, calc(100dvh - var(--spacing-32))); }
+  .modal--xl { min-height: min(57.5rem, calc(100dvh - var(--spacing-32))); }
 }
 
 .modal__header {

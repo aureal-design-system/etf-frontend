@@ -40,9 +40,12 @@
  *   Pie → «Cerrar» (primaria)
  *
  * ESTADOS
- *   Abierta desde una notificación (sólo el número): carga la orden →
- *   Spinner; si falla, Alert error con «Reintentar» (camino con error en
- *   Alert, no Toast).
+ *   Abierta desde una notificación o un link (sólo el número): carga la
+ *   orden → Spinner. Si no existe o no está en el alcance (404 o 403), el
+ *   mismo Alert para los dos, sin «Reintentar» («No encontramos la orden
+ *   CR-0013 en tu alcance.»; la acción es «Cerrar», que vuelve a la tabla).
+ *   Si falla la red o el servicio, Alert error con «Reintentar» (camino con
+ *   error en Alert, no Toast).
  *
  * SUPUESTOS
  *   - Falla total: «Motivo: Sin entrega de canasta ni efectivo», cash no
@@ -58,15 +61,16 @@ import { TIPOS_ORDEN } from '../../../domain/orders/estados'
 import { edicionDeOrden } from '../../../domain/orders/orderRules'
 import type { Orden } from '../../../domain/orders/types'
 import KeyValue from '../../../shared/components/KeyValue'
-import { fmtEntero, fmtFecha, fmtHora, fmtNumero } from '../../../shared/format/format'
+import { fmtEntero, fmtFecha, fmtHora } from '../../../shared/format/format'
 import { Alert, Input, Modal, Spinner } from '../../../shared/ui'
 import type { RolConsulta } from '../avisosOrdenesConsulta'
 import { useOrden } from '../hooks/useOrdenes'
+import { esOrdenFueraDeAlcance, ordenFueraDeAlcance } from '../mensajesOrden'
+import { pesos } from './ordenes.shared'
 import { referenciaPcfConsulta } from './tablaOrdenesConsulta'
 import { TagEstado } from './tablaOrdenesAp'
 
 const LIQUIDADAS = ['LIQUIDADA', 'CERRADA']
-const pesos = (n: number) => `${n < 0 ? '-' : ''}$ ${fmtNumero(Math.abs(n))}`
 const textoDeclarado = (d: Record<string, number>) =>
   Object.entries(d)
     .map(([t, nom]) => `${t}: ${fmtEntero(nom)}`)
@@ -101,7 +105,16 @@ export default function OrdenConsultaModal({ rol, ordenId, orden: deLaTabla, onC
             <Spinner size="S" label="Cargando la orden" />
           </span>
         )}
-        {!orden && carga.error && (
+        {!orden && carga.error && esOrdenFueraDeAlcance(carga.error) && (
+          <Alert
+            feedback="error"
+            size="large"
+            title={ordenFueraDeAlcance(ordenId).titulo}
+            description={ordenFueraDeAlcance(ordenId).texto}
+            closeIcon={false}
+          />
+        )}
+        {!orden && carga.error && !esOrdenFueraDeAlcance(carga.error) && (
           <Alert
             feedback="error"
             size="large"

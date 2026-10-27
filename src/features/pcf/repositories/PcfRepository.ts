@@ -4,6 +4,7 @@ export interface PcfRepository {
   delDia(etfId: string): Promise<PcfDelDia>
   version(pcfId: string): Promise<PcfVersion>
   historial(etfId: string, desde?: string, hasta?: string): Promise<Pcf[]>
-  /** Archivo CSV de una versión (F02). TODO-NEGOCIO: formatos (CSV / PDF). */
-  csv(pcfId: string): Promise<string>
+  // Sin `csv`: la descarga del PCF se arma en el navegador con lo que muestra
+  // la pantalla (PcfPage, `csvDeLaVersion`). TODO-NEGOCIO: si el archivo
+  // tiene que ser el oficial del Emisor, vuelve a ser un endpoint.
 }

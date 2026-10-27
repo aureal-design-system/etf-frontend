@@ -6,7 +6,20 @@ import { Tag } from '../../../shared/ui'
 import Icon from '../../../shared/components/Icon'
 import StatusBadge from '../../../shared/components/StatusBadge'
 import { ESTADOS_ORDEN, TIPOS_ORDEN } from '../../../domain/orders/estados'
-import { fmtFechaCorta, fmtMonto } from '../../../shared/format/format'
+import { fmtFechaCorta, fmtNumero } from '../../../shared/format/format'
+
+/** Lo que muestra un campo calculado mientras el dato de origen es inválido. */
+export const SIN_DATO = '—'
+
+/**
+ * Montos de órdenes como el diseño de la modal: «$ 1.234,56», con «-» si es
+ * negativo. Una sola moneda en todas las pantallas de órdenes (modal,
+ * página del alta y detalle); antes la página y el detalle decían «ARS».
+ */
+export const pesos = (n: number | null | undefined) => (n == null || Number.isNaN(n) ? SIN_DATO : `${n < 0 ? '-' : ''}$ ${fmtNumero(Math.abs(n))}`)
+
+/** Monto sin signo («$ 1.234,56»): el sentido lo dice el texto de al lado. */
+export const monto = (n: number | null | undefined) => (n == null ? SIN_DATO : pesos(Math.abs(n)))
 
 /** F05: el color del tipo sólo en el encabezado y en el badge, siempre con texto. */
 export function TipoBadge({ tipo }) {
@@ -30,7 +43,7 @@ export function EstadoOrden({ derivada, corto = true }) {
 }
 
 export const textoCash = (cash, estimado = false) =>
-  cash.monto === 0 ? 'Sin cash component' : `${fmtMonto(cash.monto)} ${cash.texto}${estimado ? ' (estimado)' : ''}`
+  cash.monto === 0 ? 'Sin cash component' : `${monto(cash.monto)} ${cash.texto}${estimado ? ' (estimado)' : ''}`
 
 /** El rol activo es el que tiene que actuar sobre la orden. */
 export const requiereMiAccion = (orden, rol, entidadId) =>

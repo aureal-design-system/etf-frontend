@@ -7,16 +7,34 @@
  * «Autorizaciones»
  * suma el contador de pendientes de Caja. La sección activa sale de la
  * ruta. Versión del package.json al pie.
+ *
+ * Mobile (< 768, doc 02 §5): el mismo Sidebar pasa a ser un drawer de
+ * navegación desde la izquierda (`abierto`, lo abre el botón de menú del
+ * Header). Abierto se comporta como el Drawer del kit: `useOverlayEffects`
+ * cierra con Escape, atrapa el foco, bloquea el scroll y devuelve el foco
+ * al botón; arriba lleva su ✕ «Cerrar menú», con el alto del Header.
+ * Elegir una sección lo cierra. En desktop `abierto` es siempre false y
+ * la barra del ✕ no se muestra: el Sidebar queda igual que siempre.
  */
+import { useRef } from 'react'
 import { useLocation, useNavigate } from 'react-router'
 import { env } from '../core/env'
 import { usePendientesCaja } from '../features/aps/hooks/useAps'
 import { useAuth } from '../features/auth/AuthProvider'
 import Icon from '../shared/components/Icon'
-import { Sidebar } from '../shared/ui'
+import { CircularButton, Sidebar } from '../shared/ui'
+import useOverlayEffects from '../shared/ui/useOverlayEffects'
 import { MENU, seccionDeRuta } from './navigation'
 
-export default function SectionNav() {
+interface Props {
+  /** Drawer de navegación abierto (sólo mobile). */
+  abierto?: boolean
+  onCerrar?: () => void
+}
+
+export default function SectionNav({ abierto = false, onCerrar = () => {} }: Props) {
+  const ref = useRef<HTMLDivElement>(null)
+  useOverlayEffects(ref, onCerrar, abierto)
   const { rol, can } = useAuth()
   const navigate = useNavigate()
   const ubicacion = useLocation()
@@ -34,12 +52,23 @@ export default function SectionNav() {
   const seccion = seccionDeRuta(ubicacion.pathname)
 
   return (
-    <div className="etf__rail">
+    <div
+      id="etf-menu"
+      ref={ref}
+      className={['etf__rail', abierto && 'etf__rail--abierto'].filter(Boolean).join(' ')}
+      {...(abierto ? { role: 'dialog', 'aria-modal': true, 'aria-label': 'Menú' } : null)}
+    >
+      <div className="etf__rail-cierre">
+        <CircularButton type="tertiary" size="medium" icon={<Icon name="close" />} label="Cerrar menú" onClick={onCerrar} />
+      </div>
       <Sidebar
         items={items}
         active={items.find((i) => i.id === seccion)?.label}
         version={`Versión ${env.VERSION}`}
-        onSelect={(item: { ruta: string }) => navigate(item.ruta)}
+        onSelect={(item: { ruta: string }) => {
+          navigate(item.ruta)
+          onCerrar()
+        }}
       />
     </div>
   )

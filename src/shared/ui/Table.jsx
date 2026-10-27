@@ -11,7 +11,7 @@ import Pagination from './Pagination'
 import Panel, { ContextoPanel } from './Panel'
 import Skeleton from './Skeleton'
 import TooltipTrigger from './TooltipTrigger'
-import { ChevronDownIcon } from './icons'
+import { ChevronDownIcon, DownloadIcon } from './icons'
 
 import ColumnSettings from './table/ColumnSettings'
 import ResultSummary from './table/ResultSummary'
@@ -23,7 +23,8 @@ import TableTC from './table/TableTC'
 import TableTH from './table/TableTH'
 import useArrastreColumnas from './table/useArrastreColumnas'
 import useTableState, { motivoParaNoOcultar, ordenarIds } from './table/useTableState'
-import { contarFiltrosActivos, erroresDeFiltros, normalizarColumna, procesarFilas } from './table/datos'
+import { contarFiltrosActivos, erroresDeFiltros, filtrosVigentes, normalizarColumna, procesarFilas } from './table/datos'
+import { descargarCsv, nombreDeArchivo, tablaACsv, textoPlano } from './table/exportar'
 
 export { aNumero, comparar, aFecha, filtroActivo, normalizarColumna, procesarFilas } from './table/datos'
 export {
@@ -117,6 +118,12 @@ export default function Table({
   filterDrawer = false,
   searchable = false,
   actions = [],
+  /** Exportar a CSV lo que se ve (filtros, búsqueda, orden y columnas
+   *  visibles; todas las filas, no sólo la página). `true` o
+   *  `{ archivo, label }`: `archivo` es el nombre sin extensión (por
+   *  defecto, el título); `label`, el texto del botón y su tooltip.
+   *  Ver `table/exportar.js`. */
+  exportable = false,
   // — Datos —
   columns = [],
   rows,
@@ -253,8 +260,11 @@ export default function Table({
   // Una columna oculta retira su criterio de la interfaz (guía §12).
   const defsVisibles = defs.filter((d) => !estado.hiddenColumns.includes(d.columnId))
   const errores = erroresDeFiltros(defsVisibles, estado.filters)
+  // Un filtro con error no se aplica (`procesarFilas` lo saltea): tampoco
+  // se cuenta como aplicado en el resumen.
+  const vigentes = filtrosVigentes(estado.filters, errores)
   const hayFiltrosActivos =
-    contarFiltrosActivos(defsVisibles, estado.filters) > 0 || Boolean(estado.search)
+    contarFiltrosActivos(defsVisibles, vigentes) > 0 || Boolean(estado.search)
 
   // ── Datos: filtrar → buscar → ordenar → paginar ─────────────────
   const procesadas = procesarFilas({
@@ -438,8 +448,23 @@ export default function Table({
   const secundariasMenu = secondaryActions.slice(2)
   const conHeader =
     title || subtitle || headerActions.length > 0 || secondaryActions.length > 0 || primaryAction
-  const conFiltros = defs.length > 0 || searchable || Boolean(slotFiltros) || actions.length > 0
+  const conExportar = Boolean(exportable) && !paginaServidor
+  const conFiltros = defs.length > 0 || searchable || Boolean(slotFiltros) || actions.length > 0 || conExportar
   const conResumen = defs.length > 0 || searchable || Boolean(slotFiltros) || conSeleccion
+  // Exportar: la misma pastilla circular que el resto de las acciones de la
+  // barra de filtros, con el ícono de descarga del kit. Con paginación del
+  // servidor no hay filas que exportar del lado del cliente.
+  const opcionesExportar = typeof exportable === 'object' && exportable ? exportable : {}
+  const accionExportar = {
+    label: opcionesExportar.label ?? 'Exportar CSV',
+    icon: <DownloadIcon />,
+    disabled: Boolean(fase) || Boolean(error) || procesadas.length === 0,
+    onClick: () => {
+      const titulo = typeof title === 'string' ? title : label
+      const archivo = opcionesExportar.archivo ?? nombreDeArchivo(titulo)
+      descargarCsv(tablaACsv({ columnas: visibles, filas: procesadas, totalRow }), archivo)
+    },
+  }
   // En la recarga el pie se QUEDA (inerte): si desapareciera mientras
   // llega la página nueva, la tabla saltaría dos veces.
   const mostrarPaginacion =
@@ -567,8 +592,8 @@ export default function Table({
         compacto={compacto}
         slot={slotFiltros}
         acciones={
-          actions.length > 0
-            ? actions.map((a) => (
+          actions.length > 0 || conExportar
+            ? [...(conExportar ? [accionExportar] : []), ...actions].map((a) => (
                 <TooltipTrigger key={a.label} label={a.label}>
                   <CircularButton
                     type={a.type || 'tertiary'}
@@ -604,7 +629,8 @@ export default function Table({
         shown={total}
         total={hayFiltrosActivos ? totalSinFiltrar : undefined}
         hasActiveFilters={hayFiltrosActivos}
-        activeFilters={defsVisibles.length > 0 ? contarCriteriosActivos(defsVisibles, estado.filters) : undefined}
+        activeFilters={defsVisibles.length > 0 ? contarCriteriosActivos(defsVisibles, vigentes) : undefined}
+        search={estado.search}
         onClearFilters={defs.length > 0 || searchable ? restablecer : undefined}
         selectedCount={conSeleccion ? estado.selectedRowIds.length : 0}
         onClearSelection={() => despachar({ tipo: 'limpiarSeleccion' })}
@@ -967,7 +993,8 @@ export default function Table({
         Alt más flecha izquierda o derecha mueve la columna.
       </p>
       <p className="visually-hidden" role="status" aria-live="polite">
-        {esqueleto ? `Cargando ${title ?? 'la tabla'}…` : anuncio}
+        {/* `title` puede ser un nodo (título con Toggletip): se anuncia su texto, no «[object Object]». */}
+        {esqueleto ? `Cargando ${textoPlano(title) || label || 'la tabla'}…` : anuncio}
       </p>
 
       {/* La copia flotante del encabezado mientras se arrastra. En portal,

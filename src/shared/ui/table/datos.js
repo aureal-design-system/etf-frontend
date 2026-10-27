@@ -85,6 +85,12 @@ export function aFecha(valor) {
   return real ? anio * 10000 + mes * 100 + dia : null
 }
 
+/** Un `min` / `max` (texto DD/MM/AAAA o Date) como se lee en un mensaje. */
+function fechaLegible(valor) {
+  if (!(valor instanceof Date)) return String(valor)
+  return [valor.getDate(), valor.getMonth() + 1].map((n) => String(n).padStart(2, '0')).join('/') + `/${valor.getFullYear()}`
+}
+
 /** Aplica la máscara DD/MM/AAAA mientras se escribe: sólo dígitos, y
  *  las barras las pone el campo. */
 export function mascaraFecha(texto) {
@@ -220,6 +226,14 @@ export function contarFiltrosActivos(defs, valores = {}) {
  *     `operator: 'from' | 'to'` sobre la misma columna.
  *   · Rango numérico invertido: el par `number` «desde» / «hasta» con
  *     «hasta» menor que «desde».
+ *   · Número con letras: «abc», «12x». Antes no daba error: el filtro
+ *     quedaba inactivo en silencio y el usuario creía estar filtrando.
+ *     Un número a medio escribir («1.», «1.50» camino de «1.500») no es
+ *     error: no filtra todavía, como una fecha incompleta.
+ *   · `dateRange` con una punta completa pero inexistente («99/99/9999»)
+ *     o fuera de `min` / `max`. Antes sólo se validaba el rango
+ *     invertido, y con una punta inválida la otra se aplicaba sola: el
+ *     Drawer aceptaba «99/99/9999 - 01/01/2020» y lo mostraba como chip.
  */
 export function erroresDeFiltros(defs, valores = {}) {
   const errores = {}
@@ -277,16 +291,43 @@ export function erroresDeFiltros(defs, valores = {}) {
     }
   }
 
+  for (const d of defs) {
+    if (d.type !== 'number') continue
+    const v = valores[d.id]
+    if (typeof v !== 'string') continue
+    // Lo que `aNumero` acepta además de cifras: separadores, signo y unidad.
+    const limpio = v.replace(/\s|\$|%|TNA/gi, '')
+    if (limpio && !/^-?[\d.,]*$/.test(limpio)) {
+      errores[d.id] = 'Ingresá sólo números, sin letras (por ejemplo, 1.500 o 2,5).'
+    }
+  }
+
   for (const d of defs.filter((x) => x.type === 'dateRange')) {
     const v = valores[d.id]
+    const completa = (t) => typeof t === 'string' && t.length === 10
     const a = aFecha(v?.from)
     const b = aFecha(v?.to)
-    if (a !== null && b !== null && b < a) {
+    if (completa(v?.from) && a === null) {
+      errores[d.id] = `La fecha «desde» (${v.from}) no existe. Revisá el día y el mes (DD/MM/AAAA).`
+    } else if (completa(v?.to) && b === null) {
+      errores[d.id] = `La fecha «hasta» (${v.to}) no existe. Revisá el día y el mes (DD/MM/AAAA).`
+    } else if (a !== null && b !== null && b < a) {
       errores[d.id] = 'La fecha «hasta» tiene que ser igual o posterior a la fecha «desde».'
+    } else if (d.min && aFecha(d.min) !== null && ((a !== null && a < aFecha(d.min)) || (b !== null && b < aFecha(d.min)))) {
+      errores[d.id] = `Elegí fechas desde el ${fechaLegible(d.min)}.`
+    } else if (d.max && aFecha(d.max) !== null && ((a !== null && a > aFecha(d.max)) || (b !== null && b > aFecha(d.max)))) {
+      errores[d.id] = `Elegí fechas hasta el ${fechaLegible(d.max)}.`
     }
   }
 
   return errores
+}
+
+/** Los valores de filtro sin los que tienen error: lo que de verdad
+ *  recorta la tabla. Para contar «N filtros aplicados» y el badge del
+ *  Drawer sin sumar un filtro que no se está aplicando. */
+export function filtrosVigentes(valores = {}, errores = {}) {
+  return Object.fromEntries(Object.entries(valores).filter(([id]) => !errores[id]))
 }
 
 /** ¿La fila pasa este filtro? `columna` es la columna normalizada a la

@@ -16,14 +16,28 @@
    =================================================================== */
 
 /* ===================================================================
-   TOKENS — `spinner/background` es teal/400 en los dos modos, así que el
-   componente no cambia con el tema. El tono apagado del anillo se deriva
-   del mismo color con alfa.
+   TOKENS — `spinner/background` es teal/400 en los dos modos. El tono
+   apagado del anillo se deriva del mismo color con opacidad.
+
+   ⚠️ Desvío de la tabla en claro (WCAG 1.4.11, 3:1; Quick Start §10.6):
+   teal/400 daba 1,85–2,05:1 sobre neutral-80/60/50 —el indicador de
+   carga casi no se veía—. En claro va teal/600 (3,61–4,01). En oscuro
+   sigue teal/400 (7,62 sobre blue-800).
+
+   El anillo apagado era `rgba(29, 199, 201, 0.2)`, el teal/400 escrito a
+   mano: con un color por modo habría que repetir el literal. Ahora es un
+   `::before` del mismo color con opacidad 0,2, así sigue a
+   `--spinner-background` solo (también cuando un contenedor lo pisa,
+   como el Button que carga).
    =================================================================== */
 
-:root {
+:root,
+[data-theme='light'] {
+  --spinner-background: var(--color-teal-600);
+}
+
+[data-theme='dark'] {
   --spinner-background: var(--color-teal-400);
-  --spinner-background-faded: rgba(29, 199, 201, 0.2);
 }
 
 /* Tamaños fijos por variante, sin prop de tamaño libre. Verificado en
@@ -40,6 +54,7 @@
 }
 
 .spinner__shape {
+  position: relative;
   box-sizing: border-box;
   width: 100%;
   height: 100%;
@@ -51,16 +66,27 @@
      superior a full y los otros tres translúcidos — al girar, el efecto
      se lee igual que el degradé del PNG.
 
-     El translúcido se resuelve con un token de opacidad del kit y no con
-     `color-mix`, que no se usa en ninguna otra hoja del proyecto. */
-  border-color: var(--spinner-background) var(--spinner-background-faded)
-    var(--spinner-background-faded) var(--spinner-background-faded);
+     El tramo opaco es el borde superior; el translúcido es el `::before`
+     de abajo, un anillo entero del mismo color al 20%. No se usa
+     `color-mix`, que no aparece en ninguna otra hoja del proyecto. */
+  border-color: var(--spinner-background) transparent transparent transparent;
 
   /* `get_motion_context` sobre el symbol `Size=XL` (10267:2094) devuelve
      `timelineDurationMs: 1200` y `transformOrigin: (0.5, 0.5)`. La
      duración de 1,2s y el easing lineal son dato del archivo fuente, no
      una convención de CSS — ver docs/Spinner.md §4. */
   animation: spinner-rotate 1.2s linear infinite;
+}
+
+/* El anillo completo, apagado: queda debajo del tramo opaco y, como es
+   un círculo entero, girar con él no se nota. */
+.spinner__shape::before {
+  content: '';
+  position: absolute;
+  inset: calc(var(--spinner-stroke) * -1);
+  border: var(--spinner-stroke) var(--border-style-solid) var(--spinner-background);
+  border-radius: inherit;
+  opacity: 0.2;
 }
 
 @keyframes spinner-rotate {

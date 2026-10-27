@@ -67,6 +67,13 @@ import { ChevronDownIcon, ChevronUpIcon, CloseIcon, CopyIcon } from './icons'
  * abre el panel, igual que el chevron — un select con label, como el
  * «ETF activo» de las pantallas de ETF.
  *
+ * **Campo escribible con opciones** (`options` sin `readOnly`, p. ej. el
+ * filtro `select` de la Table): tocar el campo o la flecha abajo también
+ * abren el panel. Antes sólo lo abría el chevron y el campo parecía un
+ * select que no respondía. Acá el click sólo ABRE (no alterna): un
+ * segundo click es para ubicar el cursor y escribir, no para cerrar.
+ * Enter y Espacio siguen escribiendo; Escape o un click afuera cierran.
+ *
  * `inputProps` llega tal cual al control nativo (`<input>` o
  * `<textarea>`): `type="password"`, `name`, `autoComplete`, `inputMode`,
  * `onBlur`, `onKeyDown`, `readOnly`, `aria-*`… El resto de las props
@@ -170,6 +177,11 @@ export default function Input({
     onTrailing?.()
   }
 
+  const abrir = () => {
+    if (!disabled && tieneOpciones && !abierto) setAbierto(true)
+  }
+  const escribibleConOpciones = tieneOpciones && !esSelector && !readOnly && !loading && !disabled
+
   const limpiar = () => {
     if (disabled) return
     onClear ? onClear() : onChange?.('')
@@ -226,7 +238,7 @@ export default function Input({
             aria-invalid={state === 'error' || undefined}
             aria-describedby={feedback ? feedbackId : undefined}
             onChange={(e) => onChange?.(e.target.value)}
-            onClick={esSelector ? alternar : undefined}
+            onClick={esSelector ? alternar : escribibleConOpciones ? abrir : undefined}
             onKeyDown={
               esSelector
                 ? (e) => {
@@ -235,7 +247,14 @@ export default function Input({
                       alternar()
                     }
                   }
-                : undefined
+                : escribibleConOpciones
+                  ? (e) => {
+                      if (e.key === 'ArrowDown' && !abierto) {
+                        e.preventDefault()
+                        abrir()
+                      }
+                    }
+                  : undefined
             }
             {...inputProps}
           />

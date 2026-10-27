@@ -4,6 +4,7 @@
  * backend). Al integrar, el front sigue validando, pero decide el backend.
  */
 import { REGLAS } from '../jornada/reglas'
+import { ESTADOS_EN_CURSO } from './estados'
 import { siguienteHabil } from '../jornada/calendario'
 import { enHora } from '../../shared/format/format'
 
@@ -20,7 +21,7 @@ export const isBinding = (orden, ahora) => ahora >= momentoVinculante(orden)
 
 /** ¿Se puede modificar / cancelar? (S2 + HU-2.5) */
 export function puedeEditar(orden, estado, ahora) {
-  if (estado === 'CANCELADA') return { puede: false, motivo: 'La orden está cancelada.' }
+  if (estado === 'CANCELADA') return { puede: false, motivo: 'La orden está dada de baja.' }
   if (isBinding(orden, ahora) || estado !== 'REGISTRADA') {
     return { puede: false, motivo: `La orden es vinculante desde las ${REGLAS.VENTANA_CIERRE} y ya no se puede modificar.` }
   }
@@ -32,10 +33,23 @@ export function puedeEditar(orden, estado, ahora) {
  * modificarla o darla de baja, o si ya es vinculante.
  */
 export function edicionDeOrden(orden, estado, ahora: Date): { editable: boolean; texto: string } {
-  if (estado === 'CANCELADA') return { editable: false, texto: 'Cancelada' }
+  // Dada de baja: no hay edición que mostrar (Figma 07h, «—» en la columna).
+  if (estado === 'CANCELADA') return { editable: false, texto: '—' }
   return puedeEditar(orden, estado, ahora).puede
     ? { editable: true, texto: `Editable hasta ${REGLAS.VENTANA_CIERRE}` }
     : { editable: false, texto: 'Vinculante' }
+}
+
+/**
+ * ¿La orden es «de» la jornada `fecha`? (F06 §2, el «Órdenes de hoy» del
+ * Inicio). Las de esa T0 y, si `fecha` es hoy, las de ruedas anteriores que
+ * siguen en curso (una creación diferida, una canasta por matchear). La
+ * misma regla cuenta el Inicio (mock del backend) y filtra la tabla de
+ * Órdenes: si no, el contador y la tabla no coincidirían.
+ */
+export function esOrdenDelDia(orden: { fechaT0: string }, estado: string, fecha: string, hoy: string): boolean {
+  if (orden.fechaT0 === fecha) return true
+  return fecha === hoy && orden.fechaT0 < fecha && ESTADOS_EN_CURSO.includes(estado)
 }
 
 /** HU-2.2: cantidad entera de UMC, > 0. Devuelve el mensaje del catálogo o null. */

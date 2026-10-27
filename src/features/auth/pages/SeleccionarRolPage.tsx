@@ -31,19 +31,33 @@
  *   - Radiobutton en lugar de «tarjetas grandes seleccionables»: el kit no
  *     tiene una Card con selección de radio ← F00 «tarjetas grandes
  *     seleccionables (radio group accesible)».
+ *   - Sin ningún rol (p. ej. un AP al que Caja le rechazó su única
+ *     autorización): en lugar de una selección vacía, un Alert explica qué
+ *     pasó (rechazada o revocada, cuándo y el motivo) y qué hacer; la única
+ *     salida es «Cerrar sesión» ← README principio 1 («Nadie queda atascado»).
  */
 import { useEffect, useState } from 'react'
 import { Navigate, useNavigate, useSearchParams } from 'react-router'
-import { Button, Checkbox, Link, Radiobutton } from '../../../shared/ui'
+import { Alert, Button, Checkbox, Link, Radiobutton } from '../../../shared/ui'
 import AuthLayout from '../../../layouts/AuthLayout'
 import Icon from '../../../shared/components/Icon'
 import { useAuth } from '../AuthProvider'
 import { ROLES } from '../../../domain/access/roles'
+import { fmtFechaHora } from '../../../shared/format/format'
+import type { AutorizacionCerrada } from '../repositories/AuthRepository'
 
+// Lo que hace cada rol en la plataforma (doc 01 §3). El Emisor ya no
+// gestiona APs: usuarios y roles se administran en OKTA (HU v2 R1).
 const QUE_HABILITA = {
   AP: 'consultar el PCF y cargar órdenes',
-  EMISOR: 'supervisar órdenes y gestionar APs',
+  EMISOR: 'seguir el PCF y las órdenes de tus ETF',
   CAJA: 'aprobar autorizaciones y seguir la liquidación',
+}
+
+/** «Caja rechazó tu autorización como AP en ARGTR el 14/10/2026 11:20. Motivo: …» */
+function textoCerrada(a: AutorizacionCerrada) {
+  const que = a.estado === 'RECHAZADA' ? 'Caja rechazó tu autorización' : 'Se revocó tu autorización'
+  return `${que} como ${ROLES[a.role]?.label ?? a.role} en ${a.etfId} el ${fmtFechaHora(a.resueltaAt)}.${a.motivo ? ` Motivo: «${a.motivo.trim().replace(/\.$/, '')}».` : ''}`
 }
 
 export default function SeleccionarRolPage() {
@@ -62,8 +76,49 @@ export default function SeleccionarRolPage() {
     if (unico) cambiarRol(unico)
   }, [unico, cambiarRol])
 
+  const salir = () => logout().then(() => navigate('/login', { replace: true, state: { aviso: 'Cerraste sesión.' } }))
+  const cerrarSesion = (
+    <div className="etf-login__links">
+      <Link as="button" size="medium" leadingIcon={<Icon name="logout" />} onClick={salir}>
+        Cerrar sesión
+      </Link>
+    </div>
+  )
+
   if (!sesion) return <Navigate to="/login" replace />
   if (unico) return sesion.activeRole ? <Navigate to={redirect} replace /> : null
+
+  // Sin ningún rol: no hay nada que elegir. Se explica por qué y qué hacer.
+  if (roles.length === 0) {
+    const cerradas = sesion.autorizacionesCerradas ?? []
+    return (
+      <AuthLayout>
+        <div className="etf-login">
+          <div className="etf-login__titulo">
+            <h1>No tenés un rol habilitado</h1>
+            <p>
+              {sesion.user.displayName} · {sesion.user.entityName}
+            </p>
+          </div>
+          <Alert
+            feedback={cerradas.some((a) => a.estado === 'RECHAZADA') ? 'error' : 'warning'}
+            size="large"
+            title={cerradas.length ? 'Tu entidad no tiene autorizaciones activas' : 'Tu usuario no tiene roles en la plataforma'}
+            description={
+              cerradas.length
+                ? `${cerradas.map(textoCerrada).join(' ')} Por eso no podés ver el PCF ni cargar órdenes. Para volver a operar, el Emisor del ETF tiene que solicitar de nuevo tu autorización y Caja, aprobarla.`
+                : 'Por eso no podés operar. Consultá con quien administra los usuarios de tu entidad para que te asignen un rol.'
+            }
+            closeIcon={false}
+          />
+          {/* La única salida: primaria, no un link. */}
+          <Button type="primary" size="large" className="etf-login__ingresar" leadingIcon={<Icon name="logout" />} onClick={salir}>
+            Cerrar sesión
+          </Button>
+        </div>
+      </AuthLayout>
+    )
+  }
 
   const etfsDe = (rol) =>
     sesion.assignments
@@ -118,11 +173,7 @@ export default function SeleccionarRolPage() {
         <Button type="primary" size="large" className="etf-login__ingresar" onClick={continuar}>
           Continuar
         </Button>
-        <div className="etf-login__links">
-          <Link as="button" size="medium" leadingIcon={<Icon name="logout" />} onClick={() => logout().then(() => navigate('/login', { replace: true }))}>
-            Cerrar sesión
-          </Link>
-        </div>
+        {cerrarSesion}
       </div>
     </AuthLayout>
   )

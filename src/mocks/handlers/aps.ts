@@ -109,7 +109,11 @@ export function getAutorizaciones(session, { vista = 'PENDIENTES' } = {}) {
   return autorizacionesVigentes()
     .filter((a) => (vista === 'PENDIENTES' ? a.estado === 'PENDIENTE_CAJA' : a.estado !== 'PENDIENTE_CAJA'))
     .map(conNombres)
-    .sort((a, b) => (a.solicitadaAt < b.solicitadaAt ? -1 : 1))
+    // Pendientes: las más antiguas primero (las que más esperan). Resueltas:
+    // las más recientes primero, así la que Caja acaba de resolver queda arriba.
+    .sort((a, b) =>
+      vista === 'PENDIENTES' ? (a.solicitadaAt < b.solicitadaAt ? -1 : 1) : (a.resueltaAt ?? a.solicitadaAt) < (b.resueltaAt ?? b.solicitadaAt) ? 1 : -1,
+    )
 }
 
 export function resolverAutorizacion(session, id, decision, motivo) {

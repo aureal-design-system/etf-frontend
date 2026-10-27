@@ -83,6 +83,8 @@ export { default as Calendar } from './Calendar'
 export { default as CalendarPanel } from './CalendarPanel'
 export { default as DatePicker } from './DatePicker'
 export { default as DatePickerInput } from './DatePickerInput'
+// El «hoy» de todos los calendarios (por defecto, la fecha real).
+export { configurarHoy, obtenerHoy } from './hoy'
 
 // Layout y navegación de la plataforma
 export { default as Header } from './Header'

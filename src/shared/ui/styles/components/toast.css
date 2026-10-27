@@ -40,23 +40,29 @@
      toast/typography/secondary secondary      secondary
 
    ⚠️ El Toast deja de ser una isla oscura: tiene variante clara real.
+
+   ⚠️ Desvío de la tabla en claro (Quick Start §10.6): el ícono `warning`
+   es yellow/700 y no yellow/500, que daba 1,32:1 sobre el neutral-80 del
+   Toast; yellow/700 da 4,53. En oscuro sigue yellow/500 (12,12). Los
+   otros tres tonos pasan en los dos modos (3,45–4,63).
    =================================================================== */
 
 :root,
 [data-theme='light'] {
   --toast-background: var(--color-neutral-80);
   --toast-icon-default: var(--color-blue-900);
+  --toast-icon-warning: var(--color-yellow-700);
 }
 
 [data-theme='dark'] {
   --toast-background: var(--color-blue-900);
   --toast-icon-default: var(--color-neutral-50);
+  --toast-icon-warning: var(--color-yellow-500);
 }
 
 :root {
   --toast-icon-error: var(--color-red-500);
   --toast-icon-success: var(--color-green-600);
-  --toast-icon-warning: var(--color-yellow-500);
   --toast-icon-informative: var(--color-cyan-500);
 }
 

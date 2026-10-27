@@ -11,7 +11,7 @@
  *
  * FICHA
  *   Actor: AP dueño (con acciones) · Emisor / Caja (lectura) · Entidad: orden ·
- *   Acciones (AP, antes de vinculante): Modificar, Cancelar orden ·
+ *   Acciones (AP, antes de vinculante): Modificar, Dar de baja ·
  *   Atributos: tipo, estado, ETF, AP, UMC, PCF, T0, T1, registro, importes,
  *   instrucciones, historial.
  *
@@ -27,10 +27,17 @@
  *   Simulación (sólo mock) → ButtonDropdown «Escenario», rotulado «Simulación»
  *
  * ESTADOS
- *   Carga → skeleton · 404 → «No encontramos la orden #C-9999.» · fuera de
- *   alcance → /acceso-denegado (sin revelar si existe) · cancelada → lectura
- *   sin instrucciones · actualización en vivo (30 s) → aviso «La orden se
+ *   Carga → skeleton · 404 o fuera de alcance (403) → el MISMO mensaje, «No
+ *   encontramos la orden CR-0013 en tu alcance.» + «Volver a órdenes», sin
+ *   «Reintentar» (antes el 403 iba a /acceso-denegado y el 404 no: la
+ *   diferencia revelaba si la orden existía) · error de red / 5xx → «No
+ *   pudimos cargar la orden.» + «Reintentar» · dada de baja → lectura sin
+ *   instrucciones · actualización en vivo (30 s) → aviso «La orden se
  *   actualizó» sin mover el scroll.
+ *
+ * NOMBRES Y MONTOS
+ *   Los del diseño de la modal (OrdenModal, Figma 07b/07c/07h): «Dar de
+ *   baja» / «Dada de baja» y montos en «$» (antes acá «Cancelar orden» y «ARS»).
  *
  * TRAZABILIDAD
  *   HU-6.1 columnas Paso, Instrucción, Cargada por, Origen, Destino, Especies, Cash, Matching, Estado → Table
@@ -49,7 +56,7 @@
  */
 import { useEffect, useRef, useState } from 'react'
 import { Navigate, useLocation, useNavigate, useParams } from 'react-router'
-import { Alert, Button, ButtonDropdown, Link, Panel, Table, Tag } from '../../../shared/ui'
+import { Alert, Button, ButtonDropdown, ErrorState, Link, Panel, Table, Tag } from '../../../shared/ui'
 import Icon from '../../../shared/components/Icon'
 import PageHeader from '../../../shared/components/PageHeader'
 import StatusBadge from '../../../shared/components/StatusBadge'
@@ -65,11 +72,12 @@ import { useAhora } from '../../../core/clock'
 import { env } from '../../../core/env'
 import { REGLAS } from '../../../domain/jornada/reglas'
 import { ESTADOS_INSTRUCCION, ESTADOS_ORDEN, MATCHING, TIPOS_ORDEN } from '../../../domain/orders/estados'
-import { aDate, fmtDiaCorto, fmtEntero, fmtFecha, fmtFechaCorta, fmtFechaHoraCorta, fmtHora, fmtMonto } from '../../../shared/format/format'
+import { aDate, fmtDiaCorto, fmtEntero, fmtFecha, fmtFechaCorta, fmtFechaHoraCorta, fmtHora } from '../../../shared/format/format'
 import { puedeEditar } from '../../../domain/orders/orderRules'
 import { ventanaDe } from '../../../domain/jornada/ventana'
-import { EstadoOrden, TipoBadge, requiereMiAccion, textoCash } from '../components/ordenes.shared'
+import { EstadoOrden, TipoBadge, monto, requiereMiAccion, textoCash } from '../components/ordenes.shared'
 import { useCancelarOrden, useOrden } from '../hooks/useOrdenes'
+import { confirmacionBaja, esOrdenFueraDeAlcance, ordenFueraDeAlcance, toastDadaDeBaja } from '../mensajesOrden'
 // MOCK: selector de escenario de la simulación (F07).
 import EscenarioDeOrden from '../../simulacion/components/EscenarioDeOrden'
 
@@ -111,15 +119,33 @@ function OrdenDetalle() {
 
   const migas = [{ label: 'Inicio', ruta: '/panel' }, { label: 'Órdenes', ruta: '/ordenes' }, { label: `#${id}` }]
 
-  if (carga.error?.code === 'ETF_FORBIDDEN') {
-    return <Navigate to="/acceso-denegado" replace state={{ accion: 'ordenes.ver', desde: `/ordenes/${id}` }} />
-  }
   if (carga.isLoading) {
     return (
       <>
         <PageHeader migas={migas} titulo={`Orden #${id}`} />
         <Panel size="L" showHeader={false}>
           <Cargando lineas={6} label="Cargando la orden" />
+        </Panel>
+      </>
+    )
+  }
+  if (carga.error && esOrdenFueraDeAlcance(carga.error)) {
+    // 404 y 403 se cuentan igual y sin «Reintentar»: ver mensajesOrden.esOrdenFueraDeAlcance.
+    const mensaje = ordenFueraDeAlcance(id ?? '')
+    return (
+      <>
+        <PageHeader migas={migas} titulo={`Orden #${id}`} />
+        <Panel size="L" showHeader={false}>
+          <div className="etf-estado-centrado">
+            <ErrorState
+              size="M"
+              illustrationType="error 404"
+              title={mensaje.titulo}
+              description={mensaje.texto}
+              primaryAction="Volver a órdenes"
+              onPrimary={() => navigate('/ordenes')}
+            />
+          </div>
         </Panel>
       </>
     )
@@ -132,8 +158,8 @@ function OrdenDetalle() {
           <div className="etf-estado-centrado">
             <ErrorSeccion
               error={carga.error}
-              titulo={carga.error.code === 'ETF_NOT_FOUND' ? `No encontramos la orden #${id}.` : 'No pudimos cargar la orden.'}
-              onReintentar={carga.error.code === 'ETF_NOT_FOUND' ? undefined : carga.refetch}
+              titulo="No pudimos cargar la orden."
+              onReintentar={carga.refetch}
               secundaria="Volver a órdenes"
               onSecundaria={() => navigate('/ordenes')}
             />
@@ -157,7 +183,7 @@ function OrdenDetalle() {
     try {
       await cancelarOrden.mutateAsync(o.id)
       setCancelar(false)
-      toast.mostrar({ estado: 'positive', titulo: 'Orden cancelada.', texto: v.abierta ? 'Podés cargar una nueva mientras la ventana siga abierta.' : undefined })
+      toast.mostrar(toastDadaDeBaja(o.tipo, o.id))
     } catch (e) {
       setErrorAccion(e)
     } finally {
@@ -175,8 +201,8 @@ function OrdenDetalle() {
         )
       ) : (
         <>
-          <DisabledReason type="secondary" motivo={REGLAS.ALLOW_CANCEL_BEFORE_BINDING ? edicion.motivo : 'La cancelación antes de la vinculación no está habilitada.'} onClick={() => setCancelar(true)}>
-            Cancelar orden
+          <DisabledReason type="secondary" motivo={REGLAS.ALLOW_CANCEL_BEFORE_BINDING ? edicion.motivo : 'La baja antes de la vinculación no está habilitada.'} onClick={() => setCancelar(true)}>
+            Dar de baja
           </DisabledReason>
           <DisabledReason type="primary" motivo={REGLAS.ALLOW_EDIT_BEFORE_BINDING ? edicion.motivo : 'La modificación antes de la vinculación no está habilitada.'} onClick={() => navigate(`/ordenes/${o.id}/editar`)}>
             Modificar
@@ -229,7 +255,7 @@ function OrdenDetalle() {
 
       {esDueno && d.estado === 'REGISTRADA' && edicion.puede && (
         <div className="layout-span-12">
-          <Alert feedback="informative" size="large" title={`Podés modificarla hasta las ${REGLAS.VENTANA_CIERRE}.`} description="Después es vinculante: ya no se puede modificar ni cancelar." closeIcon={false} />
+          <Alert feedback="informative" size="large" title={`Podés modificarla hasta las ${REGLAS.VENTANA_CIERRE}.`} description="Después es vinculante: ya no se puede modificar ni dar de baja." closeIcon={false} />
         </div>
       )}
 
@@ -292,7 +318,7 @@ function OrdenDetalle() {
               { label: 'Cash component', valor: textoCash(d.cash, ['REGISTRADA', 'VINCULANTE'].includes(d.estado)), nota: ['REGISTRADA', 'VINCULANTE'].includes(d.estado) ? 'El definitivo se calcula con los precios de cierre de T0.' : null },
               d.cashInLieu && {
                 label: 'Cash in lieu',
-                valor: fmtMonto(d.cashInLieu.reduce((s, e) => s + (e.montoCash ?? 0), 0)),
+                valor: monto(d.cashInLieu.reduce((s, e) => s + (e.montoCash ?? 0), 0)),
                 numerico: true,
               },
             ]}
@@ -330,9 +356,9 @@ function OrdenDetalle() {
 
       {cancelar && (
         <ConfirmDialog
-          titulo={`¿Cancelar la orden #${o.id}?`}
+          titulo={confirmacionBaja(o.id).titulo}
           tipo="error"
-          confirmar="Cancelar orden"
+          confirmar="Dar de baja"
           destructivo
           cargando={enviando}
           error={errorAccion}
@@ -342,9 +368,7 @@ function OrdenDetalle() {
             setErrorAccion(null)
           }}
         >
-          <p>
-            ¿Cancelar la orden #{o.id} de {o.etfId} ({o.umc} UMC)? Podés cargar una nueva mientras la ventana siga abierta.
-          </p>
+          <p>{confirmacionBaja(o.id).texto}</p>
         </ConfirmDialog>
       )}
     </>
@@ -411,7 +435,7 @@ function CashInLieu({ filas }) {
         { id: 'ticker', header: 'Especie' },
         { id: 'nominal', header: 'Nominal', type: 'number', cell: (r) => fmtEntero(r.nominal) },
         { id: 'enEspecie', header: 'En especie', type: 'number', cell: (r) => fmtEntero(r.enEspecie) },
-        { id: 'enCash', header: 'Integrado en cash', type: 'number', cell: (r) => (r.enCash ? `${fmtEntero(r.enCash)} · ${fmtMonto(r.montoCash)}` : '—') },
+        { id: 'enCash', header: 'Integrado en cash', type: 'number', cell: (r) => (r.enCash ? `${fmtEntero(r.enCash)} · ${monto(r.montoCash)}` : '—') },
         {
           id: 'pendiente',
           header: 'Pendiente',
@@ -474,7 +498,7 @@ export function columnasInstrucciones(rol, conOrden = false) {
     { id: 'origen', header: 'Origen' },
     { id: 'destino', header: 'Destino' },
     { id: 'especies', header: 'Especies', type: 'number', cell: (r) => (r.especies ? r.especies : r.unidades ? `${fmtEntero(r.unidades)} u.` : '—') },
-    { id: 'cash', header: 'Cash', type: 'number', cell: (r) => (r.cash ? fmtMonto(r.cash) : '—') },
+    { id: 'cash', header: 'Cash', type: 'number', cell: (r) => (r.cash ? monto(r.cash) : '—') },
     {
       id: 'matching',
       header: 'Matching',

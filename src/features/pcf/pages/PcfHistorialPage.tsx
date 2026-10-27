@@ -16,6 +16,11 @@
  *   del PCF» → DetallePcfModal (Modal XL, sólo lectura). Cada rol tiene su
  *   vista (abajo); esta página sólo elige cuál.
  *
+ * SIN ETFs EN EL ALCANCE (AP con la autorización pendiente: ap.allaria)
+ *   `/pcf/historial` muestra el mismo vacío guiado que `/pcf` («No tenés
+ *   ETFs activos… Cuando Caja apruebe tu autorización…», SinEtfsActivos),
+ *   con el chrome de la sección; antes redirigía a «Acceso denegado».
+ *
  * PENDIENTES FUNCIONALES ⚠️
  *   - Retención del historial (TODO-NEGOCIO).
  *   - Caja veía acá todas las versiones con su distribución a BYMA (vista
@@ -25,6 +30,7 @@
 import { Navigate, useParams } from 'react-router'
 import HistorialPcfAp from '../components/HistorialPcfAp'
 import HistorialPcfConsulta from '../components/HistorialPcfConsulta'
+import SinEtfsActivos from '../components/SinEtfsActivos'
 import { useEtfActivo } from '../../etf/hooks/useEtfActivo'
 import { useAuth } from '../../auth/AuthProvider'
 
@@ -44,11 +50,20 @@ export default function PcfHistorialPage() {
   return <HistorialPcfConsulta key={etfId} rol={rol === 'EMISOR' ? 'EMISOR' : 'CAJA'} etfId={etfId} />
 }
 
-/** `/pcf/historial` → el historial del ETF activo (o del primero del alcance). */
+/** `/pcf/historial` → el historial del ETF activo (o del primero del alcance); sin ETFs, el vacío guiado. */
 function HistorialDelEtfActivo() {
   const { scope } = useAuth()
   const disponibles = scope('pcf.historial')
   const [activo] = useEtfActivo(disponibles)
   const destino = activo ?? disponibles[0]
-  return <Navigate to={destino ? `/pcf/${destino}/historial` : '/acceso-denegado'} replace />
+  if (!destino) {
+    return (
+      <SinEtfsActivos
+        titulo="Historial de PCF"
+        migas={[{ label: 'Inicio', ruta: '/panel' }, { label: 'PCF', ruta: '/pcf' }, { label: 'Historial' }]}
+        que="el historial de PCF"
+      />
+    )
+  }
+  return <Navigate to={`/pcf/${destino}/historial`} replace />
 }

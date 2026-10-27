@@ -17,6 +17,10 @@
    de 56px, ícono 20px, columna de fecha/hora a 20px del borde derecho,
    badge de no leído en la esquina). Única corrección real encontrada:
    el padding de NotificationModal (ver abajo).
+
+   Debajo de S (< 1280, fuera del alcance del kit) se agregó el mínimo de
+   mobile usable: la lista del NotificationModal se achica si el modal
+   tiene el alto acotado (ver el bloque junto a la lista).
    =================================================================== */
 
 /* ===================================================================
@@ -147,6 +151,20 @@
    heredar el del tema de la página — docs/Scrollbar.md §3.1. */
 .notification-modal__list.scrollbar {
   scrollbar-gutter: stable;
+}
+
+/* Debajo de S (< 1280): fuera del alcance del kit — Quick start/Quick
+   Start.md §11.1 y §11.10. Mínimo de mobile usable, no una variante de
+   Figma: si el NotificationModal tiene un alto acotado (un popover en un
+   teléfono acostado), la lista se achica hasta una fila y scrollea, en
+   vez de empujar el modal fuera de la pantalla. Sin límite, mide los 240
+   de siempre. Literal: las custom properties no funcionan en la
+   condición de @media. */
+@media (width < 80rem) {
+  .notification-modal__list {
+    flex-shrink: 1;
+    min-height: 3rem; /* 48px — una fila */
+  }
 }
 
 /* — NotificationPanel — §4: reutiliza el patrón de Dual Panel.

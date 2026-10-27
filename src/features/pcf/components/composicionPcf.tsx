@@ -1,13 +1,17 @@
 /**
  * Piezas compartidas de la valuación y la composición de un PCF: las usan
- * «PCF del día» (PcfDelDiaAp) y el detalle de una versión del historial
- * (DetallePcfModal), para que las dos muestren los mismos datos con el
- * mismo formato.
+ * «PCF del día» (PcfDelDiaAp, PcfDelDiaConsulta), los historiales y el
+ * detalle de una versión (DetallePcfModal), para que todos muestren los
+ * mismos datos con el mismo formato (y el mismo nombre del PCF).
  */
+import { useMemo, useState } from 'react'
 import type { ItemKeyValue } from '../../../shared/components/KeyValue'
-import type { EspecieValuada, Valuacion } from '../../../domain/pcf/types'
+import type { EspecieValuada, Pcf, Valuacion } from '../../../domain/pcf/types'
 import { fmtEntero, fmtFecha, fmtNumero } from '../../../shared/format/format'
-import { Tag } from '../../../shared/ui'
+import { normalizarColumna, procesarFilas, Tag } from '../../../shared/ui'
+// Sólo lectura de la validación de filtros del kit: un filtro con error no
+// se aplica en la tabla, y el total filtrado tiene que recortar lo mismo.
+import { erroresDeFiltros } from '../../../shared/ui/table/datos'
 
 export const pesos = (n: number | null | undefined) => (n == null ? '—' : `${n < 0 ? '-' : ''}$ ${fmtNumero(Math.abs(n))}`)
 export const porcentaje = (n: number | null | undefined) => (n == null ? '—' : `${fmtNumero(n)} %`)
@@ -83,5 +87,56 @@ export function columnasComposicion({ vigencia = true }: { vigencia?: boolean } 
   ]
 }
 
-/** Fila de totales de la composición: valor de la canasta y 100 %. */
-export const totalComposicion = (val: Valuacion) => ({ descripcion: 'Total', valor: pesos(val.valorCanasta), pct: '100,00 %' })
+/**
+ * Nombre de un PCF, igual en las tablas del historial y en su detalle:
+ * «PCF-2026-10-13-ARGTR». Si ese día hubo más de una versión, la que se
+ * muestra lo dice («… · v2»): sin eso la tabla y el modal nombraban
+ * distinto al mismo PCF.
+ */
+export const nombrePcf = (p: Pick<Pcf, 'fecha' | 'etfId' | 'version'>) => `PCF-${p.fecha}-${p.etfId}${p.version > 1 ? ` · v${p.version}` : ''}`
+
+/**
+ * Fila de totales de la composición. Sin recorte: el valor de la canasta y
+ * 100 %. Con filtros o búsqueda (`filas`, lo que queda a la vista), la suma
+ * de esas filas, rotulada «Total filtrado (N de M especies)»: el total de la
+ * canasta debajo de una lista recortada parecía la suma de esas filas. La
+ * Table exporta esta misma fila, así que el CSV dice lo mismo.
+ */
+export function totalComposicion(val: Valuacion, filas?: EspecieValuada[] | null) {
+  if (!filas || filas.length === val.filas.length) return { descripcion: 'Total', valor: pesos(val.valorCanasta), pct: '100,00 %' }
+  const suma = (campo: 'valor' | 'pct') => filas.reduce((s, f) => s + (f[campo] ?? 0), 0)
+  return {
+    descripcion: `Total filtrado (${filas.length} de ${val.filas.length} especies)`,
+    valor: pesos(Math.round(suma('valor') * 100) / 100),
+    pct: porcentaje(suma('pct')),
+  }
+}
+
+type EstadoRecorte = { filters?: Record<string, unknown>; search?: string; hiddenColumns?: string[] }
+
+/**
+ * Las filas que la Table deja a la vista con sus filtros y su búsqueda (sin
+ * ordenar ni paginar: para el total no importa). La Table no las expone,
+ * así que se sigue su estado con `onStateChange` y se recorta con las
+ * mismas funciones del kit (`procesarFilas`). Devuelve `null` mientras no
+ * hay recorte.
+ */
+export function useFilasFiltradas<T>(filas: T[], columnas: any[], filtros: any[] | null) {
+  const [estado, setEstado] = useState<EstadoRecorte | null>(null)
+  const filtradas = useMemo(() => {
+    if (!estado || !filtros) return null
+    const normalizadas: any[] = columnas.map((c) => normalizarColumna(c))
+    const ocultas = estado.hiddenColumns ?? []
+    const defs = filtros.filter((d) => !ocultas.includes(d.columnId))
+    return procesarFilas({
+      filas,
+      columnas: normalizadas,
+      columnasVisibles: normalizadas.filter((c) => !ocultas.includes(c.id)),
+      defs,
+      estado: { filters: estado.filters ?? {}, search: estado.search ?? '', sort: null },
+      errores: erroresDeFiltros(defs, estado.filters ?? {}),
+    }) as T[]
+  }, [estado, filas, columnas, filtros])
+  const onStateChange = (s: EstadoRecorte) => setEstado({ filters: s.filters, search: s.search, hiddenColumns: s.hiddenColumns })
+  return { filtradas, onStateChange }
+}

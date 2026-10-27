@@ -6,7 +6,9 @@
  * Funciones puras, fuente única del copy de OrdenModal: la modal no arma
  * textos. Los Toast siguen el formato de los que ya existen en la sección
  * (NuevaOrdenModal: «Orden de creación #CR-0107 registrada.» + qué puede
- * hacer después). En «Órdenes» la cancelación se llama «dar de baja».
+ * hacer después). La cancelación del AP se llama «dar de baja» en todas
+ * las pantallas de órdenes (modal, página del alta y detalle). También
+ * vive acá el mensaje de una orden que no se puede abrir (404 / 403).
  *
  * Desvío pedido en el requerimiento de esta modal: el error de la acción
  * va en un Toast `negative` abajo a la derecha. La doc 03 §8 dice que los
@@ -144,3 +146,20 @@ export function toastDeError(accion: 'guardar' | 'baja', id: string, error: any)
     texto: `${conPunto(textoDeError(error))} La orden no cambió: probá de nuevo.`,
   }
 }
+
+/* ─── Orden que no se puede abrir (detalle) ─────────────────────────── */
+
+/**
+ * ¿La orden no existe o no está en el alcance del usuario (404 o 403)? Las
+ * dos respuestas se cuentan IGUAL (F06: «sin revelar si existe»): si el
+ * mensaje cambiara entre una y otra, probando números se sabría qué órdenes
+ * hay en otros ETF. Y no se ofrece «Reintentar»: volver a pedirla da lo
+ * mismo. «Reintentar» queda para la red y los 5xx.
+ */
+export const esOrdenFueraDeAlcance = (error: any) =>
+  ['ETF_NOT_FOUND', 'ETF_FORBIDDEN'].includes(error?.code) || [403, 404].includes(error?.httpStatus)
+
+export const ordenFueraDeAlcance = (id: string) => ({
+  titulo: `No encontramos la orden ${id} en tu alcance.`,
+  texto: 'Revisá el número: puede que no exista o que sea de un ETF o un AP que no podés ver con tu rol actual. En «Órdenes» están todas las que podés consultar.',
+})

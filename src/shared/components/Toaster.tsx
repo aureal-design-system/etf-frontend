@@ -5,8 +5,12 @@
  * El kit no define dónde se ubica el Toast en pantalla: lo pone quien lo
  * usa. Va fijo abajo a la derecha, por encima del chrome (mismo criterio
  * que Pool de Liquidez). Se descarta solo a los 6 s.
+ *
+ * `ambito`: cuando cambia (otro usuario, o nadie tras cerrar sesión) se
+ * descartan los toasts que había: la confirmación de una acción de Caja no
+ * puede quedar flotando sobre la pantalla del siguiente usuario.
  */
-import { createContext, useCallback, useContext, useMemo, useRef, useState, type ReactNode } from 'react'
+import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
 import { Toast } from '../ui'
 
 export interface DatosToast {
@@ -22,9 +26,16 @@ interface ValorToast {
 const Contexto = createContext<ValorToast | null>(null)
 const DURACION = 6000
 
-export function ToastProvider({ children }: { children: ReactNode }) {
+export function ToastProvider({ children, ambito = null }: { children: ReactNode; ambito?: string | null }) {
   const [toasts, setToasts] = useState<(DatosToast & { id: number })[]>([])
   const id = useRef(0)
+
+  const ambitoAnterior = useRef(ambito)
+  useEffect(() => {
+    if (ambitoAnterior.current === ambito) return
+    ambitoAnterior.current = ambito
+    setToasts([])
+  }, [ambito])
 
   const cerrar = useCallback((n: number) => setToasts((ts) => ts.filter((t) => t.id !== n)), [])
 

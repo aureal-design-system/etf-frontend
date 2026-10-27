@@ -15,18 +15,23 @@
      slider/filled track   color/teal/500    color/teal/500
      slider/rail           color/neutral/50  color/neutral/150
      slider/thumb          color/teal/500    color/teal/500
+
+   ⚠️ Desvío de la tabla en claro (WCAG 1.4.11, 3:1; Quick Start §10.6):
+     riel            neutral/150 → neutral/500   1,24 → 3,72 sobre neutral-60
+     thumb y relleno teal/500    → teal/600      2,36 → 3,84
+   El thumb (18px) sobresale del riel (8px), así que se recorta contra el
+   fondo de la pantalla. En oscuro no cambia nada (riel 15,6, teal 6,34).
    =================================================================== */
 
 :root,
 [data-theme='light'] {
-  --slider-rail: var(--color-neutral-150);
+  --slider-rail: var(--color-neutral-500);
+  --slider-filled-track: var(--color-teal-600);
+  --slider-thumb: var(--color-teal-600);
 }
 
 [data-theme='dark'] {
   --slider-rail: var(--color-neutral-50);
-}
-
-:root {
   --slider-filled-track: var(--color-teal-500);
   --slider-thumb: var(--color-teal-500);
 }

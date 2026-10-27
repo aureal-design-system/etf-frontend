@@ -26,6 +26,9 @@
  *   «Error de red al confirmar: error dentro del diálogo, se conserva lo cargado» → ConfirmDialog
  *
  * SUPUESTOS
+ *   - Resueltas, las más recientes primero (orden inicial por «Resuelto»
+ *     descendente): la que Caja acaba de resolver queda primera en la
+ *     página 1, resaltada.
  *   - Los botones de la fila van en una columna propia y no en `rowActions`
  *     (que son íconos): la doc pide los dos botones con texto visibles.
  */
@@ -153,13 +156,14 @@ export default function AutorizacionesPage() {
         id="tabla-autorizaciones"
         role="tabpanel"
         title={vista === 'PENDIENTES' ? 'Pendientes de aprobación' : 'Resueltas'}
-        subtitle={vista === 'PENDIENTES' ? 'Las más antiguas primero.' : 'Aprobadas, rechazadas, canceladas y revocadas.'}
+        subtitle={vista === 'PENDIENTES' ? 'Las más antiguas primero.' : 'Aprobadas, rechazadas, canceladas y revocadas; las más recientes primero.'}
         loading={carga.isLoading ? 'skeleton' : carga.isRefetching ? 'refresh' : false}
         error={carga.error ? { title: 'No pudimos cargar las autorizaciones.', description: carga.error.message, onRetry: carga.refetch } : null}
         filters={filtros}
         columns={columnas}
         data={carga.data ?? []}
         pagination={(carga.data?.length ?? 0) > 10}
+        initialSort={vista === 'PENDIENTES' ? { columnId: 'solicitadaAt', direction: 'asc' } : { columnId: 'resueltaAt', direction: 'desc' }}
         getRowId={(r) => r.id}
         getRowLabel={(r) => `${r.entidad} en ${r.etfId}`}
         highlightedRowIds={resaltadas}

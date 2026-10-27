@@ -46,6 +46,10 @@
  *     `/ordenes/:id` de Emisor y Caja redirige a `/ordenes?orden=:id`.
  *
  * ESTADOS
+ *   Desde el Inicio («Órdenes de hoy», `?fecha=&estado=`) → abre con «Órdenes
+ *     del día» y «Estado» aplicados (filtrosDelInicio); al cambiar los
+ *     filtros, la URL deja de traerlos.
+ *   Exportar CSV → «Exportar CSV» de la Table: filas filtradas y ordenadas.
  *   Carga → skeleton de la Table
  *   Sin órdenes → EmptyState
  *   Filtro sin resultados → «No hay órdenes para este filtro» + «Quitar filtros»
@@ -85,6 +89,7 @@ import { Message, Table } from '../../../shared/ui'
 import { useApsDeEtf } from '../../aps/hooks/useAps'
 import AlertaDeCarga from '../../pcf/components/AlertaDeCarga'
 import { avisoVentanaConsulta, type RolConsulta } from '../avisosOrdenesConsulta'
+import { leerFiltrosDelInicio, sinFiltrosDelInicio, valoresDelInicio } from '../filtrosDelInicio'
 import { useOrdenes } from '../hooks/useOrdenes'
 import EncabezadoOrdenesConsulta, { useEtfDelEmisor } from './EncabezadoOrdenesConsulta'
 import OrdenConsultaModal from './OrdenConsultaModal'
@@ -103,6 +108,10 @@ export default function OrdenesConsulta({ rol }: { rol: RolConsulta }) {
   const aps = useApsDeEtf(caja ? null : etfId)
   // Desde una notificación llega `?orden=CR-0099`; desde la tabla, el ícono de la fila.
   const [abierta, setAbierta] = useState<string | null>(params.get('orden'))
+  // «Órdenes de hoy» del Inicio: se leen una vez. La Table se vuelve a montar al
+  // resolverse el ETF del Emisor (key); hasta que el usuario los cambie, vuelve con ellos.
+  const [delInicio] = useState(() => leerFiltrosDelInicio(params))
+  const [filtrosIniciales, setFiltrosIniciales] = useState(() => valoresDelInicio(delInicio))
 
   const lista: Orden[] = caja ? (ordenes.data ?? []) : (ordenes.data ?? []).filter((o: Orden) => o.etfId === etfId)
   const nombresAps = (aps.data ?? []).filter((a: any) => a.estado === 'ACTIVA').map((a: any) => a.entidad)
@@ -110,6 +119,16 @@ export default function OrdenesConsulta({ rol }: { rol: RolConsulta }) {
   const fechas = lista.map((o) => o.registradaAt.slice(0, 10)).sort()
   const vacioFiltrado = vacioFiltradoConsulta(rol, etfId ?? '', idsEtfs)
   const titulo = caja ? 'Órdenes de todos los ETF' : 'Órdenes de los AP'
+
+  /**
+   * El usuario cambió los filtros: la URL deja de decir los del Inicio y, si
+   * cambia de ETF (la Table se vuelve a montar), arranca sin filtros, como antes.
+   */
+  const alCambiarFiltros = () => {
+    setFiltrosIniciales({})
+    const p = sinFiltrosDelInicio(params)
+    if (p) setParams(p, { replace: true })
+  }
 
   const cerrarDetalle = () => {
     setAbierta(null)
@@ -145,7 +164,12 @@ export default function OrdenesConsulta({ rol }: { rol: RolConsulta }) {
         primaryAction={{ label: 'Ver historial', onClick: () => navigate('/ordenes/historial') }}
         searchable
         filterDrawer
+        exportable={{ archivo: `ordenes-${caja ? 'todos-los-etf' : (etfId ?? 'sin-etf')}-${isoFecha(ahora)}` }}
+        defaultState={{ filters: filtrosIniciales }}
+        onFiltersChange={alCambiarFiltros}
         filters={filtrosOrdenesConsulta(lista, {
+          delInicio,
+          ahora,
           rol,
           aps: nombresAps,
           etfs: idsEtfs,

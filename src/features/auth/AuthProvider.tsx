@@ -6,11 +6,15 @@
  *    autorización, los pares ETF–rol se actualizan sin volver a entrar;
  *  - vacía la caché de datos al cambiar de usuario o de rol: lo que se
  *    ve siempre es del contexto actual;
+ *  - cambia de rol yendo a otra pantalla (`cambiarRol(rol, { irA })`):
+ *    primero navega y recién con la pantalla nueva dibujada aplica el rol,
+ *    para que la anterior no pase por «Acceso denegado»;
  *  - detecta la sesión vencida (modal «Tu sesión venció.», conserva la ruta);
  *  - registra si hay un formulario con cambios sin guardar, para pedir
  *    confirmación antes de cambiar de rol o cerrar sesión.
  */
 import { useQuery, useQueryClient } from '@tanstack/react-query'
+import { useLocation, useNavigate } from 'react-router'
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, useSyncExternalStore, type ReactNode } from 'react'
 import { useDependencies } from '../../app/providers/DependenciesProvider'
 import { env } from '../../core/env'
@@ -33,7 +37,13 @@ interface ValorAuth {
   /** `null` si redirigió a Okta. */
   login: (username: string, password: string) => Promise<Sesion | null>
   logout: () => Promise<void>
-  cambiarRol: (rol: Rol, opciones?: { recordar?: boolean }) => void
+  /**
+   * `irA`: la ruta a la que va después de cambiar. Navega ANTES de cambiar
+   * el rol: si no, la pantalla actual se re-dibuja con el rol nuevo, su
+   * guard (`RequirePermission`) no lo deja verla y manda a «Acceso
+   * denegado» antes de que llegue la navegación.
+   */
+  cambiarRol: (rol: Rol, opciones?: { recordar?: boolean; irA?: string }) => void
   forzarVencimiento: () => void
   /** `null` = sin cambios; un texto = el aviso para confirmar antes de perderlos. */
   marcarCambiosSinGuardar: (mensaje: string | null) => void
@@ -44,6 +54,8 @@ const Contexto = createContext<ValorAuth | null>(null)
 
 export function AuthProvider({ children }: { children: ReactNode }) {
   const { auth } = useDependencies()
+  const navigate = useNavigate()
+  const ubicacion = useLocation()
   const queryClient = useQueryClient()
   const sesion = useSyncExternalStore(sesionStore.subscribe, sesionStore.get)
   const [vencida, setVencida] = useState(false)
@@ -98,13 +110,40 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     queryClient.clear()
   }, [auth, queryClient])
 
-  const cambiarRol = useCallback(
-    (rol: Rol, opciones?: { recordar?: boolean }) => {
+  const aplicarRol = useCallback(
+    (rol: Rol, opciones: { recordar?: boolean }) => {
       sesionStore.setActiveRole(rol, opciones)
       // Lo cacheado es del rol anterior: no se muestra ni un render.
       queryClient.removeQueries({ predicate: (q) => q.queryKey[0] !== 'auth' })
     },
     [queryClient],
+  )
+
+  // Cambio de rol con destino: el rol se aplica recién cuando la pantalla
+  // de destino YA se dibujó. La navegación del router se confirma en una
+  // transición (después), y el cambio de rol re-dibuja en el acto: si se
+  // aplicara antes, la pantalla vieja se vería un instante con el rol
+  // nuevo y su guard mandaría a «Acceso denegado».
+  const rolPendiente = useRef<{ rol: Rol; opciones: { recordar?: boolean }; irA: string } | null>(null)
+  useEffect(() => {
+    const p = rolPendiente.current
+    if (p && ubicacion.pathname === p.irA) {
+      rolPendiente.current = null
+      aplicarRol(p.rol, p.opciones)
+    }
+  }, [ubicacion.pathname, aplicarRol])
+
+  // En un ref: así `cambiarRol` (y el valor del contexto) no cambia en cada navegación.
+  const rutaActual = useRef(ubicacion.pathname)
+  rutaActual.current = ubicacion.pathname
+
+  const cambiarRol = useCallback(
+    (rol: Rol, { irA, ...opciones }: { recordar?: boolean; irA?: string } = {}) => {
+      if (!irA || irA === rutaActual.current) return aplicarRol(rol, opciones)
+      rolPendiente.current = { rol, opciones, irA }
+      navigate(irA)
+    },
+    [aplicarRol, navigate],
   )
 
   const valor = useMemo<ValorAuth>(

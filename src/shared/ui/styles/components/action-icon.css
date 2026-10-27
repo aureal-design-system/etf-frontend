@@ -41,13 +41,18 @@
    ⚠️ Corregido: antes había un solo juego de valores, el oscuro, montado
    sobre `:root`. En modo claro los íconos quedaban teal-500 y blanco
    sobre fondo claro.
+
+   ⚠️ Desvío de la tabla en claro (Quick Start §10.6): `accent/hover` es
+   teal/700 y no teal/500. El ícono necesita 3:1 y teal/500 daba 2,22–2,46
+   sobre neutral-80/60/50; teal/700 da 5,21–5,79. El hover queda igual al
+   active, y se distingue de él por el glow.
    =================================================================== */
 
 :root,
 [data-theme='light'],
 .action-icon--light {
   --action-icon-accent-default: var(--color-teal-600); /* #058c8e */
-  --action-icon-accent-hover: var(--color-teal-500); /* #00b6b8 */
+  --action-icon-accent-hover: var(--color-teal-700); /* ⚠️ tabla: teal-500, 2,36:1 */
   --action-icon-accent-active: var(--color-teal-700); /* #047072 */
   --action-icon-base-default: var(--color-blue-900); /* #061533 */
   --action-icon-base-active: var(--color-blue-500); /* #5471aa */

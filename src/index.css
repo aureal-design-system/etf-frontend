@@ -66,7 +66,11 @@
   --border-default: var(--color-neutral-200);
   --border-strong: var(--color-neutral-400);
   --border-brand: var(--brand-primary);
-  --border-focus: var(--color-cyan-400);
+  /* ⚠️ Accesibilidad: cyan-400 es el anillo del `:focus-visible` genérico
+     (§2) y en claro daba 2,95:1 sobre neutral-60 y 2,78 sobre neutral-80,
+     debajo del 3:1 que pide un indicador de foco. cyan-500 da 3,77 y
+     3,54. En oscuro sigue cyan-400 (5,07 sobre blue-800). */
+  --border-focus: var(--color-cyan-500);
 
   /* — Feedback — */
   --feedback-success: var(--color-green-600);
@@ -86,8 +90,15 @@
   /* — Foco —
      Ningún spec del kit documenta :focus-visible; se agrega porque sin
      anillo de foco los componentes son inusables por teclado. El color
-     vive acá para no repetirlo en cada componente. */
-  --focus-ring-color: var(--color-lightblue-200);
+     vive acá para no repetirlo en cada componente.
+
+     ⚠️ Accesibilidad: el anillo se dibuja afuera del control, sobre el
+     fondo de la pantalla, y tiene que llegar a 3:1 contra él. En claro
+     era lightblue-200: 1,30 sobre neutral-60, prácticamente invisible.
+     lightblue-600 es el primer paso de la misma familia que pasa (4,47
+     sobre neutral-60 · 4,20 sobre neutral-80 · 4,66 sobre neutral-50).
+     En oscuro sigue lightblue-300 (9,16 sobre blue-800). */
+  --focus-ring-color: var(--color-lightblue-600);
   --focus-ring-width: var(--border-weight-2);
   --focus-ring-offset: var(--spacing-2);
 
@@ -186,6 +197,7 @@
   --elevation-3: var(--glow-level-5);
 
   --focus-ring-color: var(--color-lightblue-300);
+  --border-focus: var(--color-cyan-400);
 }
 /* Contenedor claro dentro de un ancestro oscuro: devuelve los tokens
    que pisa el bloque de arriba a sus valores de `:root`. Generado a
@@ -225,7 +237,8 @@
   --elevation-1: 0 var(--spacing-2) var(--spacing-4) var(--opacities-neutral-900-25);
   --elevation-2: 0 var(--spacing-4) var(--spacing-12) var(--opacities-neutral-900-25);
   --elevation-3: var(--unknown-shadow);
-  --focus-ring-color: var(--color-lightblue-200);
+  --focus-ring-color: var(--color-lightblue-600);
+  --border-focus: var(--color-cyan-500);
 }
 
 
@@ -858,6 +871,12 @@ hr {
    Queda una combinación en 4.42: texto secundario directamente sobre
    neutral-100, que es el fondo de un Input. No se da en el kit —ahí va
    `input/typography/secondary`, no este alias— pero conviene saberlo.
+
+   Los desvíos de las tablas de cada componente (fondos de botón, íconos
+   accent, switch, slider, spinner, amarillos de advertencia…) viven en
+   la hoja de cada uno, con su medición en la cabecera; el resumen está
+   en Quick start/Quick Start.md §10.6. Acá, además, el anillo de foco
+   (§1: `--focus-ring-color` y `--border-focus` en claro).
    =================================================================== */
 
 :root,
@@ -951,10 +970,17 @@ hr {
   --scrollbar-border: var(--color-blue-900); /* #061533 */
 
   --action-icon-accent-default: var(--color-teal-600);
-  --action-icon-accent-hover: var(--color-teal-500);
+  /* ⚠️ teal-700 y no el teal-500 de la tabla: el mismo desvío por
+     contraste que el Action Icon claro (action-icon.css). */
+  --action-icon-accent-hover: var(--color-teal-700);
   --action-icon-accent-active: var(--color-teal-700);
   --action-icon-base-default: var(--color-blue-900); /* = alert/typography/static */
   --action-icon-base-active: var(--color-blue-500);
+
+  /* El anillo de foco del juego claro: el oscuro (lightblue-300 /
+     cyan-400) sobre los fondos /50 del Alert daba 1,5–2,3:1. */
+  --focus-ring-color: var(--color-lightblue-600);
+  --border-focus: var(--color-cyan-500);
 
   /* El reverso: adentro de una isla clara el contenido es oscuro aunque
      la página esté en modo oscuro. */

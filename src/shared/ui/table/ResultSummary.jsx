@@ -23,6 +23,13 @@ const resultados = (n) => `${numero(n)} ${n === 1 ? 'resultado' : 'resultados'}`
  *   «0 filtros aplicados | 18 resultados»
  *   «2 filtros aplicados | Mostrando 9 de 18 resultados · Limpiar filtros»
  *
+ * Con `search` (texto de la búsqueda transversal) la búsqueda también se
+ * nombra, porque recorta igual que un filtro: antes el resumen decía
+ * «0 filtros aplicados» con la tabla en cero por una búsqueda, y no se
+ * entendía por qué. Sin filtros aplicados, el «0 filtros» se omite:
+ *   «Búsqueda «galicia» | Mostrando 2 de 18 resultados · Limpiar filtros»
+ *   «1 filtro aplicado | Búsqueda «galicia» | Mostrando 1 de 18 …»
+ *
  * El texto es una región `aria-live="polite"`: quien usa lector de
  * pantalla se entera de cuántos resultados dejó el filtro sin tener que
  * ir a buscarlo. Sólo el texto, no los botones — si no, cada cambio
@@ -37,12 +44,15 @@ export default function ResultSummary({
   hasActiveFilters = false,
   /** Cuántos criterios de filtro hay aplicados. Sin el prop no se muestra. */
   activeFilters,
+  /** Texto de la búsqueda transversal activa, si hay. */
+  search = '',
   onClearFilters,
   selectedCount = 0,
   onClearSelection,
   bulkActions = [],
   className = '',
 }) {
+  const busqueda = String(search ?? '').trim()
   const conTotal = typeof total === 'number' && total !== shown
   const texto =
     hasActiveFilters && conTotal
@@ -52,11 +62,17 @@ export default function ResultSummary({
   return (
     <div className={['table__summary', className].filter(Boolean).join(' ')}>
       <div className="table__summary-resultados">
-        {typeof activeFilters === 'number' && (
+        {typeof activeFilters === 'number' && (activeFilters > 0 || !busqueda) && (
           <>
             <p className="table__summary-texto">
               {activeFilters === 1 ? '1 filtro aplicado' : `${numero(activeFilters)} filtros aplicados`}
             </p>
+            <Divider type="secondary" position="vertical" className="table__summary-divisor" />
+          </>
+        )}
+        {busqueda && (
+          <>
+            <p className="table__summary-texto">Búsqueda «{busqueda}»</p>
             <Divider type="secondary" position="vertical" className="table__summary-divisor" />
           </>
         )}

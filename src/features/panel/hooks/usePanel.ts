@@ -15,7 +15,8 @@ export function usePcfDeHoy() {
   return useQuery({ queryKey: panelKeys.custom('pcf'), queryFn: () => dashboard.pcfDeHoy(), refetchInterval: VIVO })
 }
 
-export function useContadores() {
+/** `etfId`: acota a un ETF; `enabled` en falso mientras no se sabe cuál. */
+export function useContadores(etfId: string | null = null, { enabled = true }: { enabled?: boolean } = {}) {
   const { dashboard } = useDependencies()
-  return useQuery({ queryKey: panelKeys.custom('contadores'), queryFn: () => dashboard.contadores(), refetchInterval: VIVO })
+  return useQuery({ queryKey: panelKeys.custom('contadores', etfId), queryFn: () => dashboard.contadores(etfId), refetchInterval: VIVO, enabled })
 }

@@ -27,7 +27,8 @@
  *   «Historial de órdenes» + Emisor: «Órdenes de ruedas anteriores de los
  *     AP de ARGBL · últimos 30 días»; Caja: «Órdenes de ruedas anteriores de
  *     todos los ETF · últimos 30 días» → Table del kit
- *     (columnasHistorialConsulta: «Liquidación» en lugar de «Edición»)
+ *     (columnasHistorialConsulta: «Liquidación» en lugar de «Edición»), con
+ *     «Exportar CSV» (filas filtradas y ordenadas, columnas visibles)
  *
  * ESTADOS
  *   Carga → skeleton · Sin órdenes → EmptyState · Filtro sin resultados →
@@ -99,6 +100,7 @@ export default function OrdenesHistorialConsulta({ rol }: { rol: RolConsulta }) 
         subtitle={caja ? `Órdenes de ruedas anteriores de todos los ETF · últimos ${DIAS} días` : `Órdenes de ruedas anteriores de los AP de ${etfId ?? 'tus ETF'} · últimos ${DIAS} días`}
         searchable
         filterDrawer
+        exportable={{ archivo: `historial-ordenes-${caja ? 'todos-los-etf' : (etfId ?? 'sin-etf')}-${isoFecha(hoy)}` }}
         filters={filtrosOrdenesConsulta(lista, {
           rol,
           aps: nombresAps,

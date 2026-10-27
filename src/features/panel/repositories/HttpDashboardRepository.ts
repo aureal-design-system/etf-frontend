@@ -14,7 +14,8 @@ export class HttpDashboardRepository implements DashboardRepository {
     return this.http.get<EtfConPcfHoy[]>('/dashboard/pcf')
   }
 
-  contadores() {
-    return this.http.get<ContadoresOrdenes>('/dashboard/contadores')
+  // TODO-BACKEND: query `etf` nueva (opcional): acota los contadores a ese ETF del alcance.
+  contadores(etfId?: string | null) {
+    return this.http.get<ContadoresOrdenes>('/dashboard/contadores', { etf: etfId })
   }
 }

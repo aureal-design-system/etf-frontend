@@ -23,12 +23,17 @@
  *   «Glosario de cuentas (§1.6)» → KeyValue con id="cuentas" (ancla «#cuentas»)
  *   «Saber dónde está la jornada» → Tag «Ahora · HH:mm»
  *
+ * SUPUESTOS
+ *   - AP sin ETF activos (autorización pendiente de Caja): no se marca
+ *     «Te toca» en los pasos del AP (todavía no los puede hacer) y un Alert
+ *     explica por qué; el cronograma queda como referencia.
+ *
  * PENDIENTES FUNCIONALES ⚠️
  *   - Horarios definitivos, idealmente servidos por configuración (TODO-BACKEND / TODO-NEGOCIO).
  */
 import { useEffect, useState } from 'react'
 import { useLocation } from 'react-router'
-import { Panel, Switch, Tag } from '../../../shared/ui'
+import { Alert, Panel, Switch, Tag } from '../../../shared/ui'
 import Icon from '../../../shared/components/Icon'
 import PageHeader from '../../../shared/components/PageHeader'
 import KeyValue from '../../../shared/components/KeyValue'
@@ -41,7 +46,7 @@ import { fmtHora, isoFecha, minutosDe } from '../../../shared/format/format'
 import { esHabil } from '../../../domain/jornada/calendario'
 
 export default function CronogramaPage() {
-  const { rol } = useAuth()
+  const { rol, activas, pendientes } = useAuth()
   const { hash } = useLocation()
   const ahora = useAhora(30000)
   const [soloMiRol, setSoloMiRol] = useState(false)
@@ -54,6 +59,10 @@ export default function CronogramaPage() {
   const minutos = ahora.getHours() * 60 + ahora.getMinutes()
   const habil = esHabil(isoFecha(ahora))
   const esAhora = (v) => habil && minutos >= minutosDe(v.desde) && minutos < minutosDe(v.hasta)
+  // Un AP sin ningún ETF activo todavía no puede hacer los pasos del AP.
+  const sinEtfActivos = rol === 'AP' && activas().length === 0
+  const etfsPendientes = pendientes().map((p) => p.etfId)
+  const meToca = (v) => v.roles.includes(rol) && !sinEtfActivos
 
   const bloque = (momento) => {
     const filas = (carga.data?.ventanas ?? []).filter((v) => v.momento === momento).filter((v) => !soloMiRol || v.roles.includes(rol))
@@ -68,7 +77,7 @@ export default function CronogramaPage() {
               <div className="etf-timeline__cuerpo">
                 <div className="etf-timeline__cabecera">
                   <span className="etf-timeline__rol">{v.rol}</span>
-                  {v.roles.includes(rol) && (
+                  {meToca(v) && (
                     <Tag color="teal" icon={<Icon name="person_pin" />}>
                       Te toca
                     </Tag>
@@ -95,8 +104,30 @@ export default function CronogramaPage() {
         migas={[{ label: 'Inicio', ruta: '/panel' }, { label: 'Cronograma' }]}
         titulo="Cronograma T0 → T1"
         subtitulo="Qué pasa en cada ventana, quién actúa y qué hace. T0 es el día de la orden; T1, el día hábil siguiente, en el que se liquida."
-        acciones={<Switch label={`Solo mi rol (${ROLES[rol].label})`} checked={soloMiRol} onChange={() => setSoloMiRol((x) => !x)} />}
+        acciones={
+          // El Switch del kit no tiene texto visible: el <label> lo rotula.
+          <label className="etf-switch-rotulado">
+            {`Solo mi rol (${ROLES[rol].label})`}
+            <Switch label={`Solo mi rol (${ROLES[rol].label})`} checked={soloMiRol} onChange={() => setSoloMiRol((x) => !x)} />
+          </label>
+        }
       />
+
+      {sinEtfActivos && (
+        <div className="layout-span-12">
+          <Alert
+            feedback="informative"
+            size="large"
+            title="Todavía no operás como AP"
+            description={
+              etfsPendientes.length
+                ? `Tu autorización como AP en ${etfsPendientes.join(', ')} está pendiente de aprobación de Caja. Cuando se apruebe, los pasos del AP se van a marcar con «Te toca»; mientras tanto, usá el cronograma como referencia.`
+                : 'No tenés ETF autorizados como AP. Para operar uno, su Emisor tiene que solicitar tu autorización y Caja, aprobarla. Mientras tanto, usá el cronograma como referencia.'
+            }
+            closeIcon={false}
+          />
+        </div>
+      )}
 
       {carga.isLoading ? (
         <Panel size="L" showHeader={false}>

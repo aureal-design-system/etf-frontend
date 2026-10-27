@@ -1,6 +1,11 @@
 /**
  * MOCK: Panel (F01): «Para hoy», PCF de hoy y contadores de órdenes, por rol.
  * Se elimina al integrar.
+ *
+ * «Para hoy» y la pestaña «Requiere acción» de Notificaciones usan el mismo
+ * criterio (ver `engine/notificaciones.ts`): lo que hay que hacer y los
+ * eventos críticos. Por eso el PCF rechazado de hoy también es una tarea
+ * del AP (no puede cargar órdenes de ese ETF) y de Caja.
  */
 import { http } from 'msw'
 import { can, scopeEtfs } from '../../domain/access/permissions'
@@ -24,6 +29,21 @@ export function getTareasPendientes(session) {
 
   if (v.fase === 'NO_HABIL') {
     tareas.push({ id: 'no-habil', tono: 'info', texto: 'Hoy no se reciben órdenes: día no hábil.', accion: 'Ver cronograma', destino: '/cronograma' })
+  }
+
+  if (rol === 'AP' || rol === 'CAJA') {
+    if (v.fase !== 'NO_HABIL') {
+      scopeEtfs(session, 'pcf.ver').forEach((id) => {
+        if (pcfDelDia(id, hoy()).estado !== 'RECHAZADO') return
+        tareas.push({
+          id: `pcf-${id}`,
+          tono: 'danger',
+          texto: rol === 'AP' ? `${id} no tiene PCF válido hoy: no se pueden cargar órdenes de ese ETF.` : `PCF de ${id} rechazado hoy: la operatoria está suspendida.`,
+          accion: 'Ver PCF',
+          destino: `/pcf/${id}`,
+        })
+      })
+    }
   }
 
   if (rol === 'AP') {
@@ -95,8 +115,18 @@ export function getTareasPendientes(session) {
   return tareas.slice(0, 5)
 }
 
+/**
+ * `?etf=` (Emisor con más de un ETF): los contadores de ese ETF solo, el mismo
+ * que muestra Órdenes. El alcance del Emisor sale de sus pares ETF–rol, así
+ * que alcanza con quedarse con el par de ese ETF (si es suyo).
+ */
+function soloDelEtf(session, etfId: string | null) {
+  if (!etfId || session.activeRole !== 'EMISOR') return session
+  return { ...session, assignments: session.assignments.filter((a) => a.role !== 'EMISOR' || a.etfId === etfId) }
+}
+
 export const dashboardHandlers = [
   http.get(api('/dashboard/tareas'), ruta(({ session }) => getTareasPendientes(session), { ms: 250 })),
   http.get(api('/dashboard/pcf'), ruta(({ session }) => getPcfResumenHoy(session), { ms: 300 })),
-  http.get(api('/dashboard/contadores'), ruta(({ session }) => getContadoresOrdenes(session), { ms: 300 })),
+  http.get(api('/dashboard/contadores'), ruta(({ session, query }) => getContadoresOrdenes(soloDelEtf(session, query.get('etf'))), { ms: 300 })),
 ]

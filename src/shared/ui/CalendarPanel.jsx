@@ -2,6 +2,7 @@ import { useState } from 'react'
 import ActionIcon from './ActionIcon'
 import CircularButton from './CircularButton'
 import { CalendarIcon, ChevronLeftIcon, ChevronRightIcon } from './icons'
+import { obtenerHoy } from './hoy'
 
 /**
  * CalendarPanel — AUREAL 3.0
@@ -71,7 +72,8 @@ export default function CalendarPanel({
   className = '',
   ...rest
 }) {
-  const ahora = new Date()
+  // «Hoy» del kit: la fecha real o la que la app fijó con `configurarHoy`.
+  const ahora = obtenerHoy()
   const y0 = initialYear ?? ahora.getFullYear()
   const m0 = initialMonth ?? ahora.getMonth()
   const comoFecha = (v) => (typeof v === 'number' ? { y: y0, m: m0, d: v } : aFecha(v))

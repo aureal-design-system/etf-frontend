@@ -32,7 +32,10 @@
  *   Columnas: Fecha operativa («14/10/2026») · PCF · Estado (Tag Vigente
  *     verde / Histórico gris) · Especies · Integrables en ARS · Valor de la
  *     canasta / UMC · Cash component / UMC · NAV / UMC · NAV / unidad ·
- *     Acciones (ícono de documento)
+ *     Acciones (ícono de documento). PCF: «PCF-AAAA-MM-DD-ETF», con «· vN»
+ *     si ese día hubo más de una versión (el mismo nombre que el detalle).
+ *   «Exportar CSV» (pedido de producto): las filas filtradas y ordenadas,
+ *     el Estado como su etiqueta y los montos como se ven.
  *   Sin resultados → «No hay PCF en el rango elegido» + «Entre el … y el …
  *     no hubo días hábiles…» + «Quitar filtros» (props del kit
  *     `filteredDescription` como función y `filteredActionLabel`)
@@ -77,7 +80,7 @@ import Icon from '../../../shared/components/Icon'
 import { aIso, fmtEntero, fmtFecha, fmtFechaCorta, isoFecha } from '../../../shared/format/format'
 import { Table, Tag } from '../../../shared/ui'
 import { usePcfHistorial } from '../hooks/usePcf'
-import { pesos } from './composicionPcf'
+import { nombrePcf, pesos } from './composicionPcf'
 import AlertaDeCarga from './AlertaDeCarga'
 import DetallePcfModal from './DetallePcfModal'
 import type { RolConsulta } from './PcfDelDiaConsulta'
@@ -143,7 +146,7 @@ export default function HistorialPcfConsultaTabla({ rol, etf }: { rol: RolConsul
     return {
       id: p.id,
       fecha: p.fecha,
-      nombre: `PCF-${p.fecha}-${p.etfId}`,
+      nombre: nombrePcf(p),
       vigente: Boolean(p.esVigente),
       especies: v.especies,
       integrables: v.sustituibles,
@@ -190,7 +193,7 @@ export default function HistorialPcfConsultaTabla({ rol, etf }: { rol: RolConsul
         filters={[
           // HU-1.7: Calendar de rango, sólo dentro de la ventana de 7 días hábiles.
           { id: 'fecha', columnId: 'fecha', label: 'Fecha operativa', type: 'dateRange', min: fmtFecha(desde), max: fmtFecha(hasta) },
-          { id: 'pcf', columnId: 'nombre', label: 'PCF', type: 'text', placeholder: 'PCF-2026-10-14-ARGBL' },
+          { id: 'pcf', columnId: 'nombre', label: 'PCF', type: 'text', placeholder: nombrePcf({ fecha: hasta, etfId, version: 1 }) },
           {
             id: 'estado',
             columnId: 'estado',
@@ -234,6 +237,7 @@ export default function HistorialPcfConsultaTabla({ rol, etf }: { rol: RolConsul
           { id: 'navUnidad', header: 'NAV / unidad', type: 'number', cell: (r: FilaHistorial) => pesos(r.navUnidad) },
         ]}
         data={filas}
+        exportable={{ archivo: `historial-pcf-${etfId}-${hasta}` }}
         getRowId={(r: FilaHistorial) => r.id}
         getRowLabel={(r: FilaHistorial) => `PCF del ${fmtFecha(r.fecha)}`}
         rowActions={(r: FilaHistorial) => [{ label: 'Ver detalle del PCF', icon: <Icon name="description" />, onClick: () => setDetalle(r.id) }]}

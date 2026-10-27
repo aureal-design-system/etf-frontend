@@ -35,6 +35,25 @@
  *   Carga: Table loading + Skeleton · Error: ErrorState con Reintentar (el
  *   selector de ETF sigue usable) · Sin PCF: EmptyState explícito, sin
  *   mostrar el del día anterior · Día no hábil: último PCF rotulado «No vigente».
+ *   Versión que no existe, o que no es del ETF de la ruta (/pcf/ARGBL/version/
+ *   PCF-ARGTR-…) → «No encontramos esa versión del PCF de …» + «Ver historial»;
+ *   sin permiso → «No tenés acceso a esta versión» + «Volver al PCF de hoy».
+ *   Ninguno ofrece «Reintentar»: volver a pedir no cambia la respuesta.
+ *
+ * DESCARGA (CSV)
+ *   Se arma en el navegador con lo que muestra la pantalla (`csvDeLaVersion`):
+ *   ETF, PCF, fecha, versión, recepción, estado con su etiqueta («Válido»,
+ *   no «VALIDO»), la valuación por UMC y la composición con los encabezados,
+ *   el formato (coma decimal) y la fila Total de la tabla (`tablaACsv` del
+ *   kit, el mismo de «Exportar CSV»). BOM UTF-8, `;` y CRLF: Excel en es-AR
+ *   lo abre directo y con tildes. Antes se pedía al servidor y
+ *   `response.text()` perdía el BOM.
+ *
+ * NUEVA VERSIÓN
+ *   El aviso «Hay una nueva versión» aparece sólo si la que llega es
+ *   POSTERIOR a la que se mira (otro día, o el mismo con versión mayor). Si
+ *   la «nueva» es anterior (la simulación vuelve a «Recibido y válido»), se
+ *   muestra sola: avisar «Recibimos la versión 1» mirando la 2 confundía.
  *
  * TRAZABILIDAD
  *   HU-1.4 composición completa → columnas de la Table
@@ -61,7 +80,11 @@ import { useInstrumentos } from '../../etf/hooks/useInstrumentos'
 import PcfDelDiaAp from '../components/PcfDelDiaAp'
 import PcfDelDiaConsulta, { type RolConsulta } from '../components/PcfDelDiaConsulta'
 import AlertaDeCarga from '../components/AlertaDeCarga'
-import { useDescargarPcf, usePcfDelDia, usePcfVersion } from '../hooks/usePcf'
+import SinEtfsActivos from '../components/SinEtfsActivos'
+import { usePcfDelDia, usePcfVersion } from '../hooks/usePcf'
+import { nombrePcf } from '../components/composicionPcf'
+import { normalizarColumna, ErrorState } from '../../../shared/ui'
+import { descargarCsv, tablaACsv } from '../../../shared/ui/table/exportar'
 import Icon from '../../../shared/components/Icon'
 import PageHeader from '../../../shared/components/PageHeader'
 import StatusBadge from '../../../shared/components/StatusBadge'
@@ -110,16 +133,7 @@ export default function PcfPage() {
       )
     }
     if (!etfs.data.length) {
-      return (
-        <>
-          <PageHeader migas={[{ label: 'Inicio', ruta: '/panel' }, { label: 'PCF del día' }]} titulo="PCF del día" />
-          <Panel size="L" showHeader={false}>
-            <div className="etf-estado-centrado">
-              <Vacio ilustracion="no data" titulo="No tenés ETFs activos" descripcion="Cuando Caja apruebe tu autorización como AP vas a ver acá el PCF del día." />
-            </div>
-          </Panel>
-        </>
-      )
+      return <SinEtfsActivos titulo="PCF del día" migas={[{ label: 'Inicio', ruta: '/panel' }, { label: 'PCF' }]} que="el PCF del día" />
     }
     const primero = etfActivo ?? (etfs.data.find((e) => e.pcfHoy.estado === 'VALIDO') ?? etfs.data[0]).id
     return <Navigate to={`/pcf/${primero}`} replace />
@@ -133,9 +147,19 @@ export default function PcfPage() {
   return <PcfDetalle key={`${etfId}-${pcfId ?? 'hoy'}`} etfId={etfId} pcfId={pcfId} etfs={etfs.data ?? []} />
 }
 
-/** Sólo se avisa (sin reemplazar) cuando hay un PCF válido a la vista y llega otra versión válida. */
+/** ¿`nuevo` es posterior a `visto`? Otro día, o el mismo día con una versión mayor. */
+const esPosterior = (nuevo, visto) => nuevo.fecha > visto.fecha || (nuevo.fecha === visto.fecha && nuevo.version > visto.version)
+
+/**
+ * Sólo se avisa (sin reemplazar) cuando hay un PCF válido a la vista y llega
+ * otra versión válida POSTERIOR. Una anterior (en la demo, volver de «Nueva
+ * versión» a «Recibido y válido») se muestra sola: no es una novedad.
+ * La usan los dos caminos: Emisor / Caja (PcfConsulta) y el AP (PcfDetalle).
+ */
 const esOtraVersionValida = (visto, nuevo) =>
-  Boolean(visto?.estado === 'VALIDO' && nuevo?.estado === 'VALIDO' && visto.pcf && nuevo.pcf && nuevo.pcf.id !== visto.pcf.id)
+  Boolean(
+    visto?.estado === 'VALIDO' && nuevo?.estado === 'VALIDO' && visto.pcf && nuevo.pcf && nuevo.pcf.id !== visto.pcf.id && esPosterior(nuevo.pcf, visto.pcf),
+  )
 
 /**
  * PCF del día de Emisor y Caja: datos y aviso de nueva versión. La pantalla
@@ -205,7 +229,6 @@ function PcfDetalle({ etfId, pcfId, etfs }) {
   const version = usePcfVersion(pcfId, { enabled: historico })
   const delDia = usePcfDelDia(etfId, { enabled: !historico })
   const carga: { data?: any; isLoading: boolean; error: any; refetch: () => unknown } = historico ? version : delDia
-  const descargarPcf = useDescargarPcf()
   const [mostrado, setMostrado] = useState(null)
 
   // F02: el PCF que cambia mientras se mira NUNCA se reemplaza sin avisar.
@@ -242,6 +265,43 @@ function PcfDetalle({ etfId, pcfId, etfs }) {
       </>
     )
   }
+  // La versión de la ruta tiene que ser de ese ETF: /pcf/ARGBL/version/PCF-ARGTR-…
+  // mostraba el PCF de ARGTR bajo las migas de ARGBL.
+  const deOtroEtf = historico && d?.pcf && d.pcf.etfId !== etfId
+  if (historico && ((carga.error && !d && ['ETF_NOT_FOUND', 'ETF_FORBIDDEN'].includes(carga.error.code)) || deOtroEtf)) {
+    const sinPermiso = !deOtroEtf && carga.error.code === 'ETF_FORBIDDEN'
+    const conHistorial = can('pcf.historial', etfId)
+    return (
+      <>
+        <PageHeader migas={migas} titulo={`PCF del día — ${etfId}`} />
+        <Panel size="L" showHeader={false}>
+          {sinPermiso ? (
+            <ErrorState
+              size="M"
+              illustrationType="no access"
+              title="No tenés acceso a esta versión del PCF."
+              description={`Es de un ETF fuera de tu alcance con tu rol actual. Desde el PCF de ${etfId} podés ver las versiones que te corresponden.`}
+              primaryAction="Volver al PCF de hoy"
+              onPrimary={() => navigate(`/pcf/${etfId}`)}
+              secondaryAction="Ir al panel"
+              onSecondary={() => navigate('/panel')}
+            />
+          ) : (
+            <ErrorState
+              size="M"
+              illustrationType="error 404"
+              title={`No encontramos esa versión del PCF de ${etfId}.`}
+              description={`El enlace apunta a una versión que no existe o que no es de ${etfId}. ${conHistorial ? `Buscala en el historial de ${etfId}.` : `Volvé al PCF de hoy de ${etfId}.`}`}
+              primaryAction={conHistorial ? 'Ver historial' : 'Volver al PCF de hoy'}
+              onPrimary={() => navigate(conHistorial ? `/pcf/${etfId}/historial` : `/pcf/${etfId}`)}
+              secondaryAction={conHistorial ? 'Volver al PCF de hoy' : 'Ir al panel'}
+              onSecondary={() => navigate(conHistorial ? `/pcf/${etfId}` : '/panel')}
+            />
+          )}
+        </Panel>
+      </>
+    )
+  }
   if (carga.error && !d) {
     return (
       <>
@@ -249,7 +309,7 @@ function PcfDetalle({ etfId, pcfId, etfs }) {
         <Panel size="L" showHeader={false}>
           <ErrorSeccion
             error={carga.error}
-            titulo={carga.error.code === 'ETF_NOT_FOUND' ? 'No encontramos esa versión del PCF.' : `No pudimos cargar el PCF de ${etfId}.`}
+            titulo={`No pudimos cargar el PCF de ${etfId}.`}
             onReintentar={carga.refetch}
             secundaria="Ir al panel"
             onSecundaria={() => navigate('/panel')}
@@ -266,13 +326,13 @@ function PcfDetalle({ etfId, pcfId, etfs }) {
   const v = ventanaDe(ahora)
   const fecha = historico ? pcf.fecha : d.fecha
 
-  const descargar = async (formato) => {
+  const descargar = (formato) => {
     if (formato !== 'CSV') return
     try {
-      await descargarPcf(pcf)
+      descargarCsv(csvDeLaVersion({ d, pcf, estado, verDetalleTecnico }), `pcf-${pcf.etfId}-${pcf.fecha}${pcf.version > 1 ? `-v${pcf.version}` : ''}`)
       toast.mostrar({ estado: 'positive', titulo: `Descargando PCF de ${etfId} del ${fmtFecha(pcf.fecha)}.` })
     } catch {
-      toast.mostrar({ estado: 'negative', titulo: 'No pudimos descargar el PCF.', texto: 'Probá de nuevo en unos segundos.' })
+      toast.mostrar({ estado: 'negative', titulo: 'No pudimos descargar el PCF.', texto: 'Probá de nuevo en unos segundos. Si sigue fallando, avisá a soporte.' })
     }
   }
 
@@ -366,7 +426,7 @@ function PcfDetalle({ etfId, pcfId, etfs }) {
           <Alert
             feedback="informative"
             size="large"
-            title={`Estás viendo el PCF del ${fmtFecha(pcf.fecha)} (versión ${pcf.version}).${d.esHoy && pcf.estado === 'VALIDO' ? '' : ' No es el vigente.'}`}
+            title={`Estás viendo el PCF del ${fmtFecha(pcf.fecha)} (versión ${pcf.version}).${d.esVigente ? '' : ' No es el vigente.'}`}
             description="Esta versión es de sólo lectura y no se puede usar para cargar órdenes."
             closeIcon={false}
             actionLabel="Volver al PCF de hoy"
@@ -408,7 +468,6 @@ function NoHabil({ d, etfId, navigate }) {
 
 function ContenidoPcf({ d, pcf, estado, etfId, verDetalleTecnico, historico }) {
   const val = d.valuacion
-  const cash = val.cashComponentPorUmc
   return (
     <>
       {estado === 'RECHAZADO' && verDetalleTecnico && (
@@ -445,20 +504,7 @@ function ContenidoPcf({ d, pcf, estado, etfId, verDetalleTecnico, historico }) {
       {estado !== 'RECHAZADO' && (
       <>
       <Panel size="S" title="Valuación por UMC" subtitle={`Precios de cierre de T0 · ${fmtFecha(pcf.fecha)}`}>
-        <KeyValue
-          items={[
-            { label: 'Unidades por UMC', valor: fmtEntero(val.unidadesPorUmc), numerico: true },
-            { label: 'Valor de canasta', valor: fmtMonto(val.valorCanasta), numerico: true },
-            {
-              label: 'Cash component',
-              valor: fmtMonto(cash),
-              numerico: true,
-              nota: cash >= 0 ? 'En creación, a cargo del AP. En destrucción, a favor del AP.' : 'En creación, a favor del AP. En destrucción, a cargo del AP.',
-            },
-            { label: 'NAV por UMC', valor: fmtMonto(val.navUmc), numerico: true },
-            { label: 'NAV por unidad', valor: fmtMonto(val.navUnidad), numerico: true },
-          ]}
-        />
+        <KeyValue items={itemsValuacionVersion(val)} />
       </Panel>
 
       <Panel size="M" title="Régimen de cash in lieu" subtitle="Qué se puede sustituir por cash si falta en la canasta.">
@@ -494,6 +540,7 @@ function ContenidoPcf({ d, pcf, estado, etfId, verDetalleTecnico, historico }) {
         searchable
         columns={columnasComposicion(verDetalleTecnico)}
         data={val.filas}
+        totalRow={estado === 'RECHAZADO' ? null : totalVersion(val)}
         getRowId={(r) => r.ticker}
         getRowLabel={(r) => r.ticker}
         pageSize={20}
@@ -515,11 +562,12 @@ function columnasComposicion(detalle) {
   return [
     { id: 'ticker', header: 'Ticker', cell: (r) => <strong>{r.ticker}</strong>, nowrap: true },
     { id: 'descripcion', header: 'Descripción' },
-    { id: 'codigoCV', header: 'Cód. CV', nowrap: true },
-    { id: 'nominalPorUmc', header: 'Nominal por UMC', type: 'number', cell: (r) => (falta(r, 'nominalPorUmc') ? <Falta /> : fmtEntero(r.nominalPorUmc)) },
+    { id: 'codigoCV', header: 'Cód. CVSA', nowrap: true },
+    // `exportValue`: <Falta /> calcula su texto al renderizar; el CSV tiene que decir «Falta» igual que la celda.
+    { id: 'nominalPorUmc', header: 'Nominal por UMC', type: 'number', cell: (r) => (falta(r, 'nominalPorUmc') ? <Falta /> : fmtEntero(r.nominalPorUmc)), exportValue: (r) => (falta(r, 'nominalPorUmc') ? 'Falta' : fmtEntero(r.nominalPorUmc)) },
     { id: 'precioCierre', header: 'Precio cierre T0', type: 'number', cell: (r) => fmtNumero(r.precioCierre) },
     { id: 'valor', header: 'Valor', type: 'number', cell: (r) => fmtNumero(r.valor) },
-    { id: 'pct', header: '% del portfolio', type: 'number', cell: (r) => (falta(r, 'pct') ? <Falta /> : fmtPct(r.pct)) },
+    { id: 'pct', header: '% del portfolio', type: 'number', cell: (r) => (falta(r, 'pct') ? <Falta /> : fmtPct(r.pct)), exportValue: (r) => (falta(r, 'pct') ? 'Falta' : fmtPct(r.pct)) },
     {
       id: 'integrableCash',
       header: 'En cash',
@@ -543,3 +591,57 @@ function columnasComposicion(detalle) {
 }
 
 const COLUMNAS_ESQUELETO = columnasComposicion(true)
+
+/** Valuación por UMC de la versión: la misma lista en pantalla y en el CSV. */
+function itemsValuacionVersion(val) {
+  const cash = val.cashComponentPorUmc
+  return [
+    { label: 'Unidades por UMC', valor: fmtEntero(val.unidadesPorUmc), numerico: true },
+    { label: 'Valor de canasta', valor: fmtMonto(val.valorCanasta), numerico: true },
+    {
+      label: 'Cash component',
+      valor: fmtMonto(cash),
+      numerico: true,
+      nota: cash >= 0 ? 'En creación, a cargo del AP. En destrucción, a favor del AP.' : 'En creación, a favor del AP. En destrucción, a cargo del AP.',
+    },
+    { label: 'NAV por UMC', valor: fmtMonto(val.navUmc), numerico: true },
+    { label: 'NAV por unidad', valor: fmtMonto(val.navUnidad), numerico: true },
+  ]
+}
+
+/** Fila Total de la composición de la versión (como las demás composiciones). Un rechazado no la tiene: le faltan datos. */
+const totalVersion = (val) => ({ descripcion: 'Total', valor: fmtNumero(val.valorCanasta), pct: fmtPct(100) })
+
+const campoCsv = (texto) => `"${String(texto ?? '').replace(/"/g, '""')}"`
+
+/**
+ * El CSV de «Descargar» en la vista de una versión: lo que dice la pantalla.
+ * Encabezado (ETF, PCF, fecha, versión, recepción, estado con su etiqueta;
+ * Emisor y Caja, también origen y distribución), la valuación por UMC y la
+ * composición con las columnas visibles por defecto de la tabla, su texto
+ * y su Total (`tablaACsv`, el exportador del kit). BOM UTF-8, `;`, CRLF.
+ */
+function csvDeLaVersion({ d, pcf, estado, verDetalleTecnico }) {
+  const val = d.valuacion
+  const rechazado = estado === 'RECHAZADO'
+  const lineas = [
+    ['ETF', `${d.etf.id} · ${d.etf.nombre}`],
+    ['PCF', nombrePcf(pcf)],
+    ['Fecha', fmtFecha(pcf.fecha)],
+    ['Versión', pcf.version],
+    ['Recibido', fmtHora(pcf.recibidoAt)],
+    ...(verDetalleTecnico ? [['Origen', pcf.origen]] : []),
+    ['Estado', ESTADOS_PCF[estado]?.label ?? estado],
+    ...(verDetalleTecnico && pcf.distribucion ? [['Distribución', ESTADOS_DISTRIBUCION[pcf.distribucion]?.label ?? pcf.distribucion]] : []),
+    ...(rechazado ? [['Motivo del rechazo', pcf.motivoRechazo ?? '']] : []),
+    [],
+    // Un rechazado no muestra valuación en pantalla (HU-1.2): tampoco en el archivo.
+    ...(rechazado ? [] : [['Valuación por UMC'], ...itemsValuacionVersion(val).map((i) => [i.label, i.valor]), []]),
+    [rechazado ? `Composición recibida (${val.especies} especies)` : `Composición (${val.especies} especies)`],
+  ]
+  const columnas = columnasComposicion(verDetalleTecnico)
+    .filter((c) => c.visible !== false)
+    .map(normalizarColumna)
+  const tabla = tablaACsv({ columnas, filas: val.filas, totalRow: rechazado ? null : totalVersion(val) }).replace(/^\uFEFF/, '')
+  return `\uFEFF${lineas.map((l) => l.map(campoCsv).join(';')).join('\r\n')}\r\n${tabla}`
+}

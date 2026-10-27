@@ -23,6 +23,14 @@
  *   «Sin notificaciones: "No tenés notificaciones."» → emptyState
  *   «Error al cargar: mensaje + Reintentar; la app sigue usable» → error de la Table
  *   «El destino ya no está en el alcance» → el guard de la ruta lleva a Acceso denegado
+ *
+ * SUPUESTOS
+ *   - «Requiere acción»: lo que tenés que hacer o revisar, con el mismo
+ *     criterio que «Para hoy» del Inicio (lo decide el backend,
+ *     `requiereAccion`). El subtítulo y el vacío hablan de la pestaña que
+ *     se ve, no del total.
+ *   - Una notificación sin destino (`destino: null`, p. ej. «Caja aprobó a
+ *     X en ARGTR» para el Emisor) no navega: tocarla sólo la marca leída.
  */
 import { useState } from 'react'
 import { useNavigate } from 'react-router'
@@ -48,14 +56,29 @@ export default function NotificacionesPage() {
   const marcarTodasLeidas = useMarcarTodasLeidas()
   const todas = carga.data ?? []
   const accion = todas.filter((n) => n.requiereAccion)
-  const filas = grupo === 'accion' ? accion : grupo === 'info' ? todas.filter((n) => !n.requiereAccion) : todas
+  const informativas = todas.filter((n) => !n.requiereAccion)
+  const filas = grupo === 'accion' ? accion : grupo === 'info' ? informativas : todas
   const noLeidas = todas.filter((n) => !n.leida)
+  const sinLeerDeLaPestana = filas.filter((n) => !n.leida).length
   const ahora = clock.now()
 
   const abrir = async (n) => {
-    await marcarLeida.mutateAsync(n.id)
-    navigate(n.destino)
+    if (!n.leida) await marcarLeida.mutateAsync(n.id)
+    if (n.destino) navigate(n.destino)
   }
+
+  // Lo que dice el subtítulo, según la pestaña que se ve.
+  const sinLeer = sinLeerDeLaPestana === 0 ? 'Todas leídas' : `${sinLeerDeLaPestana} sin leer`
+  const subtitulo =
+    grupo === 'accion'
+      ? accion.length
+        ? `${sinLeer}. Lo que tenés que resolver o revisar; tocá una para ir.`
+        : 'Lo que tenés que resolver o revisar va a aparecer acá.'
+      : grupo === 'info'
+        ? informativas.length
+          ? `${sinLeer}. Avisos para que estés al tanto; no requieren que hagas nada.`
+          : 'Los avisos que no requieren que hagas nada van a aparecer acá.'
+        : `${sinLeer} de ${todas.length}.`
 
   return (
     <>
@@ -72,8 +95,8 @@ export default function NotificacionesPage() {
           onChange={setGrupo}
           items={[
             { id: 'accion', label: `Requiere acción (${accion.length})`, panelId: 'tabla-notificaciones' },
-            { id: 'info', label: 'Informativas', panelId: 'tabla-notificaciones' },
-            { id: 'todas', label: 'Todas', panelId: 'tabla-notificaciones' },
+            { id: 'info', label: `Informativas (${informativas.length})`, panelId: 'tabla-notificaciones' },
+            { id: 'todas', label: `Todas (${todas.length})`, panelId: 'tabla-notificaciones' },
           ]}
         />
       </div>
@@ -83,7 +106,7 @@ export default function NotificacionesPage() {
         id="tabla-notificaciones"
         role="tabpanel"
         title={grupo === 'accion' ? 'Requieren tu acción' : grupo === 'info' ? 'Informativas' : 'Todas'}
-        subtitle={`${noLeidas.length} sin leer. Tocá una para ir a resolverla.`}
+        subtitle={subtitulo}
         secondaryActions={[
           {
             label: 'Marcar todas como leídas',
@@ -135,7 +158,13 @@ export default function NotificacionesPage() {
         getRowId={(r) => r.id}
         getRowLabel={(r) => r.titulo}
         onRowClick={abrir}
-        rowActions={(r) => [{ label: 'Ir a resolver', icon: <Icon name="arrow_forward" />, onClick: () => abrir(r) }]}
+        rowActions={(r) =>
+          r.destino
+            ? [{ label: r.requiereAccion ? 'Ir a resolver' : 'Ver detalle', icon: <Icon name="arrow_forward" />, onClick: () => abrir(r) }]
+            : r.leida
+              ? []
+              : [{ label: 'Marcar como leída', icon: <Icon name="done" />, onClick: () => abrir(r) }]
+        }
         emptyState={
           todas.length === 0
             ? { title: 'No tenés notificaciones.', description: 'Cuando haya un evento que te toque, lo vas a ver acá.', illustrationType: 'no notification', filteredTitle: 'Ninguna notificación coincide con los filtros.' }

@@ -93,6 +93,10 @@ export const Calendar: Componente
 export const CalendarPanel: Componente
 export const DatePicker: Componente
 export const DatePickerInput: Componente
+/** Fija el «hoy» de todos los calendarios del kit (función, fecha fija, o nada para volver a la real). */
+export function configurarHoy(fuente?: (() => Date) | Date | null): void
+/** La fecha de hoy según el kit: la configurada con `configurarHoy` o la real. */
+export function obtenerHoy(): Date
 export const Header: Componente
 export const SecondLevelMenu: Componente
 export const Sidebar: Componente

@@ -23,7 +23,8 @@
  *   Migas «Inicio › Órdenes › Historial» (sin título de página: el título es
  *     el de la tabla, como en el frame; un <h1> oculto para lectores)
  *   «Historial de órdenes» + «Órdenes de ruedas anteriores … · últimos 3
- *     meses» → Table del kit (columnasHistorialOrdenes)
+ *     meses» → Table del kit (columnasHistorialOrdenes), con «Exportar CSV»
+ *     (las filas filtradas y ordenadas, las columnas visibles)
  *
  * DATOS
  *   useOrdenes({ desde, hasta }) → GET /api/orders?desde=&hasta= (T0 de las
@@ -101,6 +102,7 @@ function HistorialOrdenes() {
         subtitle={`${rol === 'AP' ? 'Órdenes de ruedas anteriores registradas como AP' : 'Órdenes de ruedas anteriores de tu alcance'} · últimos 3 meses`}
         searchable
         filterDrawer
+        exportable={{ archivo: `historial-ordenes-mis-etf-${isoFecha(hoy)}` }}
         filters={filtrosHistorialOrdenes(lista, liquidacionDeOrden, { min: fmtFecha(desde), max: fmtFecha(hasta) })}
         columns={columnasHistorialOrdenes(liquidacionDeOrden)}
         data={lista}

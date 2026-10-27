@@ -30,12 +30,16 @@
    ⚠️ Corregido: los cuatro estaban puestos a mano con el valor oscuro.
    En modo claro las flechas y los puntos quedaban blancos sobre
    neutral-60 (1,04:1) y el punto actual teal/500 (2,36:1).
+
+   ⚠️ Desvío de la tabla en claro (Quick Start §10.6): la flecha en hover
+   es teal/700 y no teal/500 (2,36:1 → 5,55), el mismo desvío que
+   `actionIcon/accent/hover`.
    =================================================================== */
 
 :root,
 [data-theme='light'] {
   --carrusel-icon: var(--color-blue-900); /* #061533 */
-  --carrusel-icon-hover: var(--color-teal-500); /* #00b6b8 */
+  --carrusel-icon-hover: var(--color-teal-700); /* ⚠️ tabla: teal-500, 2,36:1 */
   --carrusel-dot-current: var(--color-teal-600); /* #058c8e */
 }
 

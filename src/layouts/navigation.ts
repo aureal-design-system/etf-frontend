@@ -60,3 +60,12 @@ export function seccionDeRuta(pathname: string): string | null {
   if (pathname.startsWith('/notificaciones')) return null
   return encontrado?.id ?? null
 }
+
+/**
+ * Corte del menú en mobile (doc 02 §5: «Mobile (< 768 px): el menú pasa a
+ * un drawer con botón `menu`»). Es el MISMO literal que el `@media` del
+ * shell en `shared/styles/screens.css` y de las hojas del kit: por debajo
+ * de S, fuera del alcance del kit (Quick start §11.1 y §11.10). Única
+ * constante para `matchMedia` (Quick start §11.9).
+ */
+export const CORTE_MENU_MOBILE = '(width < 48rem)'

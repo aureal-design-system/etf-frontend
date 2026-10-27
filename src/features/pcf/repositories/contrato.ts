@@ -95,6 +95,8 @@ export interface PcfVersionDto {
   pcf: PcfDto
   valuacion: ValuacionDto
   esHoy: boolean
+  /** Si es el PCF vigente para el rol (ver PcfVersion.esVigente). */
+  esVigente?: boolean
 }
 
 /** Un elemento de `GET /api/instruments?scope=…` */
@@ -186,6 +188,7 @@ export const aPcfVersion = (d: PcfVersionDto): PcfVersion => ({
   pcf: aPcf(d.pcf),
   valuacion: aValuacion(d.valuacion),
   esHoy: d.esHoy,
+  esVigente: Boolean(d.esVigente),
 })
 
 export const aEtfConPcfHoy = (e: EtfConPcfHoyDto): EtfConPcfHoy => ({

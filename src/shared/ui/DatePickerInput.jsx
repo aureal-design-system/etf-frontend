@@ -1,4 +1,4 @@
-import { useCallback, useId, useRef, useState } from 'react'
+import { useCallback, useId, useLayoutEffect, useRef, useState } from 'react'
 import ActionIcon from './ActionIcon'
 import Calendar from './Calendar'
 import DatePicker from './DatePicker'
@@ -54,6 +54,41 @@ const formatearMascara = (valor, rango = false) => {
   return unaFecha(digitos)
 }
 
+/** Aire mínimo entre el panel y los bordes de la ventana, como el Popover. */
+const MARGEN = 16
+
+/**
+ * El panel abre debajo del campo, alineado a su borde izquierdo. Si así
+ * se sale de la ventana por la derecha —un campo en la punta derecha de
+ * la página, como «Fecha de liquidación» del Monitor de T1, cortaba la
+ * columna del domingo y el «Cancelar»—, se alinea al borde DERECHO del
+ * campo; y si tampoco entra, se corre lo justo para dejar 16px contra el
+ * borde, como el Popover. El caso normal (entra) no se toca.
+ *
+ * Se mide antes de pintar (useLayoutEffect) para que no se vea el salto,
+ * y se recalcula si la ventana cambia de ancho con el panel abierto.
+ */
+function useDentroDeLaVentana(panelRef, campoRef, abierto) {
+  useLayoutEffect(() => {
+    const panel = panelRef.current
+    const campo = campoRef.current
+    if (!abierto || !panel || !campo) return undefined
+    const acomodar = () => {
+      panel.style.insetInlineStart = ''
+      const c = campo.getBoundingClientRect()
+      const ancho = panel.getBoundingClientRect().width
+      const limite = window.innerWidth - MARGEN
+      if (c.left + ancho <= limite) return
+      // Alineado a la derecha del campo, sin pasarse del margen izquierdo.
+      const x = Math.max(Math.min(c.width - ancho, limite - ancho - c.left), MARGEN - c.left)
+      panel.style.insetInlineStart = `${x}px`
+    }
+    acomodar()
+    window.addEventListener('resize', acomodar)
+    return () => window.removeEventListener('resize', acomodar)
+  }, [panelRef, campoRef, abierto])
+}
+
 const dd = ({ year, month, day }) => `${String(day).padStart(2, '0')}/${String(month + 1).padStart(2, '0')}/${year}`
 
 /** «DD/MM/AAAA - DD/MM/AAAA» → { from, to } para el Calendar en modo rango. */
@@ -89,6 +124,7 @@ export default function DatePickerInput({
   const idError = useId()
   useDismiss(ref, open, useCallback(() => setOpen(false), []))
   const panel = useRef(null)
+  useDentroDeLaVentana(panel, ref, open && !disabled)
   useEnVista(panel, open)
 
   return (

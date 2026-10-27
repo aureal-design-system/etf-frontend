@@ -10,6 +10,7 @@ import {
   DoubleChevronRightIcon,
   EditIcon,
 } from './icons'
+import { obtenerHoy } from './hoy'
 
 /**
  * Calendar (date picker) — AUREAL 3.0
@@ -99,7 +100,8 @@ export default function Calendar({
   onSelect,
   ...rest
 }) {
-  const ahora = new Date()
+  // «Hoy» del kit: la fecha real o la que la app fijó con `configurarHoy`.
+  const ahora = obtenerHoy()
   // Sin mes/año explícitos, abre en el de la fecha elegida o en el de hoy.
   const fValor = selection === 'range' ? aFecha(value?.from) : aFecha(value)
   const y0 = initialYear ?? fValor?.y ?? ahora.getFullYear()

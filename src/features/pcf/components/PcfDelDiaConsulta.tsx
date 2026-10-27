@@ -46,7 +46,8 @@
  *   Valuación por UMC → Panel L + KeyValue 6 columnas (Tag «Pendiente» sin PCF)
  *   Composición de la canasta: por UMC → Table del kit con el Toggletip de
  *     cash in lieu, fila Total y EmptyState; sin búsqueda ni filtros (las
- *     capturas no los tienen)
+ *     capturas no los tienen); «Exportar CSV» (pedido de producto: lo que
+ *     se ve, con el orden aplicado y el Total) cuando hay composición
  *
  * ESTADOS
  *   Carga → PageHeader + Panel con Cargando + Table skeleton
@@ -79,6 +80,8 @@
  *   - Sin PCF, la bajada de la tabla dice «Sin PCF vigente | fecha
  *     operativa: …»: las capturas repiten «6 especies | 4 integrables…» con
  *     la tabla vacía (dato de la fuente, a revisar con diseño).
+ *   - La bajada de la tabla dice «integrables en ARS» (antes «en pesos»),
+ *     como la columna, el Toggletip y el detalle del historial.
  *   - La bajada de la valuación «…para armar la orden» se copia de las
  *     capturas aunque es lenguaje del AP (a revisar con diseño).
  *   - Día no hábil: Alert warning + último válido.        [no viene del pedido]
@@ -285,9 +288,10 @@ export default function PcfDelDiaConsulta({ rol, etfId, etfs, d, cargando, error
         title={tituloTabla}
         subtitle={
           val && mostrado
-            ? `${val.especies} especies | ${val.sustituibles} integrables en pesos | vigencia: ${fmtFecha(mostrado.fecha)}`
+            ? `${val.especies} especies | ${val.sustituibles} integrables en ARS | vigencia: ${fmtFecha(mostrado.fecha)}`
             : `Sin PCF vigente | fecha operativa: ${fmtFecha(d.fecha)}`
         }
+        exportable={val && mostrado ? { archivo: `pcf-${etfId}-${mostrado.fecha}${mostrado.version > 1 ? `-v${mostrado.version}` : ''}` } : false}
         columns={columnasComposicion()}
         data={val?.filas ?? []}
         getRowId={(r: EspecieValuada) => r.ticker}

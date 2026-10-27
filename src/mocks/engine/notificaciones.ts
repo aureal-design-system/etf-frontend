@@ -6,6 +6,15 @@
  * tabla «Qué recibe cada rol». Sólo aparecen los eventos que ya
  * ocurrieron a la hora simulada.
  *
+ * «Requiere acción» (`requiereAccion`) sigue el MISMO criterio que el
+ * Inicio: lo que el usuario tiene que hacer (las reglas de «Para hoy», F01)
+ * y los eventos críticos (`danger`: caída, falla total, PCF rechazado), que
+ * hay que revisar aunque ya no tengan arreglo — el Inicio los muestra como
+ * banner (F09). El resto es informativo.
+ *
+ * `destino: null`: no hay una pantalla útil a la que ir (p. ej. el Emisor
+ * no gestiona APs desde la plataforma, HU v2 R1): tocarla sólo la marca leída.
+ *
  * TODO-BACKEND: origen, persistencia y estado leído. Polling o push a definir.
  */
 import { aDate, fmtDiaCorto, fmtFecha, fmtFechaCorta, isoFechaHora } from '../../shared/format/format'
@@ -31,7 +40,8 @@ export function derivarNotificaciones(ctx) {
         id: `pcf-rechazado-${pcf.id}`,
         tipo: 'PCF',
         severidad: 'danger',
-        requiereAccion: rol !== 'AP',
+        // Crítico: también para el AP (su operatoria del ETF queda suspendida).
+        requiereAccion: true,
         // Caja: «PCF inválido recibido para ARGEN» (capturas de Caja, 22/10/2026).
         titulo: rol === 'AP' ? `${etfId}: operatoria suspendida hoy` : rol === 'CAJA' ? `PCF inválido recibido para ${etfId}` : `PCF de ${etfId} rechazado`,
         texto:
@@ -86,10 +96,11 @@ export function derivarNotificaciones(ctx) {
     const d = o.derivada
     const ref = `#${o.id} de ${o.etfId}`
     const propia = o.apId === entidad
-    // Emisor y Caja: el último evento que YA ocurrió. El último del historial
-    // puede ser un reintento programado (diferida, pendiente) y quedaría fuera
-    // del filtro `at <= ahora` del final. El AP sigue como estaba (pendiente a revisar).
-    const at = rol !== 'AP' ? (o.derivada.historial.filter((h) => h.at && h.at <= ahoraIso).at(-1)?.at ?? ULTIMO_EVENTO(o)) : ULTIMO_EVENTO(o)
+    // El último evento que YA ocurrió. El último del historial puede ser un
+    // reintento programado (diferida, pendiente) y quedaría fuera del filtro
+    // `at <= ahora` del final: al AP le faltaban «fondeá» y «diferida», que el
+    // Inicio sí le pedía en «Para hoy».
+    const at = o.derivada.historial.filter((h) => h.at && h.at <= ahoraIso).at(-1)?.at ?? ULTIMO_EVENTO(o)
     // Caja nombra la orden con su ETF entre paréntesis: «Orden CR-0099 caída (ARGBL)».
     const refCaja = `${o.id} (${o.etfId})`
     switch (d.estado) {
@@ -136,7 +147,8 @@ export function derivarNotificaciones(ctx) {
           id: `orden-caida-${o.id}`,
           tipo: 'ORDEN',
           severidad: 'danger',
-          requiereAccion: false,
+          // Crítico: se revisa (Caja la tiene además en «Para hoy»).
+          requiereAccion: true,
           titulo: rol === 'EMISOR' ? `Orden ${o.id} caída: sin fondeo` : rol === 'CAJA' ? `Orden ${refCaja} caída` : `Orden ${ref} caída`,
           texto: `Superó los 5 días hábiles de diferimiento el ${fmtFechaCorta(d.diferimiento.limite)}.`,
           at,
@@ -148,7 +160,7 @@ export function derivarNotificaciones(ctx) {
           id: `orden-falla-${o.id}`,
           tipo: 'ORDEN',
           severidad: 'danger',
-          requiereAccion: rol === 'CAJA',
+          requiereAccion: true,
           titulo: rol === 'CAJA' ? `Falla total en ${refCaja}` : rol === 'EMISOR' ? `Orden ${o.id}: falla total` : `Falla total en la orden ${ref}`,
           texto: 'No se emitieron unidades. Las instrucciones pendientes se cancelaron.',
           at,
@@ -191,8 +203,10 @@ export function derivarNotificaciones(ctx) {
           tipo: 'ORDEN',
           severidad: 'success',
           requiereAccion: false,
-          titulo: `Orden ${o.id} liquidada`,
-          texto: `${nombreEntidad(o.apId)} · ${o.etfId}.`,
+          // El título dice el estado en que la orden se abre: una liquidada que
+          // ya pasó el post-ciclo está «Cerrada».
+          titulo: `Orden ${o.id} ${d.estado === 'CERRADA' ? 'cerrada' : 'liquidada'}`,
+          texto: d.estado === 'CERRADA' ? `${nombreEntidad(o.apId)} · ${o.etfId}. Liquidó y cerró el ciclo.` : `${nombreEntidad(o.apId)} · ${o.etfId}.`,
           at,
           destino: `/ordenes/${o.id}`,
         })
@@ -239,12 +253,13 @@ export function derivarNotificaciones(ctx) {
           id: `aut-resuelta-${a.id}`,
           tipo: 'AUTORIZACION',
           severidad: a.estado === 'ACTIVA' ? 'success' : 'warning',
-          requiereAccion: a.estado === 'RECHAZADA',
+          // Sin «Gestión de APs» (HU v2 R1, OKTA): el Emisor no tiene nada que
+          // hacer en la plataforma ni una pantalla a la que ir. Es un aviso.
+          requiereAccion: false,
           titulo: a.estado === 'ACTIVA' ? `Caja aprobó a ${ap} en ${a.etfId}` : `Caja rechazó la autorización de ${ap} en ${a.etfId}`,
           texto: a.estado === 'ACTIVA' ? `${ap} ya puede operar ${a.etfId}.` : `Motivo: ${a.motivo}`,
           at: a.resueltaAt,
-          // Sin «Gestión de APs» (HU v2 R1, OKTA): el aviso lleva al inicio.
-          destino: '/panel',
+          destino: null,
         })
       }
       if (rol === 'AP' && a.entidadId === entidad) {
@@ -256,7 +271,8 @@ export function derivarNotificaciones(ctx) {
           titulo: a.estado === 'ACTIVA' ? `Ya podés operar ${a.etfId}` : `Caja rechazó tu autorización en ${a.etfId}`,
           texto: a.estado === 'ACTIVA' ? `Caja aprobó tu autorización como AP de ${a.etfId}.` : `Motivo: ${a.motivo}`,
           at: a.resueltaAt,
-          destino: a.estado === 'ACTIVA' ? `/pcf/${a.etfId}` : '/panel',
+          // Rechazada: no hay nada que ver en la plataforma (el motivo está en el texto).
+          destino: a.estado === 'ACTIVA' ? `/pcf/${a.etfId}` : null,
         })
       }
     }

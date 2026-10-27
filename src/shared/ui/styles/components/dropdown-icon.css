@@ -16,12 +16,16 @@
    ⚠️ Corregido: el disparador tenía los valores oscuros puestos a mano
    en la regla. En modo claro el kebab quedaba teal/500 sobre neutral-60
    (2,36:1) y en hover teal/300 (1,81:1).
+
+   ⚠️ Desvío de la tabla en claro (Quick Start §10.6): el hover es teal/700
+   y no teal/500 — ése daba el mismo 2,36:1 del error de arriba; teal/700
+   da 5,55. El default (teal/600, 3,84) y el modo oscuro, como la tabla.
    =================================================================== */
 
 :root,
 [data-theme='light'] {
   --dropdown-icon-default: var(--color-teal-600); /* #058c8e */
-  --dropdown-icon-hover: var(--color-teal-500); /* #00b6b8 */
+  --dropdown-icon-hover: var(--color-teal-700); /* ⚠️ tabla: teal-500, 2,36:1 */
 }
 
 [data-theme='dark'] {
