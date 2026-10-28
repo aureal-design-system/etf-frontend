@@ -240,7 +240,7 @@
   opacity: 1;
 }
 
-.dual-panel__row[aria-current='true'] {
+.dual-panel__row--activa {
   --dual-panel-fila-fondo: var(--dual-panel-background-active);
   background-color: var(--dual-panel-background-active);
   color: var(--dual-panel-typography-active);
@@ -249,13 +249,40 @@
 /* `dualPanel/icon/primary/active` no coincide con el texto activo: el
    texto es selection/active (blue/300 en los dos modos) y el ícono es
    blue/300 en oscuro pero blue/600 en claro. */
-.dual-panel__row[aria-current='true'] .dual-panel__row-icon {
+.dual-panel__row--activa .dual-panel__row-icon {
   color: var(--dual-panel-icon-active);
 }
 
-.dual-panel__row:focus-visible {
+/* El botón que abre el ítem cubre la fila entera (la fila es un
+   contenedor: adentro van las acciones, que son botones, y un botón
+   dentro de otro es HTML inválido). El contenido visible no toma el click
+   —pasa al botón—; las acciones sí, por encima. El foco se dibuja en el
+   botón, que tiene el tamaño y el radio de la fila. */
+.dual-panel__row-boton {
+  position: absolute;
+  inset: 0;
+  z-index: 0;
+  padding: 0;
+  border: none;
+  border-radius: inherit;
+  background: none;
+  cursor: pointer;
+}
+
+.dual-panel__row-boton:focus-visible {
   outline: var(--focus-ring-width) var(--border-style-solid) var(--focus-ring-color);
   outline-offset: calc(var(--focus-ring-offset) * -1);
+}
+
+.dual-panel__row-name,
+.dual-panel__row-date,
+.dual-panel__row-badge {
+  pointer-events: none;
+}
+
+.dual-panel__row-actions {
+  position: relative;
+  z-index: 1;
 }
 
 /* Corregido: `flex: 1` — sin esto el bloque de nombre solo ocupaba su
@@ -413,7 +440,7 @@
 }
 
 /* `dualPanel/typography/primary/hover` estaba declarado sin consumidor. */
-.dual-panel__row:hover:not([aria-current='true']) {
+.dual-panel__row:hover:not(.dual-panel__row--activa) {
   color: var(--dual-panel-typography-hover);
 }
 
@@ -444,6 +471,6 @@
   --dual-panel-fecha-activa: var(--color-neutral-400);
 }
 
-.dual-panel__row[aria-current='true'] .dual-panel__row-date {
+.dual-panel__row--activa .dual-panel__row-date {
   color: var(--dual-panel-fecha-activa);
 }

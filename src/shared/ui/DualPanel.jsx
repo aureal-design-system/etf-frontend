@@ -109,20 +109,32 @@ export default function DualPanel({
             const sinLeer = item.unread && !activo && !leidos.has(item.id)
             return (
               <div key={item.id}>
-                <button
-                  type="button"
-                  className="dual-panel__row"
-                  aria-current={activo}
-                  onClick={() => abrir(item)}
-                >
-                  <span className="dual-panel__row-name">
+                {/* La fila NO es un <button>: adentro van las acciones de la
+                    fila (ActionIcon, que son botones) y un botón dentro de
+                    otro es HTML inválido (React lo avisaba). La fila es un
+                    contenedor; el botón que abre el ítem la cubre entera
+                    (`.dual-panel__row-boton`, posición absoluta) y las
+                    acciones quedan por encima. Se ve y se usa igual. */}
+                <div className={['dual-panel__row', activo && 'dual-panel__row--activa'].filter(Boolean).join(' ')}>
+                  <button
+                    type="button"
+                    className="dual-panel__row-boton"
+                    aria-current={activo}
+                    onClick={() => abrir(item)}
+                  >
+                    <span className="visually-hidden">
+                      {item.title}, {item.date} - {item.time}
+                      {sinLeer ? ', sin leer' : ''}
+                    </span>
+                  </button>
+                  <span className="dual-panel__row-name" aria-hidden="true">
                     <span className="dual-panel__row-icon" aria-hidden="true">
                       {item.icon ?? <InfoIcon />}
                     </span>
                     <span className="dual-panel__row-label">{item.title}</span>
                   </span>
                   <span className="dual-panel__row-meta">
-                    <span className="dual-panel__row-date">
+                    <span className="dual-panel__row-date" aria-hidden="true">
                       {item.date} - {item.time}
                     </span>
                     <span className="dual-panel__row-actions">
@@ -145,11 +157,11 @@ export default function DualPanel({
                       está posicionado cerca del borde izquierdo de la
                       fila (nodo `_Row`, 7766:32955). */}
                   {sinLeer && (
-                    <span className="dual-panel__row-badge">
+                    <span className="dual-panel__row-badge" aria-hidden="true">
                       <Badge type="system" size="xs" state="teal" />
                     </span>
                   )}
-                </button>
+                </div>
                 {/* §4: Divider secondary entre filas. */}
                 {i < items.length - 1 && <Divider type="secondary" />}
               </div>
