@@ -18,7 +18,7 @@ export interface ItemMenu {
   ruta: string
   icono: string
   accion: Accion
-  /** Subsecciones: el ítem abre el panel de segundo nivel del Sidebar del kit. */
+  /** Subsecciones: el ítem es una sección del Sidebar (se despliega, o abre su flyout en el rail). */
   hijos?: SubItemMenu[]
 }
 
@@ -54,7 +54,7 @@ export const MENU: ItemMenu[] = [
   { id: 'cronograma', label: 'Cronograma', ruta: '/cronograma', icono: 'calendar_month', accion: 'cronograma.ver' },
 ]
 
-/** Sección del menú que corresponde a una ruta (para `Sidebar.active`). */
+/** Sección del menú que corresponde a una ruta. */
 export function seccionDeRuta(pathname: string): string | null {
   const encontrado = [...MENU].sort((a, b) => b.ruta.length - a.ruta.length).find((m) => pathname.startsWith(m.ruta))
   if (pathname.startsWith('/notificaciones')) return null
@@ -62,10 +62,16 @@ export function seccionDeRuta(pathname: string): string | null {
 }
 
 /**
- * Corte del menú en mobile (doc 02 §5: «Mobile (< 768 px): el menú pasa a
- * un drawer con botón `menu`»). Es el MISMO literal que el `@media` del
- * shell en `shared/styles/screens.css` y de las hojas del kit: por debajo
- * de S, fuera del alcance del kit (Quick start §11.1 y §11.10). Única
- * constante para `matchMedia` (Quick start §11.9).
+ * Página del menú que corresponde a una ruta (`Sidebar.currentId`): la
+ * subsección si la sección tiene, y si no la sección. Los historiales van
+ * a «Historial» también con el ETF en la ruta (`/pcf/ARGBL/historial`);
+ * cualquier otra ruta de la sección (`/pcf/ARGBL`, `/ordenes/CR-0102`), a
+ * la primera subsección.
  */
-export const CORTE_MENU_MOBILE = '(width < 48rem)'
+export function paginaDeRuta(pathname: string): string | null {
+  const seccion = MENU.find((m) => m.id === seccionDeRuta(pathname))
+  if (!seccion?.hijos) return seccion?.id ?? null
+  const historial = seccion.hijos.find((h) => h.ruta.endsWith('/historial'))
+  if (historial && pathname.endsWith('/historial')) return historial.id
+  return seccion.hijos[0].id
+}

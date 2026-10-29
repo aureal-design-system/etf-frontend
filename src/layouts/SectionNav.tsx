@@ -1,75 +1,70 @@
 /**
- * SectionNav — el menú de secciones (Sidebar del kit), por rol (doc 01 §4).
+ * SectionNav — el menú de secciones (Sidebar 2.0 del kit), por rol (doc 01 §4).
  *
- * Los ítems que el rol activo no tiene NO se renderizan. Un ítem con
- * subsecciones («PCF»: PCF del día · Historial) abre el panel de segundo
- * nivel del Sidebar; con una sola subsección permitida, navega directo.
- * «Autorizaciones»
- * suma el contador de pendientes de Caja. La sección activa sale de la
- * ruta. Versión del package.json al pie.
+ * Rail de 76 que se expande a 260 superpuesto (componentes/
+ * sidebar-especificacion.md del kit). Los ítems que el rol activo no tiene
+ * NO se renderizan. Un ítem con subsecciones («PCF»: PCF del día ·
+ * Historial) es una sección: expandido se despliega, en el rail abre su
+ * flyout; con una sola subsección permitida, navega directo.
+ * «Autorizaciones» suma el contador de pendientes de Caja. La página
+ * actual (`currentId`) sale de la ruta. Versión del package.json al pie.
  *
- * Mobile (< 768, doc 02 §5): el mismo Sidebar pasa a ser un drawer de
- * navegación desde la izquierda (`abierto`, lo abre el botón de menú del
- * Header). Abierto se comporta como el Drawer del kit: `useOverlayEffects`
- * cierra con Escape, atrapa el foco, bloquea el scroll y devuelve el foco
- * al botón; arriba lleva su ✕ «Cerrar menú», con el alto del Header.
- * Elegir una sección lo cierra. En desktop `abierto` es siempre false y
- * la barra del ✕ no se muestra: el Sidebar queda igual que siempre.
+ * Las páginas son links reales (`href`): el clic navega con el router y
+ * Ctrl / ⌘ + clic abre otra pestaña. El menú expandido y el flyout se
+ * cierran solos al navegar.
+ *
+ * Mobile: el mismo rail en todos los anchos; su «Expandir menú» hace de
+ * drawer (con el Sidebar 1.0, de 152, había un drawer propio).
  */
-import { useRef } from 'react'
+import type { MouseEvent, ReactNode } from 'react'
 import { useLocation, useNavigate } from 'react-router'
 import { env } from '../core/env'
 import { usePendientesCaja } from '../features/aps/hooks/useAps'
 import { useAuth } from '../features/auth/AuthProvider'
 import Icon from '../shared/components/Icon'
-import { CircularButton, Sidebar } from '../shared/ui'
-import useOverlayEffects from '../shared/ui/useOverlayEffects'
-import { MENU, seccionDeRuta } from './navigation'
+import { Sidebar } from '../shared/ui'
+import { MENU, paginaDeRuta, seccionDeRuta } from './navigation'
 
-interface Props {
-  /** Drawer de navegación abierto (sólo mobile). */
-  abierto?: boolean
-  onCerrar?: () => void
+interface ItemNav {
+  id: string
+  label: string
+  href: string
+  icon?: ReactNode
+  children?: ItemNav[]
 }
 
-export default function SectionNav({ abierto = false, onCerrar = () => {} }: Props) {
-  const ref = useRef<HTMLDivElement>(null)
-  useOverlayEffects(ref, onCerrar, abierto)
+export default function SectionNav() {
   const { rol, can } = useAuth()
   const navigate = useNavigate()
   const ubicacion = useLocation()
   const pendientes = usePendientesCaja({ enabled: rol === 'CAJA' }).data ?? 0
 
-  const items = MENU.filter((m) => can(m.accion)).map((m) => {
+  const items: ItemNav[] = MENU.filter((m) => can(m.accion)).map((m) => {
     const hijos = (m.hijos ?? []).filter((h) => can(h.accion))
     return {
-      ...m,
+      id: m.id,
       label: m.id === 'autorizaciones' && rol === 'CAJA' && pendientes ? `${m.label} (${pendientes})` : m.label,
+      href: m.ruta,
       icon: <Icon name={m.icono} />,
-      children: hijos.length > 1 ? hijos.map((h) => ({ label: h.label, ruta: h.ruta })) : undefined,
+      children: hijos.length > 1 ? hijos.map((h) => ({ id: h.id, label: h.label, href: h.ruta })) : undefined,
     }
   })
-  const seccion = seccionDeRuta(ubicacion.pathname)
+
+  // Si la sección quedó sin subsecciones (una sola permitida), la página es la sección.
+  const pagina = paginaDeRuta(ubicacion.pathname)
+  const visibles = new Set(items.flatMap((i) => [i.id, ...(i.children ?? []).map((h) => h.id)]))
+  const actual = pagina && visibles.has(pagina) ? pagina : seccionDeRuta(ubicacion.pathname)
+
+  const navegar = (item: ItemNav, e: MouseEvent) => {
+    // Abrir en otra pestaña o ventana: lo resuelve el navegador.
+    if (e.metaKey || e.ctrlKey || e.shiftKey || e.altKey || e.button !== 0) return
+    e.preventDefault()
+    navigate(item.href)
+  }
 
   return (
-    <div
-      id="etf-menu"
-      ref={ref}
-      className={['etf__rail', abierto && 'etf__rail--abierto'].filter(Boolean).join(' ')}
-      {...(abierto ? { role: 'dialog', 'aria-modal': true, 'aria-label': 'Menú' } : null)}
-    >
-      <div className="etf__rail-cierre">
-        <CircularButton type="tertiary" size="medium" icon={<Icon name="close" />} label="Cerrar menú" onClick={onCerrar} />
-      </div>
-      <Sidebar
-        items={items}
-        active={items.find((i) => i.id === seccion)?.label}
-        version={`Versión ${env.VERSION}`}
-        onSelect={(item: { ruta: string }) => {
-          navigate(item.ruta)
-          onCerrar()
-        }}
-      />
+    <div className="etf__rail">
+      <Sidebar items={items} currentId={actual} version={`Versión ${env.VERSION}`} onNavigate={navegar} />
     </div>
   )
 }

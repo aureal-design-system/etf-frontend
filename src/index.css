@@ -512,12 +512,13 @@ hr {
   --layout-content-top: 3.5rem; /* 56px: de y=72 a y=128 */
   --layout-content-bottom: 2rem; /* 32px */
 
-  /* Chrome. Los kits S y M coinciden (Header 72, Sidebar 152); el kit L
-     los lleva a 128 y 268, más abajo. Lo de adentro (controles de 54,
-     ítems de 110, texto de 16) lo resuelven header.css y sidebar.css con
-     el mismo corte de L. */
+  /* Chrome. Los kits S y M coinciden en el Header (72); el kit L lo
+     lleva a 128, más abajo. La Sidebar 2.0 es un rail de 76 en todos los
+     tamaños (ancho bloqueado en Figma, componentes/sidebar-especificacion.md
+     §5.1): expandida mide 260 pero va superpuesta y no cambia el layout.
+     Antes, con la Sidebar 1.0, eran 152 en S y M y 268 en L. */
   --layout-header-height: 4.5rem; /* 72px */
-  --layout-sidebar-width: 9.5rem; /* 152px */
+  --layout-sidebar-width: 4.75rem; /* 76px */
 
   /* Columnas de cada componente contenedor — kit M: Panel S 546 / M 1125
      / L 1704 = 4 / 8 / 12 columnas de la grilla M; Widget igual; Access
@@ -593,11 +594,9 @@ hr {
     --layout-content-top: 7.5rem; /* 120px: de y=128 a y=248 */
     --layout-content-bottom: 2.5rem; /* 40px */
 
-    /* Chrome del kit L: Header 2560 × 128 (935:6286) y Sidebar de 268
-       (16340:1406). El frame de grilla dibuja la Sidebar en 280: vale el
-       kit (Quick start/Quick Start.md §11.3). */
+    /* Chrome del kit L: Header 2560 × 128 (935:6286). La Sidebar 2.0
+       sigue en 76 (ver arriba). */
     --layout-header-height: 8rem; /* 128px */
-    --layout-sidebar-width: 16.75rem; /* 268px */
 
     /* Columnas en L — kit L (columna de 150, gutter 32): Panel S 514 = 3
        (decisión: se respeta el kit, aunque Widget S y Access Panel midan

@@ -9,7 +9,8 @@
  *             oscuro» (`ThemeToggle`) y «Cerrar sesión».
  *             `showHelp={false}`: no hay centro de ayuda propio.
  *             `showAvatar={false}`: el usuario opera por una entidad.
- *   SectionNav → el Sidebar del kit con el menú por rol (doc 01 §4).
+ *   SectionNav → el Sidebar 2.0 del kit con el menú por rol (doc 01 §4):
+ *             rail de 76 que se expande a 260 superpuesto.
  *   Sin Footer ni barra de jornada: pedido de diseño («sacá el footer de
  *   las pantallas y lo de abierta, miércoles, ventana abierta y hora
  *   simulada»). El estado de la ventana sigue en el subtítulo del Panel
@@ -25,21 +26,16 @@
  *
  * MOBILE (< 1280 está fuera del alcance del kit, Quick start §11.10: esto
  * es el mínimo para que la app se pueda usar, no un diseño de mobile)
- *   - < 768 (doc 02 §5): el Sidebar del kit pasa a un drawer de
- *     navegación desde la izquierda. Lo abre el botón «Abrir menú» (ícono
- *     `menu`, Circular Button del kit) que va antes de la marca; lo
- *     cierran su ✕, el velo (Backdrop del kit), Escape, elegir una
- *     sección o volver a un ancho de desktop. Mientras está abierto se
- *     comporta como el Drawer del kit (`useOverlayEffects`: foco atrapado,
- *     scroll bloqueado, foco de vuelta al botón).
+ *   - El menú es el mismo rail de 76 en todos los anchos. Su «Expandir
+ *     menú» lo abre superpuesto (260), que es lo que hacía el drawer de
+ *     navegación con el Sidebar 1.0 de 152 (doc 02 §5): ya no hace falta
+ *     un botón de menú en el Header ni un velo propio.
  *   - < 768 el Header se compacta: la marca queda en «ETF» y el Profile
  *     Chip muestra sólo el rol («AP ▾»). El resto del texto queda para el
  *     lector de pantalla y el menú del chip sigue mostrando el nombre
  *     completo. Por debajo de S, si los controles no entran en una fila
  *     (multi-rol con «Cambiar de rol»), pasan a una segunda fila del
  *     Header (header.css).
- *   En desktop (≥ 1280) no cambia nada: el botón de menú y el ✕ del
- *   drawer no se muestran y el estado del menú no se usa.
  */
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { Outlet, useLocation, useNavigate } from 'react-router'
@@ -52,8 +48,7 @@ import ClockControl from '../features/simulacion/ClockControl'
 import ConfirmDialog from '../shared/components/ConfirmDialog'
 import Icon from '../shared/components/Icon'
 import { useToast } from '../shared/components/Toaster'
-import { Alert, Backdrop, ButtonDropdown, CircularButton, Header, Modal } from '../shared/ui'
-import { CORTE_MENU_MOBILE } from './navigation'
+import { Alert, ButtonDropdown, Header, Modal } from '../shared/ui'
 import SectionNav from './SectionNav'
 import { useThemeToggle } from './ThemeToggle'
 
@@ -75,8 +70,6 @@ export default function Layout() {
   const toast = useToast()
   const tema = useThemeToggle()
   const [popover, setPopover] = useState(false)
-  // Drawer de navegación (sólo mobile, < 768). En desktop queda en false.
-  const [menu, setMenu] = useState(false)
   const shell = useRef<HTMLDivElement>(null)
   const [confirmar, setConfirmar] = useState<Confirmacion | null>(null)
   const [offline, setOffline] = useState(typeof navigator !== 'undefined' && !navigator.onLine)
@@ -85,16 +78,6 @@ export default function Layout() {
   const marcarLeida = useMarcarLeida()
   const lista = notificaciones.data ?? []
   const noLeidas = lista.filter((n) => !n.leida).length
-
-  // El drawer de navegación se cierra al cambiar de pantalla y si la
-  // ventana vuelve a un ancho con Sidebar fijo (no queda un velo colgado).
-  useEffect(() => setMenu(false), [ubicacion.pathname])
-  useEffect(() => {
-    const mobile = window.matchMedia(CORTE_MENU_MOBILE)
-    const alCambiar = () => !mobile.matches && setMenu(false)
-    mobile.addEventListener('change', alCambiar)
-    return () => mobile.removeEventListener('change', alCambiar)
-  }, [])
 
   // Alto real del Header en `--etf-alto-header`: en mobile puede tener dos
   // filas (multi-rol) y el popover de notificaciones se ancla debajo
@@ -185,28 +168,13 @@ export default function Layout() {
     <div className="screen-shell etf" ref={shell}>
       <Header
         logo={
-          <>
-            {/* Sólo mobile (< 768): en desktop `.etf__menu` no se muestra. */}
-            <span className="etf__menu">
-              <CircularButton
-                type="tertiary"
-                size="medium"
-                icon={<Icon name="menu" />}
-                label="Abrir menú"
-                aria-haspopup="dialog"
-                aria-expanded={menu}
-                aria-controls="etf-menu"
-                onClick={() => setMenu(true)}
-              />
+          /* Un solo hijo dentro del inline-flex de la marca: así el
+             espacio entre «ETF» y el resto no se pierde. */
+          <span className="etf__marca">
+            <span>
+              {MARCA.corta} <span className="etf__marca-resto">{MARCA.resto}</span>
             </span>
-            {/* Un solo hijo dentro del inline-flex de la marca: así el
-                espacio entre «ETF» y el resto no se pierde. */}
-            <span className="etf__marca">
-              <span>
-                {MARCA.corta} <span className="etf__marca-resto">{MARCA.resto}</span>
-              </span>
-            </span>
-          </>
+          </span>
         }
         showHelp={false}
         showAvatar={false}
@@ -233,8 +201,7 @@ export default function Layout() {
       )}
 
       <div className="screen-shell__content etf__body">
-        {menu && <Backdrop opacity={50} onClose={() => setMenu(false)} className="etf__velo" />}
-        <SectionNav abierto={menu} onCerrar={() => setMenu(false)} />
+        <SectionNav />
 
         <main className="etf__main" id="contenido">
           <div className="layout-content">
