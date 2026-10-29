@@ -10,9 +10,10 @@
  *   y lleva a la pantalla donde se actúa.»
  *
  * FICHA
- *   Actor: Emisor / AP / Caja · Objetivo: orientarse y actuar ·
+ *   Actor: Emisor / Caja (el AP tiene su Inicio: components/InicioAp,
+ *   Figma «HOME - AP») · Objetivo: orientarse y actuar ·
  *   Bloques: estado del día, «Para hoy» (máx. 5), PCF de hoy por ETF,
- *   contadores de órdenes · Acción primaria (AP): «Nueva orden».
+ *   contadores de órdenes.
  *
  * CHROME
  *   AppShell (Header, Sidebar active=Panel).
@@ -29,7 +30,6 @@
  *   PCF de hoy → Panel M + Card S por ETF (estado primero, en el Tag)
  *   Un único ETF → la tarjeta se completa con las 5 posiciones principales (Table estática)
  *   Contadores → Table S estática: Link por estado (abre Órdenes filtrado) · cantidad
- *   AP sin ETFs activos → Panel L + EmptyState M
  *
  * ESTADOS
  *   Cada bloque carga independiente (Skeleton) y, si falla, muestra su
@@ -41,35 +41,31 @@
  *   «Si no hay nada: "No tenés tareas pendientes por ahora." con link a Órdenes» → emptyState de la Table
  *   «tocar un contador abre Órdenes con ese filtro aplicado» → /ordenes?estado=…
  *   «Los eventos danger… muestran un banner persistente en el Panel hasta que se abren» (F09) → Alert
- *   «AP sin ETFs activos: explicación, quién la aprueba (Caja) y link a Cronograma» → EmptyState
  *
  * SUPUESTOS
  *   - Emisor con más de un ETF: «Órdenes de hoy» cuenta las del ETF activo
  *     (el mismo que muestra Órdenes, adonde lleva cada contador) y lo dice
  *     en el subtítulo. Si contara todos sus ETF, el número no coincidiría
  *     con la lista que abre.
- *   - «Nueva orden ▾» es un ButtonDropdown (tertiary) con Creación /
- *     Destrucción: el kit no tiene Button primary con opciones ← F01 «[Nueva orden ▾]».
  *
  * PENDIENTES FUNCIONALES ⚠️
  *   - Qué métricas de cumplimiento de horarios T0/T1 quiere ver negocio (F01, puntos abiertos).
  */
 import { useNavigate } from 'react-router'
+import InicioAp from '../components/InicioAp'
 import { useMarcarRechazoVisto } from '../../aps/hooks/useAps'
 import { useMarcarLeida, useNotificaciones } from '../../notificaciones/hooks/useNotificaciones'
 import { useContadores, usePcfDeHoy, useTareas } from '../hooks/usePanel'
 import { useEtfActivo } from '../../etf/hooks/useEtfActivo'
 import { useInstrumentos } from '../../etf/hooks/useInstrumentos'
-import { Alert, Button, ButtonDropdown, Card, Link, Panel, Table, Tag } from '../../../shared/ui'
+import { Alert, Button, Card, Link, Panel, Table, Tag } from '../../../shared/ui'
 import Icon from '../../../shared/components/Icon'
 import PageHeader from '../../../shared/components/PageHeader'
 import StatusBadge from '../../../shared/components/StatusBadge'
-import DisabledReason from '../../../shared/components/DisabledReason'
 import useIrA from '../../../shared/hooks/useIrA'
-import { Cargando, ErrorSeccion, Vacio } from '../../../shared/components/EstadoSeccion'
+import { Cargando, ErrorSeccion } from '../../../shared/components/EstadoSeccion'
 import { useAuth } from '../../auth/AuthProvider'
 import { useAhora } from '../../../core/clock'
-import { REGLAS } from '../../../domain/jornada/reglas'
 import { ESTADOS_PCF } from '../../../domain/pcf/estados'
 import { TONOS } from '../../../shared/components/tonos'
 import { fmtDiaLargoTitulo, fmtDuracion, fmtHora, fmtMonto, fmtNumero, fmtPct, isoFecha } from '../../../shared/format/format'
@@ -87,8 +83,14 @@ const CONTADORES = [
   { id: 'fallidas', label: 'Caídas o con falla total', estados: 'CAIDA,FALLA_TOTAL' },
 ]
 
+/** El AP tiene su propio Inicio (Figma «HOME - AP»); Emisor y Caja, el Panel de F01. */
 export default function PanelPage() {
-  const { rol, can, scope, pendientes } = useAuth()
+  const { rol } = useAuth()
+  return rol === 'AP' ? <InicioAp /> : <PanelConsulta />
+}
+
+function PanelConsulta() {
+  const { rol, can } = useAuth()
   const navigate = useNavigate()
   const irA = useIrA()
   const ahora = useAhora(30000)
@@ -107,53 +109,13 @@ export default function PanelPage() {
   const marcarLeida = useMarcarLeida()
   const marcarRechazoVisto = useMarcarRechazoVisto()
 
-  const sinAlcance = rol === 'AP' && scope('pcf.ver').length === 0
-  const pendiente = pendientes()[0]
   const criticas = (notificaciones.data ?? []).filter((n) => n.severidad === 'danger' && !n.leida && n.tipo === 'ORDEN')
 
   const subtitulo = `${fmtDiaLargoTitulo(isoFecha(ahora))} · ${textoVentana(v)}${v.fase === 'ABIERTA' ? ` (faltan ${fmtDuracion(v.restanteMs)})` : ''}`
 
-  const accionPrincipal =
-    rol === 'AP' && !sinAlcance ? (
-      v.abierta ? (
-        <ButtonDropdown
-          label="Nueva orden"
-          options={['Orden de creación', 'Orden de destrucción']}
-          onSelect={(o) => navigate(o === 'Orden de creación' ? '/ordenes/nueva/creacion' : '/ordenes/nueva/destruccion')}
-        />
-      ) : (
-        <DisabledReason type="primary" motivo={`Las órdenes se cargan de ${REGLAS.VENTANA_APERTURA} a ${REGLAS.VENTANA_CIERRE} de días hábiles.`}>
-          Nueva orden
-        </DisabledReason>
-      )
-    ) : null
-
-  if (sinAlcance) {
-    return (
-      <>
-        <PageHeader titulo="Inicio" subtitulo={subtitulo} />
-        <Panel size="L" title="Todavía no podés operar">
-          <div className="etf-estado-centrado">
-            <Vacio
-              ilustracion="no event"
-              titulo={pendiente ? `Tu autorización como AP en ${pendiente.etfId} está pendiente` : 'No tenés ETFs activos como AP'}
-              descripcion={
-                pendiente
-                  ? `Tu autorización como AP en ${pendiente.etfId} está pendiente de aprobación de Caja. Cuando se apruebe vas a poder ver el PCF y cargar órdenes.`
-                  : 'Para operar, el Emisor de un ETF tiene que solicitar tu autorización y Caja aprobarla.'
-              }
-              accion="Ver cronograma"
-              onAccion={() => navigate('/cronograma')}
-            />
-          </div>
-        </Panel>
-      </>
-    )
-  }
-
   return (
     <>
-      <PageHeader titulo="Inicio" subtitulo={subtitulo} acciones={accionPrincipal} />
+      <PageHeader titulo="Inicio" subtitulo={subtitulo} />
 
       {criticas.map((n) => (
         <div className="layout-span-12" key={n.id}>

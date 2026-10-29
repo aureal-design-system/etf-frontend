@@ -67,7 +67,8 @@ Los datos de la API mock (órdenes, autorizaciones, PCF cargados, notificaciones
 | F00 | `/login` | Login temporal + usuarios de prueba | Header, Panel, Input (`inputProps` password), Checkbox, Button, Card S clickeable, Tag, Alert |
 | F00 | `/seleccionar-rol` | Elegir rol (multi-rol) | Panel, Radiobutton, Checkbox, Button |
 | F00 | `/acceso-denegado` · `*` | Acceso denegado · 404 | ErrorState (`no access`, `error 404`) |
-| F01 | `/panel` | Panel por rol | Alert (alertas críticas), Panel M/S, Card S, Link, Button, ButtonDropdown, Table, EmptyState |
+| F01 | `/panel` | Panel de Emisor y Caja | Alert (alertas críticas), Panel M/S, Card S, Link, Button, Table, EmptyState |
+| F01 | `/panel` (AP) | Inicio del AP (Figma «HOME - AP» 2431:15822): estado del día, «Requiere tu atención», «Agenda de hoy», órdenes recientes; variante sin PCF (A1) | Input selector, Button, Alert, StatusSummary, Panel M/S + ActionList / StatusTracker, Table, NuevaOrdenModal, OrdenModal |
 | F02 | `/pcf`, `/pcf/:etfId` | PCF del día | Table (búsqueda, orden), Panel, Alert, Tag, ButtonDropdown (ETF, Descargar) |
 | F02 | `/pcf/:etfId/version/:pcfId` | Versión histórica (lectura) | Ídem + Alert «No es el vigente» |
 | F02 | `/pcf/:etfId/historial` | Historial de PCF | Table (filtros fecha desde/hasta + estado, fila clickeable) |
@@ -159,6 +160,7 @@ Hechos en el design system (`src/components/ui` del repo) y copiados acá (`src/
 | `Input` | Modo selector: con `options` + `inputProps.readOnly`, tocar el campo (o Enter / Espacio / ↓) abre el panel | «ETF activo» del PCF del AP: un select con label |
 | `Table` | Con `pagination={false}` se muestran todas las filas | Antes ocultaba el paginador pero seguía cortando en `pageSize`: las filas de más se perdían |
 | `Accordion` | `inert` por la propiedad del DOM | Con React 19 la cadena vacía (el truco de React 18) dejaba de aplicarse; ahora anda igual en las dos versiones |
+| `Table` | Estática (`interactive={false}`) con `rowActions`: la columna de acciones también es fija a la derecha, con su sombra al scrollear | «Mis órdenes recientes» del Inicio del AP (Figma «TableTH · fija», 2388:5249): la columna se iba con el scroll horizontal |
 
 ---
 

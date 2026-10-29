@@ -1,0 +1,174 @@
+/* ===================================================================
+   AUREAL — Status Tracker (propuesta · Experimental v0.1)
+   Spec: componentes/status-tracker-especificacion.md
+   Figma: `Status tracker` 22150:730 · `Status tracker / Etapa` 22150:729
+
+   Lista de solo lectura con las etapas de un proceso. Sin interacción
+   y sin color de acento. Cada etapa: indicador (punto + conector) a la
+   izquierda y contenido (nombre + Tag + detalle) a la derecha.
+
+   El componente no tiene fondo propio: va sobre la superficie que lo
+   contenga (en el kit, un Widget o una Table).
+   =================================================================== */
+
+/* ===================================================================
+   TOKENS — uno por modo, leídos de las variables de Figma con
+   `use_figma` (valuesByMode):
+
+     Variable                 Uso                       darkMode          lightMode
+     progressBar/icon/success punto y conector completo color/green/600   color/green/600
+     alert/icon/informative   anillo «en curso»         color/cyan/500    color/cyan/500
+     alert/icon/error         punto «con error»         color/red/500     color/red/600
+     divider/primary          anillo «pendiente» y      color/neutral/50  color/blue/900
+                              conector no completado
+     primary                  nombre de la etapa        color/neutral/50  color/blue/900
+     secondary                etapa pendiente, detalle  color/neutral/500 color/neutral/500 ⚠️
+
+   ⚠️ `secondary` va por `--typography-secondary` del kit (neutral-400 en
+   oscuro, neutral-600 en claro), que se aparta de la tabla para pasar
+   AA — Quick Start §10.6.
+
+   Los puntos del archivo fuente son SVG con el color escrito a mano
+   (#0E960E, #0183D9, #FDFDFD, #E7272B): quedaban fijos en el modo
+   oscuro. Se dibujan con CSS con la MISMA geometría —círculo lleno de
+   24, anillo de 6 sobre radio 9, anillo de 2 sobre radio 11— y el color
+   por token, para que sigan al tema.
+   =================================================================== */
+
+:root,
+[data-theme='light'] {
+  --status-tracker-success: var(--color-green-600);
+  --status-tracker-informative: var(--color-cyan-500);
+  --status-tracker-error: var(--color-red-600);
+}
+
+[data-theme='dark'] {
+  --status-tracker-success: var(--color-green-600);
+  --status-tracker-informative: var(--color-cyan-500);
+  --status-tracker-error: var(--color-red-500);
+}
+
+.status-tracker {
+  /* Alias que cambian por modo: sobre el selector del componente para
+     que sigan al `data-theme` de su contenedor (Quick Start §10.2). */
+  --status-tracker-neutral: var(--divider-primary);
+  --status-tracker-typography-primary: var(--typography-primary);
+  --status-tracker-typography-secondary: var(--typography-secondary);
+
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  width: 100%;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+/* — Etapa — flex, gap 16. */
+.status-tracker__step {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--spacing-16);
+  margin: 0;
+}
+
+/* Indicador: columna que se estira al alto de la etapa; el conector
+   crece para llegar al punto de la siguiente. Gap 6. */
+.status-tracker__indicator {
+  display: flex;
+  flex-direction: column;
+  flex-shrink: 0;
+  align-items: center;
+  align-self: stretch;
+  gap: 0.375rem; /* 6px — el symbol lo escribe suelto; sin token en la escala */
+}
+
+.status-tracker__dot {
+  box-sizing: border-box;
+  flex-shrink: 0;
+  width: var(--icons-size-24);
+  height: var(--icons-size-24);
+  border-radius: var(--radius-size-9999);
+}
+
+.status-tracker__connector {
+  flex: 1 0 0;
+  width: var(--border-weight-2);
+  min-height: var(--spacing-24);
+  background-color: var(--status-tracker-neutral);
+}
+
+/* — Contenido — columna, gap 6, padding-bottom 20. */
+.status-tracker__content {
+  display: flex;
+  flex: 1 1 0;
+  flex-direction: column;
+  gap: 0.375rem; /* 6px */
+  min-width: 0;
+  padding-block-end: var(--spacing-20);
+}
+
+/* montserrat/16px/semibold */
+.status-tracker__title {
+  margin: 0;
+  color: var(--status-tracker-typography-primary);
+  font-family: var(--typography-family-montserrat);
+  font-size: var(--typography-size-16);
+  font-weight: var(--typography-weight-semibold);
+  line-height: var(--typography-line-height-1-5);
+  letter-spacing: var(--typography-letter-spacing-3);
+  overflow-wrap: anywhere;
+}
+
+/* Meta: Tag + detalle, envuelve con gap 4 vertical / 8 horizontal. */
+.status-tracker__meta {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--spacing-4) var(--spacing-8);
+}
+
+/* lato/14px/regular, secondary. En el symbol es `nowrap`; acá envuelve
+   (Quick Start §12.2: ningún texto se corta). */
+.status-tracker__detail {
+  min-width: 0;
+  color: var(--status-tracker-typography-secondary);
+  font-family: var(--typography-family-lato);
+  font-size: var(--typography-size-14);
+  font-weight: var(--typography-weight-regular);
+  line-height: var(--typography-line-height-1-5);
+  letter-spacing: var(--typography-letter-spacing-3);
+  overflow-wrap: anywhere;
+}
+
+/* — Estados — */
+
+/* Completado: punto lleno + conector del mismo verde (el tramo ya
+   recorrido del proceso). */
+.status-tracker__step--completado .status-tracker__dot {
+  background-color: var(--status-tracker-success);
+}
+
+.status-tracker__step--completado .status-tracker__connector {
+  background-color: var(--status-tracker-success);
+}
+
+/* En curso: anillo de 6px (trazo de 6 sobre radio 9 → de 6 a 12). */
+.status-tracker__step--en-curso .status-tracker__dot {
+  border: 0.375rem var(--border-style-solid) var(--status-tracker-informative); /* 6px */
+}
+
+/* Pendiente: anillo de 2px (trazo de 2 sobre radio 11 → de 10 a 12) y
+   el nombre en secondary. */
+.status-tracker__step--pendiente .status-tracker__dot {
+  border: var(--border-weight-2) var(--border-style-solid) var(--status-tracker-neutral);
+}
+
+.status-tracker__step--pendiente .status-tracker__title {
+  color: var(--status-tracker-typography-secondary);
+}
+
+/* Con error: punto lleno rojo. */
+.status-tracker__step--error .status-tracker__dot {
+  background-color: var(--status-tracker-error);
+}

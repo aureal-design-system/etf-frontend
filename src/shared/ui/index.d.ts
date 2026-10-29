@@ -45,6 +45,14 @@ export const FilterChip: Componente
 export const ProfileChip: Componente
 export const ChipCarrusel: Componente
 export const DataBox: Componente
+export const StatusSummary: Componente
+export const STATUS_SUMMARY_STATES: any
+export const StatusTracker: Componente
+export const StatusTrackerStep: Componente
+export const STATUS_TRACKER_STATES: any
+export const ActionList: Componente
+export const ActionListItem: Componente
+export const ACTION_LIST_URGENCIES: any
 export const Table: Componente
 export const TableTH: Componente
 export const TableTC: Componente

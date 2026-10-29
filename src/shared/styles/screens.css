@@ -1595,3 +1595,72 @@
     grid-template-columns: minmax(0, 1fr);
   }
 }
+
+/* ─── Inicio del AP (Figma «HOME - AP», 2431:15822) ──────────────── */
+
+/* Estado del día: cuatro Status Summary en fila (24 entre ellos, el
+   gutter de la grilla), del mismo alto como en el diseño. Se acomodan
+   por el ancho REAL del contenido (container query), no por el de la
+   ventana: siguen en fila mientras cada uno tenga su mínimo de kit
+   (280); si no entran, 2 × 2; en un ancho de teléfono, uno debajo del otro. */
+.etf-inicio-ap__resumen {
+  container-type: inline-size;
+}
+
+.etf-inicio-ap__resumen-grilla {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: var(--grid-gutter);
+}
+
+/* El ancho lo pone la columna, como un Panel en `.layout-grid`: el
+   Status Summary pierde su ancho de kit (320) y su mínimo (280). */
+.etf-inicio-ap__resumen-grilla > .status-summary {
+  width: auto;
+  min-width: 0;
+}
+
+/* Literales: las custom properties no funcionan en la condición.
+   74.5rem = 4 × 280 + 3 × 24 · 36.5rem = 2 × 280 + 24. */
+@container (width < 74.5rem) {
+  .etf-inicio-ap__resumen-grilla {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+@container (width < 36.5rem) {
+  .etf-inicio-ap__resumen-grilla {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+/* «Requiere tu atención» y «Agenda de hoy»: los dos Panel del mismo
+   alto, como en el diseño (la grilla alinea al inicio por defecto). */
+.etf-inicio-ap__columna {
+  align-self: stretch;
+}
+
+.etf-inicio-ap__columna > .panel {
+  flex: 1 1 auto;
+}
+
+/* «Ver pendientes»: al pie de la Action List, a la derecha (donde el kit
+   pone la acción de cada ítem). */
+.etf-inicio-ap__pie {
+  display: flex;
+  justify-content: flex-end;
+  padding-block-start: var(--spacing-16);
+}
+
+/* Mobile (< 768): el selector de ETF ocupa el ancho y «Nueva orden»
+   queda debajo. */
+@media (width < 48rem) {
+  .etf-inicio-ap__acciones {
+    width: 100%;
+  }
+
+  .etf-inicio-ap__acciones > .etf-pcf-ap__etf {
+    flex: 1 1 100%;
+    width: auto;
+  }
+}

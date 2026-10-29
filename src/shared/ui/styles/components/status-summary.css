@@ -1,0 +1,177 @@
+/* ===================================================================
+   AUREAL — Status Summary (v2, propuesta)
+   Spec: componentes/status-summary-especificacion.md
+   Figma: `Status Summary · v2 (propuesta)`, nodo 22253:105621
+
+   Tarjeta de estado de un sistema o proceso: indicador decorativo +
+   Tag de estado + valor clave opcional + pie con actualización y
+   acción. Dos tamaños: M (completo) y S (una fila).
+
+   Reutiliza sin cambios: Badge system xs (el `_SystemStateS` de 8px),
+   Tag, Divider primary y Link accent medium.
+   =================================================================== */
+
+/* ===================================================================
+   TOKENS — uno por modo, leídos de las variables de Figma con
+   `use_figma` (valuesByMode de cada variable del nodo):
+
+     Variable                       darkMode          lightMode
+     dashboard/background/primary   color/blue/800    color/neutral/50
+     primary   (título, valor, …)   color/neutral/50  color/blue/900
+     divider/primary                color/neutral/50  color/blue/900
+
+   El indicador usa `badge/background/*` y el Tag `tag/*`: los dos dan
+   el mismo valor en los dos modos y ya viven en badge.css y tag.css.
+
+   `primary` va por el alias `--typography-primary` y se declara sobre
+   el selector del componente (regla del congelamiento, Quick Start
+   §10.2): así sigue al `data-theme` del contenedor donde esté.
+   =================================================================== */
+
+:root,
+[data-theme='light'] {
+  --status-summary-background: var(--color-neutral-50);
+}
+
+[data-theme='dark'] {
+  --status-summary-background: var(--color-blue-800);
+}
+
+.status-summary {
+  --status-summary-typography: var(--typography-primary);
+
+  display: flex;
+  box-sizing: border-box;
+  /* 320 es el ancho del symbol; 280 su `min-width`. Fuera de una
+     grilla conserva el ancho del kit; adentro de una columna más angosta
+     que 320 se ajusta a ella sin bajar de 280. */
+  width: 20rem; /* 320px */
+  min-width: min(17.5rem, 100%); /* 280px */
+  max-width: 100%;
+  border-radius: var(--radius-size-12);
+  background-color: var(--status-summary-background);
+  color: var(--status-summary-typography);
+  font-family: var(--typography-family-lato);
+  font-size: var(--typography-size-14);
+  font-weight: var(--typography-weight-regular);
+  line-height: var(--typography-line-height-1-5);
+  letter-spacing: var(--typography-letter-spacing-3);
+}
+
+/* Los textos del componente no traen márgenes propios: el ritmo lo
+   ponen los gaps del symbol. */
+.status-summary :where(h1, h2, h3, h4, h5, h6, p) {
+  margin: 0;
+  color: inherit;
+  font: inherit;
+  letter-spacing: inherit;
+}
+
+/* — Size=M — padding 20, gap 12, columna. */
+.status-summary--M {
+  flex-direction: column;
+  align-items: flex-start;
+  gap: var(--spacing-12);
+  padding: var(--spacing-20);
+}
+
+/* Encabezado: indicador (8×8 con 6px arriba, centrado en la primera
+   línea de 21px del título) + títulos. Gap 8. */
+.status-summary__header {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--spacing-8);
+  width: 100%;
+}
+
+.status-summary__indicator-slot {
+  display: flex;
+  flex-shrink: 0;
+  /* 6px: el symbol lo escribe suelto (`pt-[6px]`), sin variable, y la
+     escala de spacing no tiene 6. Literal con comentario, como Link. */
+  padding-block-start: 0.375rem;
+}
+
+.status-summary__indicator {
+  flex-shrink: 0;
+}
+
+.status-summary__titles {
+  display: flex;
+  flex: 1 1 0;
+  flex-direction: column;
+  gap: var(--spacing-2);
+  min-width: 0;
+}
+
+/* lato/14px/semibold */
+.status-summary .status-summary__title {
+  font-weight: var(--typography-weight-semibold);
+  overflow-wrap: anywhere;
+}
+
+/* lato/14px/regular — Quick Start §12.2: el texto envuelve, nunca se corta. */
+.status-summary__subtitle,
+.status-summary__description {
+  width: 100%;
+  overflow-wrap: anywhere;
+}
+
+/* montserrat/24px/semibold */
+.status-summary .status-summary__value {
+  width: 100%;
+  font-family: var(--typography-family-montserrat);
+  font-size: var(--typography-size-24);
+  font-weight: var(--typography-weight-semibold);
+  line-height: var(--typography-line-height-1-5);
+  letter-spacing: var(--typography-letter-spacing-6);
+  overflow-wrap: anywhere;
+}
+
+/* Pie: Divider + gap 8 + fila de actualización y acción. */
+.status-summary__footer {
+  display: flex;
+  flex-direction: column;
+  gap: var(--spacing-8);
+  width: 100%;
+}
+
+/* La fila envuelve (flex-wrap + row-gap 8 del symbol): si la
+   actualización y el link no entran juntos, el link baja y queda
+   alineado a la derecha, que es donde el kit pide la acción. */
+.status-summary__footer-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  row-gap: var(--spacing-8);
+  column-gap: var(--spacing-8);
+  width: 100%;
+}
+
+.status-summary__updated {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.status-summary__action {
+  margin-inline-start: auto;
+}
+
+/* — Size=S — una fila: indicador + título (crece y envuelve) + Tag.
+   Padding 12 / 20, gap 8, centrado vertical. */
+.status-summary--S {
+  align-items: center;
+  gap: var(--spacing-8);
+  padding: var(--spacing-12) var(--spacing-20);
+}
+
+.status-summary--S .status-summary__title {
+  flex: 1 1 0;
+  min-width: 0;
+}
+
+/* El Tag se alinea solo al inicio (tag.css): en S va centrado con la fila. */
+.status-summary--S .status-summary__tag {
+  align-self: center;
+}

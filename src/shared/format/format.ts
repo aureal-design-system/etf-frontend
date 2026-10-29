@@ -74,6 +74,35 @@ export const fmtHora = (isoOrDate) => {
   const d = aDate(isoOrDate)
   return `${pad(d.getHours())}:${pad(d.getMinutes())}`
 }
+const MESES = ['enero', 'febrero', 'marzo', 'abril', 'mayo', 'junio', 'julio', 'agosto', 'septiembre', 'octubre', 'noviembre', 'diciembre']
+const MESES_CORTOS = ['ene.', 'feb.', 'mar.', 'abr.', 'may.', 'jun.', 'jul.', 'ago.', 'sep.', 'oct.', 'nov.', 'dic.']
+
+/** `14 de octubre de 2026` (Inicio del AP, Figma 2388:5081). */
+export const fmtFechaLarga = (iso) => {
+  if (!iso) return '—'
+  const d = aDate(iso)
+  return `${d.getDate()} de ${MESES[d.getMonth()]} de ${d.getFullYear()}`
+}
+/** `miércoles 14 de octubre de 2026` */
+export const fmtDiaFechaLarga = (iso) => (iso ? `${DIAS[aDate(iso).getDay()]} ${fmtFechaLarga(iso)}` : '—')
+/** `14 oct. 2026` */
+export const fmtFechaMes = (iso) => {
+  if (!iso) return '—'
+  const d = aDate(iso)
+  return `${d.getDate()} ${MESES_CORTOS[d.getMonth()]} ${d.getFullYear()}`
+}
+/**
+ * `9:42 a.m.` / `6:00 p.m.` — la hora como la escribe el Inicio del AP
+ * (Figma 2388:5081). Acepta una fecha ISO, un Date o una hora `HH:mm`
+ * (las de `REGLAS`). El resto de la app sigue en 24 h (`fmtHora`).
+ */
+export const fmtHora12 = (valor) => {
+  if (!valor) return '—'
+  const d = typeof valor === 'string' && /^\d{1,2}:\d{2}$/.test(valor) ? aDate(`2000-01-01T${valor}`) : aDate(valor)
+  const h = d.getHours()
+  return `${h % 12 || 12}:${pad(d.getMinutes())} ${h < 12 ? 'a.m.' : 'p.m.'}`
+}
+
 /** `14/10/2026 11:05` */
 export const fmtFechaHora = (iso) => (iso ? `${fmtFecha(iso)} ${fmtHora(iso)}` : '—')
 /** `14/10 11:05` */

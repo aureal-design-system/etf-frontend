@@ -705,7 +705,14 @@ export default function Table({
             )}
           </TableTH>
         ) : (
-          <th scope="col" className="table__th table__th--center table__th--acciones">
+          // Estática con acciones de fila: la columna también queda fija (Figma
+          // «TableTH · fija», 2388:5249), sin el ⊕ de configuración.
+          <th
+            scope="col"
+            className={['table__th', 'table__th--center', 'table__th--acciones', conAcciones && 'table__cell--sticky']
+              .filter(Boolean)
+              .join(' ')}
+          >
             <span className="table__sort table__sort--static">
               <span className="table__th-label">{rowActionsHeader}</span>
             </span>
@@ -848,7 +855,7 @@ export default function Table({
           ))}
           {conUltima && (
             <td
-              className={['table__cell', 'table__cell--actions', interactive && 'table__cell--sticky']
+              className={['table__cell', 'table__cell--actions', (interactive || conAcciones) && 'table__cell--sticky']
                 .filter(Boolean)
                 .join(' ')}
             >

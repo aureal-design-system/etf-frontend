@@ -53,6 +53,9 @@
 @import './components/pagination.css';
 @import './components/table.css';
 @import './components/popover.css';
+@import './components/status-summary.css';
+@import './components/status-tracker.css';
+@import './components/action-list.css';
 
 /* Navegación */
 @import './components/breadcrumb.css';
