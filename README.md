@@ -82,7 +82,7 @@ Los datos de la API mock (órdenes, autorizaciones, PCF cargados, notificaciones
 | F08 | `/cronograma` | Cronograma T0 → T1 + cuentas | Panel, Switch, Tag |
 | F09 | `/notificaciones` + campana | Centro de notificaciones | NotificationModal (popover), Tabs, Table |
 
-Chrome en todas las pantallas internas: **Header** (marca en texto, «Cambiar de rol» para multi-rol, campana, hora simulada en modo mock, Profile Chip con el nombre y el rol activo, «Modo oscuro» y «Cerrar sesión») → **Sidebar** por rol (con contador de pendientes para Caja y la versión al pie). Sin Footer ni barra de jornada. Funciona en modo claro y oscuro.
+Chrome en todas las pantallas internas: **Header** (marca en texto, «Cambiar de rol» para multi-rol, campana, hora simulada en modo mock, Profile Chip con el nombre y el rol activo, «Modo oscuro» y «Cerrar sesión») → **Sidebar 2.0** por rol: rail de 76 px que se expande a 260 superpuesto, con PCF y Órdenes como secciones (PCF del día · Historial; Órdenes · Historial) que en el rail abren su flyout, contador de pendientes para Caja y la versión al pie. Sin Footer ni barra de jornada. Funciona en modo claro y oscuro.
 
 Cada pantalla trae en su cabecera la ficha de la skill `aureal-front-generate`: requerimiento textual, trazabilidad, supuestos con su origen, piezas sin componente y pendientes.
 
@@ -208,7 +208,7 @@ El modal «Nueva orden» también sigue la hora: avisa cuando la ventana está p
 | F03 «Combobox con opciones deshabilitadas y motivo» | Searchbar + Radiobutton por candidato, con el motivo debajo | El ComboBox del kit es multiselección con checkbox y no deshabilita opciones con motivo. **Pedido al kit.** |
 | F00 «mostrar contraseña con `aria-pressed`» | No está | No está en el diseño del login (Figma 2050:6149) y el Input del kit no tiene esa acción. **Pedido al kit.** |
 | F00 «tarjetas seleccionables» (rol) | Radiobutton | El kit no tiene Card con selección de radio. |
-| doc 02 §5 Mobile (< 768) | No implementado | Debajo de 1280 px no es alcance del kit (Quick Start §11.10). Las tablas usan la forma compacta propia de la Table del kit. ⚠️ Pendiente con diseño. |
+| doc 02 §5 Mobile (< 768) | Parcial | Debajo de 1280 px no es alcance del kit (Quick Start §11.10). «El menú pasa a un drawer con botón `menu`»: con el Sidebar 2.0 el menú es el rail de 76 en todos los anchos y su «Expandir menú» lo abre superpuesto, que cumple ese papel (antes había un drawer propio para el Sidebar 1.0 de 152). Las tablas usan la forma compacta propia de la Table del kit. ⚠️ Pendiente con diseño. |
 | doc 02 §8 tooltip de glosario la primera vez | No implementado | ⚠️ Pendiente: definir con negocio el glosario (PCF, UMC, NAV, DVP…). |
 | doc 02 «carpetas `base.css`, `utilities.css`» | `style.css` del kit + `screens.css` | Los tokens y la base son los del kit AUREAL. |
 

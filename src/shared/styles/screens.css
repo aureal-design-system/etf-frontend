@@ -195,21 +195,18 @@
    Por debajo de 1280 (S) la app está fuera del alcance del kit (Quick
    start §11.1 y §11.10). Esto es el MÍNIMO para poder usarla en una
    tablet o un teléfono sin scroll horizontal de la página, no un diseño
-   de mobile. En desktop (≥ 1280) no aplica nada: el botón de menú y el ✕
-   del drawer no se muestran y el resto vive dentro del `@media`.
+   de mobile. En desktop (≥ 1280) no aplica nada: el resto vive dentro
+   del `@media`. El menú es el mismo rail de 76 (Sidebar 2.0) en todos los
+   anchos: su «Expandir menú» lo abre superpuesto, que es lo que hacía el
+   drawer de navegación con el Sidebar 1.0 de 152 (doc 02 §5).
    Ver la cabecera de layouts/Layout.tsx y layouts/SectionNav.tsx. */
 
-.etf__menu,
-.etf__rail-cierre,
-.etf__velo,
 .etf__perfil-rol {
   display: none;
 }
 
-/* < 768 (doc 02 §5: «Mobile (< 768 px): el menú pasa a un drawer con
-   botón `menu`»). Mismo literal que `CORTE_MENU_MOBILE`
-   (layouts/navigation.ts): las custom properties no funcionan en la
-   condición de @media. */
+/* < 768. Literal: las custom properties no funcionan en la condición
+   de @media. */
 @media (width < 48rem) {
   /* Grilla de mobile de la fuente (Quick start §11.10): margen y gutter
      de 16 y UNA sola columna de contenido. Los tokens de grilla se
@@ -232,11 +229,7 @@
     padding-block-start: var(--spacing-24);
   }
 
-  /* — Header compacto: botón de menú, marca «ETF» y chip con el rol — */
-  .etf__menu {
-    display: inline-flex;
-  }
-
+  /* — Header compacto: marca «ETF» y chip con el rol — */
   /* Lo que se saca de la vista sigue para el lector de pantalla (mismas
      declaraciones que `.visually-hidden`, style.css). El menú del Profile
      Chip muestra el nombre completo: el cambio es sólo DENTRO del chip,
@@ -257,53 +250,6 @@
     clip: rect(0, 0, 0, 0);
     white-space: nowrap;
     border: 0;
-  }
-
-  /* — Drawer de navegación: el Sidebar del kit entra desde la izquierda,
-     sobre el velo (Backdrop del kit, z-index 40), como el Drawer (41). — */
-  .etf__body {
-    grid-template-columns: minmax(0, 1fr);
-  }
-
-  .etf__rail {
-    position: fixed;
-    inset-block: 0;
-    inset-inline-start: 0;
-    z-index: 41;
-    display: flex;
-    flex-direction: column;
-    height: 100dvh;
-    background-color: var(--sidebar-background);
-    translate: -100% 0;
-    visibility: hidden;
-    transition: translate var(--motion-base), visibility var(--motion-base);
-  }
-
-  .etf__rail--abierto {
-    translate: 0 0;
-    visibility: visible;
-    box-shadow: var(--glow-level-1);
-  }
-
-  /* El ✕ ocupa el lugar del botón de menú: misma altura que el Header y
-     el mismo margen de 16. */
-  .etf__rail-cierre {
-    display: flex;
-    align-items: center;
-    flex-shrink: 0;
-    height: var(--layout-header-height);
-    padding-inline: var(--spacing-16);
-  }
-
-  /* Dentro del drawer el alto lo reparte el flex (el kit usa 100%). */
-  .etf__rail > .sidebar {
-    flex: 1 1 0%;
-    min-height: 0;
-    height: auto;
-  }
-
-  .etf__velo {
-    display: block;
   }
 
   /* El popover de notificaciones (400 de ancho) no entra: va de margen a
@@ -351,12 +297,6 @@
 
   .etf-notificaciones-popover > .notification-modal {
     min-height: 0;
-  }
-}
-
-@media (width < 48rem) and (prefers-reduced-motion: reduce) {
-  .etf__rail {
-    transition: none;
   }
 }
 

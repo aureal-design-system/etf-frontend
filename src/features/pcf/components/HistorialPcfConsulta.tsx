@@ -9,8 +9,8 @@
  * REQUERIMIENTO
  *   HU-1.7 «Ruta: Inicio > PCF > Historial.» «El usuario visualiza los PCF de
  *   los últimos 7 días hábiles del ETF activo y puede ver el detalle de cada
- *   uno.» Se llega desde el menú: PCF › Historial (panel de segundo nivel
- *   del Sidebar del kit), desde «Ver historial de PCF» de «PCF del día» y,
+ *   uno.» Se llega desde el menú: PCF › Historial (sección del Sidebar
+ *   del kit), desde «Ver historial de PCF» de «PCF del día» y,
  *   en Caja, desde «Ver historial» junto al selector de ETF.
  *
  * CONTENIDO

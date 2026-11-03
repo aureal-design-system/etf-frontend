@@ -8,8 +8,8 @@
  * REQUERIMIENTO
  *   «Mejor armalo en una subsección de PCF de Historial que se llame así y
  *   tenga un filtrado hasta 7 días hábiles. Así que sí, en otra página al
- *   final.» Se llega desde el menú: PCF › Historial (panel de segundo nivel
- *   del Sidebar del kit).
+ *   final.» Se llega desde el menú: PCF › Historial (sección del Sidebar
+ *   del kit).
  *
  * CONTENIDO
  *   Migas «Inicio › PCF › Historial» · «Historial de PCF» + «ETF · nombre ·
