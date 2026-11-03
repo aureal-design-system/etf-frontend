@@ -86,15 +86,15 @@ const glifo = (size, path) => {
   return Glifo
 }
 
-/** `16px/compress-horizontal` (22237:2): «Contraer menú». */
+/** `24px/compress-horizontal` (22039:22224): «Contraer menú». */
 const ContraerGlyph = glifo(
-  16,
-  'M6.57143 3H7.71429L7.71429 13H6.57143L6.57143 3ZM8.28571 3H9.42857V13H8.28571V3ZM2 7.375H3.82857L2.91429 6.375L3.71429 5.5L6 8L3.71429 10.5L2.91429 9.625L3.8 8.625H2V7.375ZM10 8L12.2857 5.5L13.0857 6.375L12.1714 7.375H14V8.625H12.1714L13.0857 9.625L12.2857 10.5L10 8Z',
+  24,
+  'M9.61905 4H11.5238L11.5238 20H9.61905L9.61905 4ZM12.4762 4H14.381V20H12.4762L12.4762 4ZM2 11H5.04762L3.52381 9.4L4.85714 8L8.66667 12L4.85714 16L3.52381 14.6L5 13H2V11ZM15.3333 12L19.1429 8L20.4762 9.4L18.9524 11H22V13H18.9524L20.4762 14.6L19.1429 16L15.3333 12Z',
 )
-/** `16px/expand-horizontal` (22237:4): «Expandir menú». */
+/** `24px/expand-horizontal` (22039:22221): «Expandir menú». */
 const ExpandirGlyph = glifo(
-  16,
-  'M2 3L3.2 3V13H2V3ZM3.8 8L6.2 5.5L7.04 6.375L6.11 7.375L9.89 7.375L8.96 6.375L9.8 5.5L12.2 8L9.8 10.5L8.96 9.625L9.89 8.625H6.11L7.04 9.625L6.2 10.5L3.8 8ZM12.8 3H14V13H12.8V3Z',
+  24,
+  'M2 4H4V20H2V4ZM5 12L9 8L10.4 9.4L8.85 11H15.15L13.6 9.4L15 8L19 12L15 16L13.6 14.6L15.15 13H8.85L10.4 14.6L9 16L5 12ZM20 4H22V20H20V4Z',
 )
 /** `20px/keyboard_arrow_down`: sección cerrada. */
 const ChevronAbajoGlyph = glifo(20, 'M10 15L2 6.571L3.49105 5L10 11.858L16.509 5L18 6.571L10 15Z')
@@ -408,6 +408,8 @@ export default function Sidebar({
   showFooter = true,
   /** El flyout del rail muestra el nombre de la sección arriba (`Show Title`). */
   showFlyoutTitle = true,
+  /** Divider · Type=tertiary entre el toggle y el primer ítem (no está en Figma: pedido de producto). */
+  showToggleDivider = false,
   'aria-label': ariaLabel = 'Navegación principal',
   // 1.0: el scroll ahora es siempre el Scrollbar de AUREAL superpuesto.
   showScrollbar: _showScrollbar,
@@ -641,6 +643,11 @@ export default function Sidebar({
           >
             Contraer menú
           </Link>
+          {showToggleDivider && (
+            <div className="sidebar__toggle-divider">
+              <Divider type="tertiary" role="presentation" />
+            </div>
+          )}
         </div>
 
         <ScrollSuperpuesto className="sidebar__items">

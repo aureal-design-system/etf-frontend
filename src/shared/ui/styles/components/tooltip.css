@@ -267,12 +267,16 @@
   transform: translateY(-50%);
 }
 
+/* La base se mete 1px en la burbuja, como en Figma (caja de 8 en
+   `left: -7`, trazo de 7,333 contra la burbuja). Pegada justo al borde,
+   la unión quedaba antialiaseada en los dos lados y el glow del `filter`
+   se veía a través de ella, como una línea que cortaba la flecha. */
 .tooltip--Start .tooltip__arrow {
-  inset-inline-end: 100%;
+  inset-inline-end: calc(100% - var(--border-weight-1));
 }
 
 .tooltip--End .tooltip__arrow {
-  inset-inline-start: 100%;
+  inset-inline-start: calc(100% - var(--border-weight-1));
 }
 
 /* Girado en sentido horario, la punta que miraba abajo mira a la

@@ -62,9 +62,10 @@ export default function SectionNav() {
     navigate(item.href)
   }
 
+  // Un solo grupo, con el divisor entre «Contraer menú» e «Inicio».
   return (
     <div className="etf__rail">
-      <Sidebar items={items} currentId={actual} version={`Versión ${env.VERSION}`} onNavigate={navegar} />
+      <Sidebar items={items} showToggleDivider currentId={actual} version={`Versión ${env.VERSION}`} onNavigate={navegar} />
     </div>
   )
 }
