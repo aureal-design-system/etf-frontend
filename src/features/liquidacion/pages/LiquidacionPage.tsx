@@ -219,11 +219,11 @@ export default function LiquidacionPage() {
           ]}
           columns={[
             { id: 'id', header: 'Orden', cell: (r) => <strong>{r.id}</strong> },
-            { id: 'tipo', header: 'Tipo', type: 'status', accessor: (r) => TIPOS_ORDEN[r.tipo].label, cell: (r) => <TipoBadge tipo={r.tipo} /> },
+            { id: 'tipo', header: 'Tipo', align: 'center', type: 'status', accessor: (r) => TIPOS_ORDEN[r.tipo].label, cell: (r) => <TipoBadge tipo={r.tipo} /> },
             { id: 'etfId', header: 'ETF' },
             ...(conAp ? [{ id: 'ap', header: 'AP', accessor: (r) => r.apNombre }] : []),
             { id: 'umc', header: 'UMC', type: 'number' },
-            { id: 'estado', header: 'Estado', type: 'status', accessor: (r) => r.derivada.estado, cell: (r) => <EstadoOrden derivada={r.derivada} /> },
+            { id: 'estado', header: 'Estado', align: 'center', type: 'status', accessor: (r) => r.derivada.estado, cell: (r) => <EstadoOrden derivada={r.derivada} /> },
             { id: 'progreso', header: 'Progreso', type: 'number', sortValue: (r) => r.derivada.progreso.liquidadas / r.derivada.progreso.total, cell: (r) => `${r.derivada.progreso.liquidadas}/${r.derivada.progreso.total}` },
             { id: 'situacion', header: 'Situación', sortable: false, accessor: (r) => r.derivada.situacion, maxWidth: '28rem' },
           ]}

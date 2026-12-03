@@ -19,6 +19,7 @@ export interface Etf {
 /** Una especie de la canasta (composición del PCF). */
 export interface Especie {
   ticker: string
+  isin: string | null
   descripcion: string
   codigoCV: string
   nominalPorUmc: number | null

@@ -124,7 +124,7 @@ export default function AutorizacionesPage() {
         ]
       : [
           ...comunes,
-          { id: 'estado', header: 'Resultado', type: 'status', cell: (r) => <StatusBadge catalogo={ESTADOS_AUTORIZACION} estado={r.estado} /> },
+          { id: 'estado', header: 'Resultado', align: 'center', type: 'status', cell: (r) => <StatusBadge catalogo={ESTADOS_AUTORIZACION} estado={r.estado} /> },
           { id: 'resueltaAt', header: 'Resuelto', cell: (r) => (r.resueltaAt ? fmtFechaHoraCorta(r.resueltaAt) : '—'), sortValue: (r) => (r.resueltaAt ? aDate(r.resueltaAt).getTime() : null) },
           { id: 'resueltaPor', header: 'Por', cell: (r) => r.resueltaPor ?? '—' },
           { id: 'motivo', header: 'Motivo', cell: (r) => r.motivo ?? '—', maxWidth: '24rem' },

@@ -222,6 +222,7 @@ export default function HistorialPcfConsultaTabla({ rol, etf }: { rol: RolConsul
           {
             id: 'estado',
             header: 'Estado',
+            align: 'center',
             accessor: (r: FilaHistorial) => (r.vigente ? 'Vigente' : 'Histórico'),
             cell: (r: FilaHistorial) => (
               <Tag color={r.vigente ? 'green' : 'gray'} showIcon={false}>

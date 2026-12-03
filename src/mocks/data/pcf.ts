@@ -5,7 +5,8 @@
  * (operatoria suspendida, S6). El historial cubre el último mes hábil
  * con un reemplazo (reingesta forzada) y rechazos.
  *
- * Los precios son ficticios. Valor, % del portfolio, NAV y valor de
+ * Los precios, los ISIN (salvo los de ARGBL, que son los del diseño), las
+ * cuotapartes en circulación y el aforo son ficticios. Valor, % del portfolio, NAV y valor de
  * integración en cash NO se guardan: se calculan en `domain/pcfRules.js`
  * a partir de nominal × precio, igual que tendrá que llegar del backend.
  *
@@ -14,7 +15,7 @@
  * distribución), valuación y composición por especie. Endpoint y forma
  * de respuesta a definir con el orquestador.
  */
-import { esHabil } from '../../domain/jornada/calendario'
+import { esHabil, siguienteHabil } from '../../domain/jornada/calendario'
 import { aDate, isoFecha } from '../../shared/format/format'
 
 export const HOY_MOCK = '2026-10-14'
@@ -28,13 +29,24 @@ const MARGENES = [2, 2.5, 3]
 
 /* [ticker, descripción, código CV, nominal por UMC, precio de cierre, integrable en cash, margen %?] */
 const BASE = {
-  // El maquetado en alta del PCF del AP (Figma 2102:15287): mismos títulos,
-  // nominales, cierres y márgenes. `exactoHoy`: el 14/10 sin variación de
-  // precio, para que la pantalla muestre los valores del diseño
+  // El maquetado en alta del PCF del AP (Figma «Versión 2 · PCF del día
+  // (AP)», 2854:2152): mismos títulos, ISIN, nominales, cierres, márgenes,
+  // cuotapartes y aforo. `exactoHoy`: el 14/10 sin variación de precio,
+  // para que la pantalla muestre los valores del diseño
   // (canasta $ 242.630.500,00 · NAV/UMC $ 242.758.950,75).
   ARGBL: {
     cashComponentPorUmc: 128450.75,
+    totalCuotapartes: 1250000,
+    aforo: 10,
     exactoHoy: true,
+    isin: {
+      GGAL: 'ARP495251018',
+      YPFD: 'ARP9897X1319',
+      PAMP: 'ARP7464E1061',
+      BMA: 'ARP125991090',
+      VIST: 'US92837L1098',
+      LOMA: 'ARLOMA010019',
+    },
     especies: [
       ['GGAL', 'Grupo Financiero Galicia', '02510', 7200, 8312.5, true, 5],
       ['YPFD', 'YPF S.A.', '05614', 2400, 46180, true, 4],
@@ -46,6 +58,8 @@ const BASE = {
   },
   ARGTR: {
     cashComponentPorUmc: 12430,
+    totalCuotapartes: 2400000,
+    aforo: 10,
     especies: [
       ['GGAL', 'Grupo Financiero Galicia', '00534', 1200, 1326, true],
       ['YPFD', 'YPF', '00710', 800, 1620, false],
@@ -63,6 +77,8 @@ const BASE = {
   },
   BLZCD: {
     cashComponentPorUmc: -3120,
+    totalCuotapartes: 850000,
+    aforo: 15,
     especies: [
       ['AAPL', 'Apple Inc. (CEDEAR)', '08445', 79, 14250, true],
       ['MSFT', 'Microsoft Corp. (CEDEAR)', '08449', 71, 15900, true],
@@ -83,6 +99,8 @@ const BASE = {
   },
   ARGBND: {
     cashComponentPorUmc: 4210,
+    totalCuotapartes: 3100000,
+    aforo: 20,
     especies: [
       ['AL30', 'Bonar 2030 (ley local)', '05921', 2400, 715.5, true],
       ['GD30', 'Global 2030 (ley NY)', '81086', 2100, 742, true],
@@ -98,6 +116,9 @@ const BASE = {
   },
 }
 
+/** ISIN ficticio (12 caracteres) a partir del código CV, para los ETF sin ISIN en el diseño. */
+const isinMock = (codigoCV) => `AR${codigoCV.padStart(9, '0')}0`
+
 /** Variación determinística del precio por día: el historial no es una copia del día. */
 const factorDia = (indice, k) => 1 + 0.006 * Math.sin(indice * 1.7 + k * 0.9)
 
@@ -106,6 +127,7 @@ function composicionDe(etfId, fecha, indiceDia) {
   const exacto = base.exactoHoy && fecha === HOY_MOCK
   return base.especies.map(([ticker, descripcion, codigoCV, nominal, precio, integrable, margen], k) => ({
     ticker,
+    isin: base.isin?.[ticker] ?? isinMock(codigoCV),
     descripcion,
     codigoCV,
     nominalPorUmc: nominal,
@@ -241,6 +263,11 @@ function generar() {
           distribucion: v.distribucion,
           detalleDistribucion: v.detalleDistribucion ?? null,
           cashComponentPorUmc: BASE[etfId].cashComponentPorUmc,
+          totalCuotapartes: BASE[etfId].totalCuotapartes,
+          // Se liquida en T+1 (el día hábil siguiente a la fecha del PCF).
+          fechaLiquidacion: siguienteHabil(fecha),
+          aforo: BASE[etfId].aforo,
+          etapa: 'INICIO_JORNADA',
           composicion,
           origen: 'API del Emisor',
         })

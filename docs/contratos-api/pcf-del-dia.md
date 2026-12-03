@@ -80,13 +80,14 @@ La pantalla se refresca sola cada 30 s con este endpoint: cuando el Emisor publi
     "id": "PCF-ARGBL-20261014-1", "etfId": "ARGBL", "fecha": "2026-10-14", "version": 1, "recibidoAt": "2026-10-14T08:35",
     "estado": "VALIDO", "motivoRechazo": null, "especiesAfectadas": [], "distribucion": "DISTRIBUIDO", "detalleDistribucion": null,
     "cashComponentPorUmc": 128450.75, "origen": "API del Emisor",
+    "totalCuotapartes": 1250000, "fechaLiquidacion": "2026-10-15", "aforo": 10, "etapa": "INICIO_JORNADA",
     "composicion": [
-      { "ticker": "GGAL", "descripcion": "Grupo Financiero Galicia", "codigoCV": "02510", "nominalPorUmc": 7200, "precioCierre": 8312.5, "integrableCash": true, "margen": 5, "fechaVigencia": "2026-10-14", "faltantes": [] }
+      { "ticker": "GGAL", "isin": "ARP495251018", "descripcion": "Grupo Financiero Galicia", "codigoCV": "02510", "nominalPorUmc": 7200, "precioCierre": 8312.5, "integrableCash": true, "margen": 5, "fechaVigencia": "2026-10-14", "faltantes": [] }
     ]
   },
   "valuacion": {
     "filas": [
-      { "ticker": "GGAL", "descripcion": "Grupo Financiero Galicia", "codigoCV": "02510", "nominalPorUmc": 7200, "precioCierre": 8312.5, "integrableCash": true, "margen": 5, "fechaVigencia": "2026-10-14", "faltantes": [], "valor": 59850000, "pct": 24.667137890743334, "valorCash": 62842500 }
+      { "ticker": "GGAL", "isin": "ARP495251018", "descripcion": "Grupo Financiero Galicia", "codigoCV": "02510", "nominalPorUmc": 7200, "precioCierre": 8312.5, "integrableCash": true, "margen": 5, "fechaVigencia": "2026-10-14", "faltantes": [], "valor": 59850000, "pct": 24.667137890743334, "valorCash": 62842500 }
     ],
     "valorCanasta": 242630500, "cashComponentPorUmc": 128450.75, "navUmc": 242758950.75, "navUnidad": 48551.79,
     "unidadesPorUmc": 5000, "especies": 6, "sustituibles": 4, "noSustituibles": 2
@@ -109,6 +110,18 @@ La pantalla se refresca sola cada 30 s con este endpoint: cuando el Emisor publi
 | `estado` | `VALIDO` (última versión válida del día) · `RECHAZADO` · `SIN_PCF`. **Al AP un rechazo le llega como `SIN_PCF`**, con `pcf: null` y `versionesDelDia: []` (HU-1.3: sin detalle técnico) |
 | `valuacion` | `null` si no hay PCF válido |
 | `habil` | `false` en días no hábiles (feriados del calendario operativo) |
+
+**Campos de la V2 del AP** (Analista Funcional, Figma «Versión 2 · PCF del día (AP)»). ⚠️ Nombres y forma **a confirmar con backend**; son opcionales en el DTO y, si no llegan, la pantalla muestra «—»:
+
+| Campo | Tipo | Se muestra como |
+|---|---|---|
+| `pcf.totalCuotapartes` | número | «Total cuotapartes en circulación» · `1.250.000` |
+| `pcf.fechaLiquidacion` | ISO `YYYY-MM-DD` | «Fecha de liquidación» · `15/10/2026` |
+| `pcf.aforo` | número (%) | «Aforo» · `10 %` |
+| `pcf.etapa` | `INICIO_JORNADA` · `FIN_JORNADA` | «Etapa» · «Inicio jornada» / «Fin jornada» |
+| `pcf.composicion[].isin` | texto (12) | columna «ISIN» |
+
+La «Versión» de la valuación es `pcf.version`. El AP ya no ve «NAV / unidad» ni «Cash in lieu» (el backend puede seguir mandando `navUnidad`: lo usan Emisor, Caja y el historial).
 
 Estados que la pantalla muestra a partir de esto: ver «Avisos del PCF según la hora» en el [README](../../README.md).
 
@@ -162,3 +175,4 @@ Los filtros (uno por columna, Chips + Drawer), la búsqueda, el orden y la pagin
 - `GET /api/time` y los horarios (ventana, aviso de cierre, límite de publicación) servidos por configuración, para que front y validación del servidor usen la misma fuente (hoy viven en `domain/jornada/reglas.ts`).
 - Calendario de días hábiles (hoy `domain/jornada/feriados.ts`).
 - Clave de idempotencia en `POST /api/orders`.
+- Campos de la V2 del AP: `totalCuotapartes`, `fechaLiquidacion`, `aforo`, `etapa` (cabecera del PCF) e `isin` (por especie). Ver §4.

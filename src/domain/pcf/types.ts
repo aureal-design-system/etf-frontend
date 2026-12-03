@@ -5,6 +5,8 @@ import type { Etf, Especie } from '../etf/types'
 
 export type EstadoPcf = 'VALIDO' | 'RECHAZADO' | 'REEMPLAZADO' | 'SIN_PCF'
 export type EstadoDistribucion = 'DISTRIBUIDO' | 'PENDIENTE' | 'ERROR'
+/** Etapa de la jornada en la que el Emisor publica el PCF (ver ETAPAS_PCF). */
+export type EtapaPcf = 'INICIO_JORNADA' | 'FIN_JORNADA'
 
 export interface Pcf {
   id: string
@@ -19,6 +21,13 @@ export interface Pcf {
   detalleDistribucion?: string | null
   /** Cash component por UMC (positivo: lo paga el AP en creación). */
   cashComponentPorUmc: number
+  /** Total de cuotapartes del ETF en circulación. */
+  totalCuotapartes: number | null
+  /** ISO `YYYY-MM-DD`. */
+  fechaLiquidacion: string | null
+  /** Aforo, en % (10 → «10 %»). */
+  aforo: number | null
+  etapa: EtapaPcf | null
   composicion: Especie[]
   origen: string
   /** Historial: es el PCF que «PCF del día» presenta como vigente (ver `esVigente` de PcfVersion). */

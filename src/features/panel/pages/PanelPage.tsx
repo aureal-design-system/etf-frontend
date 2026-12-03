@@ -144,6 +144,7 @@ function PanelConsulta() {
             {
               id: 'tono',
               header: 'Prioridad',
+              align: 'center',
               cell: (t) => (
                 <Tag color={TONOS[t.tono].color} icon={<Icon name={TONOS[t.tono].icono} />}>
                   {PRIORIDAD[t.tono]}

@@ -13,13 +13,15 @@
  * front sólo formatea y estima la orden con esos valores.
  */
 import type { Etf, EtfConPcfHoy, Especie } from '../../../domain/etf/types'
-import type { EspecieValuada, EstadoPcf, Pcf, PcfDelDia, PcfVersion, Valuacion } from '../../../domain/pcf/types'
+import type { EspecieValuada, EstadoPcf, EtapaPcf, Pcf, PcfDelDia, PcfVersion, Valuacion } from '../../../domain/pcf/types'
 
 /** Número tal como puede venir de la API: número o decimal en texto ("8312.50"). */
 export type NumeroApi = number | string
 
 export interface EspecieDto {
   ticker: string
+  /** ⚠️ A confirmar con backend (V2 del AP): si no llega, la celda muestra «—». */
+  isin?: string | null
   descripcion: string
   codigoCV: string
   nominalPorUmc: NumeroApi | null
@@ -63,6 +65,16 @@ export interface PcfDto {
   distribucion: 'DISTRIBUIDO' | 'PENDIENTE' | 'ERROR' | null
   detalleDistribucion?: string | null
   cashComponentPorUmc: NumeroApi
+  /*
+   * ⚠️ A confirmar con backend (V2 del AP, Analista Funcional): nombres y
+   * forma de estos cuatro. Opcionales: si no llegan, la valuación muestra «—».
+   */
+  totalCuotapartes?: NumeroApi | null
+  /** ISO `YYYY-MM-DD`. */
+  fechaLiquidacion?: string | null
+  /** En % (10 → «10 %»). */
+  aforo?: NumeroApi | null
+  etapa?: EtapaPcf | null
   composicion: EspecieDto[]
   origen: string
 }
@@ -117,6 +129,7 @@ const numONull = (v: NumeroApi | null | undefined): number | null => (v === null
 
 const aEspecie = (e: EspecieDto): Especie => ({
   ticker: e.ticker,
+  isin: e.isin ?? null,
   descripcion: e.descripcion,
   codigoCV: e.codigoCV,
   nominalPorUmc: numONull(e.nominalPorUmc),
@@ -158,6 +171,10 @@ export const aPcf = (p: PcfDto): Pcf => ({
   distribucion: p.distribucion ?? null,
   detalleDistribucion: p.detalleDistribucion ?? null,
   cashComponentPorUmc: num(p.cashComponentPorUmc),
+  totalCuotapartes: numONull(p.totalCuotapartes),
+  fechaLiquidacion: p.fechaLiquidacion ?? null,
+  aforo: numONull(p.aforo),
+  etapa: p.etapa ?? null,
   composicion: p.composicion.map(aEspecie),
   origen: p.origen,
 })

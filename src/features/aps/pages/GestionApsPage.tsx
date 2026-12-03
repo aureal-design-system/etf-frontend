@@ -123,7 +123,7 @@ export default function GestionApsPage() {
         error={aps.error ? { title: 'No pudimos cargar los APs.', description: aps.error.message, onRetry: aps.refetch } : null}
         columns={[
           { id: 'entidad', header: 'Entidad', cell: (r) => <strong>{r.entidad}</strong> },
-          { id: 'estado', header: 'Estado', type: 'status', cell: (r) => <StatusBadge catalogo={ESTADOS_AUTORIZACION} estado={r.estado} /> },
+          { id: 'estado', header: 'Estado', align: 'center', type: 'status', cell: (r) => <StatusBadge catalogo={ESTADOS_AUTORIZACION} estado={r.estado} /> },
           { id: 'solicitadaAt', header: 'Solicitado', cell: (r) => fmtFechaHoraCorta(r.solicitadaAt), sortValue: (r) => aDate(r.solicitadaAt).getTime() },
           { id: 'resueltaAt', header: 'Resuelto', cell: (r) => (r.resueltaAt ? fmtFechaHoraCorta(r.resueltaAt) : '—'), sortValue: (r) => (r.resueltaAt ? aDate(r.resueltaAt).getTime() : null) },
           { id: 'resueltaPor', header: 'Resuelto por', cell: (r) => r.resueltaPor ?? '—' },

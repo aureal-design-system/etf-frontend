@@ -16,10 +16,15 @@
  *
  * HU-1.3: sin PCF válido hoy no se muestra el de otro día; al AP no se le
  * da el detalle técnico de un rechazo (ve lo mismo que «sin PCF»).
+ *
+ * Textos y tabla vacía de cada franja: Figma «PCF del día (AP) · Avisos»
+ * (2854:2619). Sin PCF todavía, la tabla vacía ofrece «Actualizar»; en día
+ * no hábil y con la operatoria suspendida, «Ver historial» (volver a pedir
+ * no cambia nada). Las fechas van con el día completo: «martes 13/10/2026».
  */
 import { REGLAS } from '../../domain/jornada/reglas'
 import type { Ventana } from '../../domain/jornada/ventana'
-import { fmtDiaCorto, fmtDuracion, minutosDe } from '../../shared/format/format'
+import { fmtDiaLargo, fmtDuracion, minutosDe } from '../../shared/format/format'
 
 export interface Aviso {
   feedback: 'informative' | 'warning' | 'error'
@@ -27,11 +32,18 @@ export interface Aviso {
   texto: string
 }
 
+/** La tabla vacía: textos y su acción primaria (la secundaria es siempre «Ver mis órdenes»). */
+export interface Vacio {
+  titulo: string
+  texto: string
+  accion: 'actualizar' | 'historial'
+}
+
 export interface AvisosPcf {
   /** El Alert de la página (`null`: no hace falta decir nada). */
   aviso: Aviso | null
-  /** Textos de la tabla vacía (sólo sin PCF vigente). */
-  vacio: { titulo: string; texto: string }
+  /** Tabla vacía (sólo sin PCF vigente). */
+  vacio: Vacio
   /** ¿Se puede abrir «Nueva orden»? */
   puedeCargar: boolean
 }
@@ -44,9 +56,10 @@ interface Entrada {
   etfId: string
 }
 
-const VACIO_POR_DEFECTO = {
+const VACIO_POR_DEFECTO: Vacio = {
   titulo: 'Todavía no hay composición para mostrar',
   texto: 'La canasta aparece acá cuando el Emisor publique el PCF de T0 y supere la validación.',
+  accion: 'actualizar',
 }
 
 const VENTANA = `de ${REGLAS.VENTANA_APERTURA} a ${REGLAS.VENTANA_CIERRE}`
@@ -56,7 +69,7 @@ export const faltan = (ms: number) => fmtDuracion(Math.ceil(ms / 60000) * 60000)
 
 export function avisosDelPcf({ ahora, ventana: v, vigente, etfId }: Entrada): AvisosPcf {
   const minutos = ahora.getHours() * 60 + ahora.getMinutes()
-  const proxima = v.proxima ? fmtDiaCorto(v.proxima) : 'el próximo día hábil'
+  const proxima = v.proxima ? fmtDiaLargo(v.proxima) : 'el próximo día hábil'
 
   if (v.fase === 'NO_HABIL') {
     return {
@@ -65,7 +78,11 @@ export function avisosDelPcf({ ahora, ventana: v, vigente, etfId }: Entrada): Av
         titulo: `Hoy no es día hábil${v.feriado ? ` (${v.feriado.nombre})` : ''}: no hay PCF ni se cargan órdenes.`,
         texto: `La próxima jornada es el ${proxima}: el Emisor publica el PCF antes de las ${REGLAS.PCF_LIMITE_PUBLICACION} y las órdenes se cargan ${VENTANA}.`,
       },
-      vacio: { titulo: 'Hoy no hay composición para mostrar', texto: 'En los días no hábiles no se publica PCF.' },
+      vacio: {
+        titulo: 'Hoy no es un día hábil',
+        texto: `No se publica PCF ni se cargan órdenes. La próxima jornada es el ${proxima}.`,
+        accion: 'historial',
+      },
       puedeCargar: false,
     }
   }
@@ -88,7 +105,11 @@ export function avisosDelPcf({ ahora, ventana: v, vigente, etfId }: Entrada): Av
         titulo: `${etfId} no tiene PCF válido hoy: la operatoria está suspendida.`,
         texto: `No se pueden cargar órdenes de ${etfId} hasta que el Emisor publique un PCF válido. Si llega más tarde, la pantalla se actualiza sola.`,
       },
-      vacio: VACIO_POR_DEFECTO,
+      vacio: {
+        titulo: 'La operatoria está suspendida',
+        texto: 'No hay una composición vigente mientras dure la suspensión. Te avisamos cuando se reanude.',
+        accion: 'historial',
+      },
       puedeCargar: false,
     }
   }

@@ -6,6 +6,7 @@
  */
 import { useMemo, useState } from 'react'
 import type { ItemKeyValue } from '../../../shared/components/KeyValue'
+import { ETAPAS_PCF } from '../../../domain/pcf/estados'
 import type { EspecieValuada, Pcf, Valuacion } from '../../../domain/pcf/types'
 import { fmtEntero, fmtFecha, fmtNumero } from '../../../shared/format/format'
 import { normalizarColumna, procesarFilas, Tag } from '../../../shared/ui'
@@ -63,6 +64,7 @@ export function columnasComposicion({ vigencia = true }: { vigencia?: boolean } 
     {
       id: 'integrableCash',
       header: 'Integrable en ARS',
+      align: 'center',
       accessor: (r: Fila) => (r.integrableCash ? 'Sí' : 'No'),
       cell: (r: Fila) =>
         r.integrableCash ? (
@@ -85,6 +87,84 @@ export function columnasComposicion({ vigencia = true }: { vigencia?: boolean } 
     // DD/MM/AAAA: así lo compara el filtro de fechas de la Table (y ordena igual).
     ...(vigencia ? [{ id: 'fechaVigencia', header: 'Vigencia', type: 'date', accessor: (r: Fila) => fmtFecha(r.fechaVigencia) }] : []),
   ]
+}
+
+/*
+ * ─── V2 del AP (Figma «Versión 2 · PCF del día (AP)», 2854:2152) ──────
+ * Cambios del Analista Funcional. Por ahora sólo los usa «PCF del día» del
+ * AP: Emisor / Caja, los historiales y el detalle siguen con las piezas de
+ * arriba hasta que tengan su V2.
+ */
+
+/**
+ * «Valuación por UMC» V2: sin NAV / unidad ni Cash in lieu; con total de
+ * cuotapartes en circulación, fecha de liquidación, aforo, etapa y versión.
+ * Sin PCF vigente (`val` y `pcf` en null), todos los valores en «—».
+ */
+export function itemsValuacionAp(val: Valuacion | null, pcf: Pcf | null): ItemKeyValue[] {
+  return [
+    { label: 'UMC', valor: val ? `${fmtEntero(val.unidadesPorUmc)} unidades ETF` : '—', numerico: true },
+    { label: 'Valor de la canasta / UMC', valor: pesos(val?.valorCanasta), numerico: true },
+    { label: 'Cash component / UMC', valor: pesos(val?.cashComponentPorUmc), numerico: true },
+    { label: 'NAV / UMC', valor: pesos(val?.navUmc), numerico: true },
+    { label: 'Total cuotapartes en circulación', valor: fmtEntero(pcf?.totalCuotapartes), numerico: true },
+    { label: 'Fecha de liquidación', valor: pcf?.fechaLiquidacion ? fmtFecha(pcf.fechaLiquidacion) : '—', numerico: true },
+    { label: 'Aforo', valor: margen(pcf?.aforo), numerico: true },
+    { label: 'Etapa', valor: pcf?.etapa ? ETAPAS_PCF[pcf.etapa].label : '—' },
+    { label: 'Versión', valor: pcf ? String(pcf.version) : '—', numerico: true },
+  ]
+}
+
+/**
+ * Columnas de «Composición de la canasta» V2, en el orden del diseño. Sale
+ * «% Portfolio»; «Nominal / UMC» pasa a «Cantidad acciones» y «Cierre T0» a
+ * «Precio acción» (mismos datos); entra ISIN. «Integrable en ARS» va con
+ * Tag green «Sí» / gray «No».
+ */
+export function columnasComposicionAp() {
+  return [
+    { id: 'ticker', header: 'Ticker', nowrap: true },
+    { id: 'isin', header: 'ISIN', nowrap: true, accessor: (r: Fila) => r.isin ?? '—' },
+    { id: 'codigoCV', header: 'Cód. CVSA', nowrap: true },
+    { id: 'descripcion', header: 'Especie' },
+    { id: 'precioCierre', header: 'Precio acción', type: 'number', cell: (r: Fila) => pesos(r.precioCierre) },
+    {
+      id: 'integrableCash',
+      header: 'Integrable en ARS',
+      align: 'center',
+      accessor: (r: Fila) => (r.integrableCash ? 'Sí' : 'No'),
+      cell: (r: Fila) =>
+        r.integrableCash ? (
+          <Tag color="green" showIcon={false}>
+            Sí
+          </Tag>
+        ) : (
+          <Tag color="gray" showIcon={false}>
+            No
+          </Tag>
+        ),
+    },
+    { id: 'nominalPorUmc', header: 'Cantidad acciones', type: 'number', cell: (r: Fila) => fmtEntero(r.nominalPorUmc) },
+    { id: 'valor', header: 'Valor / UMC', type: 'number', cell: (r: Fila) => pesos(r.valor) },
+    {
+      id: 'margen',
+      header: 'Margen',
+      type: 'number',
+      sortValue: (r: Fila) => (r.integrableCash ? r.margen : -1),
+      cell: (r: Fila) => (r.integrableCash ? margen(r.margen) : '—'),
+    },
+    // DD/MM/AAAA: así lo compara el filtro de fechas de la Table (y ordena igual).
+    { id: 'fechaVigencia', header: 'Vigencia', type: 'date', accessor: (r: Fila) => fmtFecha(r.fechaVigencia) },
+  ]
+}
+
+/**
+ * Fila de totales V2: la de `totalComposicion` sin el 100 % (no hay columna
+ * de %). Con filtros o búsqueda, la suma de lo que queda a la vista.
+ */
+export function totalComposicionAp(val: Valuacion, filas?: EspecieValuada[] | null) {
+  const { descripcion, valor } = totalComposicion(val, filas)
+  return { descripcion, valor }
 }
 
 /**

@@ -581,6 +581,7 @@ function Resumen({ estimado, creacion, etfId, sinDato = false }) {
                   creacion && {
                     id: 'integrableCash',
                     header: 'Sustitución en cash',
+                    align: 'center',
                     cell: (e) =>
                       e.integrableCash ? (
                         <Tag color="green" icon={<Icon name="check_circle" />}>Sustituible</Tag>

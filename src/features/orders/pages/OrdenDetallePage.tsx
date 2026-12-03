@@ -389,6 +389,7 @@ function Verificacion({ verificacion }) {
         {
           id: 'ok',
           header: 'Estado',
+          align: 'center',
           cell: (c) =>
             c.ok ? (
               <Tag color="green" icon={<Icon name="check_circle" />}>Cumplida</Tag>
@@ -502,6 +503,7 @@ export function columnasInstrucciones(rol, conOrden = false) {
     {
       id: 'matching',
       header: 'Matching',
+      align: 'center',
       type: 'status',
       cell: (r) =>
         r.matching ? (
@@ -513,6 +515,6 @@ export function columnasInstrucciones(rol, conOrden = false) {
           '—'
         ),
     },
-    { id: 'estado', header: 'Estado', type: 'status', cell: (r) => <StatusBadge catalogo={ESTADOS_INSTRUCCION} estado={r.estado} /> },
+    { id: 'estado', header: 'Estado', align: 'center', type: 'status', cell: (r) => <StatusBadge catalogo={ESTADOS_INSTRUCCION} estado={r.estado} /> },
   ]
 }

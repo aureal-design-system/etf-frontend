@@ -505,7 +505,7 @@
   vertical-align: text-bottom;
 }
 
-/* — PCF del día (AP, Figma 2102:15287) — */
+/* — PCF del día (AP, Figma V2 2854:2152) — */
 .etf-pcf-ap__acciones {
   display: flex;
   flex-wrap: wrap;
@@ -536,6 +536,29 @@
 
 .etf-pcf-ap__meta strong {
   font-weight: var(--typography-weight-bold);
+}
+
+/* Valuación por UMC (V2): 9 datos en filas de 5 que se reparten el ancho
+   del panel. El diseño los dibuja de 261px fijos; fijos, en pantallas
+   anchas dejaban vacío el lado derecho del panel. */
+.etf-kv--6.etf-pcf-ap__valuacion {
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+  gap: var(--spacing-20) var(--spacing-24);
+}
+
+/* Laptop chica y tablet (< 1280): filas de 3, para que los rótulos largos
+   («Total cuotapartes en circulación») no se partan. */
+@media (width < 80rem) {
+  .etf-kv--6.etf-pcf-ap__valuacion {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+}
+
+/* Mobile: tantas columnas como entren, como el resto de los KeyValue. */
+@media (width < 48rem) {
+  .etf-kv--6.etf-pcf-ap__valuacion {
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 10rem), 1fr));
+  }
 }
 
 /* — PCF del día e Historial de PCF (Emisor y Caja, capturas del 20/10 y
@@ -1029,9 +1052,12 @@
   gap: var(--spacing-8);
 }
 
+/* Tag + nota debajo (Matching): la columna va centrada como el resto de
+   los Tags, así que el Tag y la nota también. */
 .etf-celda-estado--columna {
   flex-direction: column;
-  align-items: flex-start;
+  align-items: center;
+  text-align: center;
 }
 
 .etf-celda-orden {

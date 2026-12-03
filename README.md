@@ -172,7 +172,7 @@ Los contratos de las pantallas del AP (endpoints, ejemplos, quién calcula qué 
 
 Los decide `features/pcf/avisosPcf.ts` (función pura) y se actualizan solos (la pantalla re-evalúa cada 15 s y el PCF se re-pide cada 30 s):
 
-| Franja | Aviso | «Nueva orden» | Tabla |
+| Franja | Aviso | «Crear orden» | Tabla |
 |---|---|---|---|
 | Día no hábil | informative · no hay PCF ni se cargan órdenes; próxima jornada | deshabilitado | vacía |
 | Sin PCF, antes de las 10:00 | informative · el Emisor todavía no lo publicó | deshabilitado | vacía |

@@ -18,7 +18,7 @@
  *   Rutas: /pcf · /pcf/:etfId · /pcf/:etfId/version/:pcfId (modo lectura).
  *
  * CONTENIDO
- *   AP → el diseño en alta (`components/PcfDelDiaAp`, Figma 2102:15287).
+ *   AP → el diseño en alta V2 (`components/PcfDelDiaAp`, Figma 2854:2152).
  *   Emisor y Caja → el diseño en alta de los roles que sólo consultan
  *   (`components/PcfDelDiaConsulta`, capturas del 20/10 y 22/10/2026).
  *   Versión histórica (/pcf/:etfId/version/:pcfId, «Ver PCF de la orden»)
@@ -393,7 +393,7 @@ function PcfDetalle({ etfId, pcfId, etfs }) {
       </div>
   )
 
-  // AP: el diseño en alta del PCF del AP (Figma 2102:15287).
+  // AP: el diseño en alta V2 del PCF del AP (Figma 2854:2152).
   if (rol === 'AP' && !historico) {
     return (
       <PcfDelDiaAp

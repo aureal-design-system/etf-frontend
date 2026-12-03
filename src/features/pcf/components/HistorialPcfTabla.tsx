@@ -161,6 +161,7 @@ export default function HistorialPcfTabla({ etf }: { etf: Pick<Etf, 'id' | 'unid
           {
             id: 'estado',
             header: 'Estado',
+            align: 'center',
             accessor: (r: FilaHistorial) => (r.vigente ? 'Vigente' : 'Histórico'),
             cell: (r: FilaHistorial) => (
               <Tag color={r.vigente ? 'green' : 'gray'} showIcon={false}>

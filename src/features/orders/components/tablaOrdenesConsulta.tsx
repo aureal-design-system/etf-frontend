@@ -81,6 +81,7 @@ function columnas(rol: RolConsulta, ultima: { id: string; header: string; access
     {
       id: 'estado',
       header: 'Estado',
+      align: 'center',
       accessor: (o: Orden) => defEstadoEnOrdenes(o.derivada.estado)?.label ?? o.derivada.estado,
       cell: (o: Orden) => <TagEstado orden={o} />,
       exportValue: textoEstado,

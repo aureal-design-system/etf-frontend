@@ -128,6 +128,7 @@ export default function NotificacionesPage() {
           {
             id: 'severidad',
             header: 'Severidad',
+            align: 'center',
             type: 'status',
             accessor: (r) => SEVERIDADES[r.severidad].label,
             sortValue: (r) => ['danger', 'warning', 'info', 'success'].indexOf(r.severidad),

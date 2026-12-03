@@ -331,7 +331,7 @@ export default function InicioAp() {
               return e.editable ? `Editable hasta ${fmtHora12(REGLAS.VENTANA_CIERRE)}` : e.texto
             },
           },
-          { id: 'estado', header: 'Estado', cell: (o: Orden) => <TagEstado orden={o} /> },
+          { id: 'estado', header: 'Estado', align: 'center', cell: (o: Orden) => <TagEstado orden={o} /> },
         ]}
         data={recientes}
         getRowId={(o: Orden) => o.id}
