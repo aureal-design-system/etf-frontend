@@ -152,7 +152,6 @@ Casi todas las reglas dependen de la hora (10:30, 18:00, ciclo T1). Para poder d
 | `/liquidacion` | Monitor | `liquidacion.ver` |
 | `/gestion-aps` | Gestión de APs | `aps.gestionar` |
 | `/autorizaciones` | Aprobaciones de Caja | `aps.aprobar` |
-| `/cronograma` | Cronograma | Sesión |
 | `/notificaciones` | Centro de notificaciones | Sesión |
 | `/acceso-denegado` | Sin permiso | — |
 | `*` | No encontrado | — |
@@ -173,7 +172,7 @@ Comportamientos:
 │ PCF del día│ ┌─────────────────────────────────────────────────────────┐ │
 │ Órdenes    │ │ Título de la pantalla              [Acción principal]   │ │
 │ Liquidación│ │ Subtítulo con contexto (ETF, fecha, estado)              │ │
-│ Cronograma │ ├─────────────────────────────────────────────────────────┤ │
+│            │ ├─────────────────────────────────────────────────────────┤ │
 │            │ │ Contenido                                               │ │
 │            │ └─────────────────────────────────────────────────────────┘ │
 │ v0.1.0     │                                                             │

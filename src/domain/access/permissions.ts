@@ -53,7 +53,6 @@ export type Accion =
   | 'liquidacion.filtroAp'
   | 'aps.gestionar'
   | 'aps.aprobar'
-  | 'cronograma.ver'
   | 'notificaciones.ver'
 
 /** Doc 01 §3 — matriz por pantalla y acción. */
@@ -69,11 +68,11 @@ const ACCIONES_POR_ROL: Record<Rol, Accion[]> = {
     'liquidacion.filtroAp',
     // Sin 'aps.gestionar' (20/10/2026): HU v2 R1 — usuarios y roles se
     // administran en OKTA; la plataforma no tiene gestión de APs.
-    'cronograma.ver',
+    // Sin 'cronograma.ver' (03/12/2026): se sacó la sección Cronograma en todos los roles.
     'notificaciones.ver',
   ],
   // pcf.historial (19/10/2026): el AP consulta los PCF publicados de sus ETFs (Figma 2218:951).
-  AP: ['panel.ver', 'pcf.ver', 'pcf.descargar', 'pcf.historial', 'ordenes.ver', 'ordenes.cargar', 'liquidacion.ver', 'cronograma.ver', 'notificaciones.ver'],
+  AP: ['panel.ver', 'pcf.ver', 'pcf.descargar', 'pcf.historial', 'ordenes.ver', 'ordenes.cargar', 'liquidacion.ver', 'notificaciones.ver'],
   CAJA: [
     'panel.ver',
     'pcf.ver',
@@ -84,7 +83,6 @@ const ACCIONES_POR_ROL: Record<Rol, Accion[]> = {
     'liquidacion.ver',
     'liquidacion.filtroAp',
     'aps.aprobar',
-    'cronograma.ver',
     'notificaciones.ver',
   ],
 }

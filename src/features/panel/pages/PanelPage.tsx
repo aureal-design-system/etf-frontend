@@ -34,7 +34,8 @@
  * ESTADOS
  *   Cada bloque carga independiente (Skeleton) y, si falla, muestra su
  *   ErrorState con Reintentar; los demás bloques se siguen viendo.
- *   Día no hábil → «Para hoy» lo dice y lleva al Cronograma.
+ *   Día no hábil → «Para hoy» lo dice y lleva a Órdenes (la sección
+ *   Cronograma se sacó el 03/12/2026).
  *
  * TRAZABILIDAD
  *   «Para hoy: lista corta (máximo 5)» → getTareasPendientes().slice(0, 5)

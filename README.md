@@ -79,7 +79,7 @@ Los datos de la API mock (órdenes, autorizaciones, PCF cargados, notificaciones
 | F06 | `/ordenes` | Órdenes (filtros en la URL) | Tabs, Table (Chips de filtro, fila clickeable), Tag |
 | F06 | `/ordenes/:id` | Detalle con instrucciones e historial | Table, Panel, Alert, Tag, ButtonDropdown (simulación), Modal |
 | F07 | `/liquidacion` | Monitor de liquidación T1 | DatePickerInput, Chip (contadores), TextSwitch, Table colapsable, Alert |
-| F08 | `/cronograma` | Cronograma T0 → T1 + cuentas | Panel, Switch, Tag |
+| ~~F08~~ | ~~`/cronograma`~~ | Cronograma T0 → T1: sección sacada el 03/12/2026 en todos los roles | — |
 | F09 | `/notificaciones` + campana | Centro de notificaciones | NotificationModal (popover), Tabs, Table |
 
 Chrome en todas las pantallas internas: **Header** (marca en texto, «Cambiar de rol» para multi-rol, campana, hora simulada en modo mock, Profile Chip con el nombre y el rol activo, «Modo oscuro» y «Cerrar sesión») → **Sidebar 2.0** por rol: rail de 76 px que se expande a 260 superpuesto, con PCF y Órdenes como secciones (PCF del día · Historial; Órdenes · Historial) que en el rail abren su flyout, contador de pendientes para Caja y la versión al pie. Sin Footer ni barra de jornada. Funciona en modo claro y oscuro.
@@ -115,7 +115,6 @@ src/
     pcf/                   PCF del día, historial, versiones, carga y CSV (/pcf/{ticker})
     aps/                   gestión de APs del Emisor y autorizaciones de Caja (/instruments/{ticker}/aps, /authorizations)
     liquidacion/           monitor del ciclo T1 (/settlement)
-    cronograma/            cronograma T0 → T1 (/schedule)
     notificaciones/        notificaciones (/notifications) y su popover
     simulacion/            MOCK: hora simulada, escenarios, usuarios de prueba (/__sim/*)
   layouts/                 Layout (Header + SectionNav), SectionNav, ThemeToggle, AuthLayout, navigation (menú por rol)
@@ -128,7 +127,7 @@ src/
     handlers/              handlers HTTP por recurso
     db.ts                  estado mutable, acceso (alcance usuario–ETF–rol) y alta
     http/                  contrato de error, sesión del pedido, hora simulada y controles de simulación
-    data/                  fixtures: usuarios, entidades, instrumentos, PCF, órdenes, autorizaciones, cronograma
+    data/                  fixtures: usuarios, entidades, instrumentos, PCF, órdenes, autorizaciones
     engine/                lo que el backend deriva: ciclo de liquidación y notificaciones
 ```
 

@@ -154,8 +154,6 @@ export default function InicioAp() {
                     ? `Tu autorización como AP en ${pendiente.etfId} está pendiente de aprobación de Caja. Cuando se apruebe vas a poder ver el PCF y cargar órdenes.`
                     : 'Para operar, el Emisor de un ETF tiene que solicitar tu autorización y Caja aprobarla.'
                 }
-                accion="Ver cronograma"
-                onAccion={() => navigate('/cronograma')}
               />
             </div>
           )}
@@ -299,8 +297,6 @@ export default function InicioAp() {
                 ilustracion="no event"
                 titulo="Hoy no es día hábil"
                 descripcion={`La próxima rueda es el ${fmtDiaFechaLarga(v.proxima)}.`}
-                accion="Ver cronograma"
-                onAccion={() => navigate('/cronograma')}
               />
             </div>
           ) : (

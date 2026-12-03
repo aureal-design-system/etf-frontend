@@ -39,7 +39,7 @@ Destino por defecto después del login y al cambiar de rol. Ítem "Panel" del me
 | Emisor | "Caja rechazó la autorización de Allaria en ARGTR" | Autorización `RECHAZADA` sin ver | Gestión de APs |
 | Caja | "3 autorizaciones de AP esperan tu aprobación" | Autorizaciones `PENDIENTE_CAJA` | Autorizaciones |
 | Caja | "Falla total en orden #C-0007 de ARGTR" | Orden `FALLA_TOTAL` | Ver detalle |
-| Todos | "Hoy no se reciben órdenes: día no hábil" | Calendario | Ver cronograma |
+| Todos | "Hoy no se reciben órdenes: día no hábil" | Calendario | Ver órdenes |
 
 Si no hay nada: "No tenés tareas pendientes por ahora." con link a Órdenes.
 
@@ -77,7 +77,7 @@ PCF de hoy
 | --- | --- |
 | Cargando | Skeleton por bloque; cada bloque carga independiente (si falla uno, los demás se ven) |
 | Error en un bloque | El bloque muestra "No pudimos cargar el estado del PCF." + Reintentar |
-| AP sin ETFs activos | Bloque único: explicación de la autorización pendiente, quién la aprueba (Caja) y link a Cronograma |
+| AP sin ETFs activos | Bloque único: explicación de la autorización pendiente, quién la aprueba (Caja) |
 | Día no hábil | Estado del día lo indica; "Para hoy" muestra la próxima jornada hábil; los datos del último día se muestran rotulados "Última jornada: vie 09/10" |
 
 ## Componentes

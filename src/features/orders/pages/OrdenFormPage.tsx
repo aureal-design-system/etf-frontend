@@ -623,8 +623,8 @@ function FueraDeVentana({ encabezado, v, navigate }) {
     NO_HABIL: {
       titulo: 'Hoy no es día hábil',
       descripcion: `La próxima jornada es el ${fmtDiaCorto(v.proxima)}.`,
-      accion: 'Ver cronograma',
-      destino: '/cronograma',
+      accion: 'Ir a mis órdenes',
+      destino: '/ordenes',
     },
   }[v.fase]
   return (

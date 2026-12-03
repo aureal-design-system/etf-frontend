@@ -1,5 +1,7 @@
 # F08 — Cronograma T0 → T1
 
+> **Sección sacada el 03/12/2026 en todos los roles** (menú, ruta `/cronograma`, permiso `cronograma.ver`, endpoint mock `/schedule` y los «Ver cronograma»). Este documento queda como referencia.
+
 ## Objetivo
 Mostrar la línea de tiempo completa de la operatoria, quién actúa en cada ventana y qué hace, marcando dónde está la jornada ahora. Sirve de referencia para todos los roles y como onboarding para usuarios nuevos. Incluye el glosario de cuentas intervinientes.
 

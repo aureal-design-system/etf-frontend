@@ -83,7 +83,7 @@ Leyenda: ✅ disponible · 🔒 visible pero bloqueado por regla de negocio con 
 | Monitor: filtro por AP | ✅ | — | ✅ |
 | Gestión de APs | — (HU v2 R1: se administra en OKTA, 20/10/2026) | — | — |
 | Autorizaciones de AP (aprobar/rechazar) | — | — | ✅ |
-| Cronograma | ✅ | ✅ | ✅ |
+| Cronograma | — (se sacó, 03/12/2026) | — | — |
 | Notificaciones | ✅ | ✅ | ✅ |
 
 ## 4. Cómo se comporta la navegación según el rol
@@ -96,7 +96,7 @@ Leyenda: ✅ disponible · 🔒 visible pero bloqueado por regla de negocio con 
 | Liquidación | ✅ | ✅ | ✅ |
 | Gestión de APs | — (OKTA) | — | — |
 | Autorizaciones | — | — | ✅ con contador de pendientes |
-| Cronograma | ✅ | ✅ | ✅ |
+| Cronograma | — (se sacó, 03/12/2026) | — | — |
 
 Los ítems que el rol no tiene **no se renderizan**. Si el usuario llega por URL directa a una ruta sin permiso, el guard lo manda a `/acceso-denegado`, que explica qué rol se necesita y ofrece volver al panel (ver F00).
 

@@ -8,7 +8,6 @@ import { instrumentsHandlers } from './instruments'
 import { notificationsHandlers } from './notifications'
 import { ordersHandlers } from './orders'
 import { pcfHandlers } from './pcf'
-import { scheduleHandlers } from './schedule'
 import { settlementHandlers } from './settlement'
 import { simulationHandlers } from './simulation'
 import { timeHandlers } from './time'
@@ -22,7 +21,6 @@ export const handlers = [
   ...ordersHandlers,
   ...settlementHandlers,
   ...apsHandlers,
-  ...scheduleHandlers,
   ...notificationsHandlers,
   ...simulationHandlers,
 ]

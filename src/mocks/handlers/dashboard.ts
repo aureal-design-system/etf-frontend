@@ -28,7 +28,7 @@ export function getTareasPendientes(session) {
   const tareas = []
 
   if (v.fase === 'NO_HABIL') {
-    tareas.push({ id: 'no-habil', tono: 'info', texto: 'Hoy no se reciben órdenes: día no hábil.', accion: 'Ver cronograma', destino: '/cronograma' })
+    tareas.push({ id: 'no-habil', tono: 'info', texto: 'Hoy no se reciben órdenes: día no hábil.', accion: 'Ver órdenes', destino: '/ordenes' })
   }
 
   if (rol === 'AP' || rol === 'CAJA') {

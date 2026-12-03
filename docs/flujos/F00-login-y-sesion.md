@@ -65,7 +65,7 @@ ETFs mock: **ARGTR** (Argentina Total Return, emisor Galicia, 1 UMC = 10.000 uni
 | --- | --- | --- |
 | Usuario o contraseña vacíos | Error en el campo al enviar | Corrige y reintenta |
 | Credenciales incorrectas | `InlineAlert` arriba del formulario: "Usuario o contraseña incorrectos." Se vacía solo la contraseña y el foco va a ella. No se dice cuál de los dos falló. | Reintenta o usa una tarjeta |
-| Usuario sin ningún ETF activo (`ap.allaria`) | Ingresa igual. El Panel explica: "Tu autorización como AP en ARGTR está pendiente de aprobación de Caja. Cuando se apruebe vas a poder ver el PCF y cargar órdenes." | Ver Cronograma, cerrar sesión |
+| Usuario sin ningún ETF activo (`ap.allaria`) | Ingresa igual. El Panel explica: "Tu autorización como AP en ARGTR está pendiente de aprobación de Caja. Cuando se apruebe vas a poder ver el PCF y cargar órdenes." | Cerrar sesión |
 | Ya tiene sesión y entra a `/login` | Redirige a `/panel` | — |
 | Sesión vencida (mock: 8 h; `TODO-OKTA`: vencimiento real del token) | Modal "Tu sesión venció." con botón "Ingresar de nuevo". Se conserva la ruta | Vuelve a la misma pantalla |
 | Ruta sin permiso | `/acceso-denegado`: "Esta sección es para el rol Emisor. Estás operando como AP." | "Volver al panel" y, si tiene ese rol, "Cambiar a Emisor" |

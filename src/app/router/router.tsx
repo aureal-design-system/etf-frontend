@@ -25,7 +25,6 @@ import OrdenesHistorialPage from '../../features/orders/pages/OrdenesHistorialPa
 import OrdenDetallePage from '../../features/orders/pages/OrdenDetallePage'
 import OrdenFormPage from '../../features/orders/pages/OrdenFormPage'
 import LiquidacionPage from '../../features/liquidacion/pages/LiquidacionPage'
-import CronogramaPage from '../../features/cronograma/pages/CronogramaPage'
 import NotificacionesPage from '../../features/notificaciones/pages/NotificacionesPage'
 
 /**
@@ -70,7 +69,6 @@ export const crearRouter = () => createBrowserRouter([
               { path: '/liquidacion', element: <RequirePermission accion="liquidacion.ver"><LiquidacionPage /></RequirePermission> },
               { path: '/gestion-aps', element: <RequirePermission accion="aps.gestionar"><GestionApsPage /></RequirePermission> },
               { path: '/autorizaciones', element: <RequirePermission accion="aps.aprobar"><AutorizacionesPage /></RequirePermission> },
-              { path: '/cronograma', element: <CronogramaPage /> },
               { path: '/notificaciones', element: <NotificacionesPage /> },
               { path: '/acceso-denegado', element: <AccesoDenegadoPage /> },
               { path: '*', element: <NotFoundPage /> },

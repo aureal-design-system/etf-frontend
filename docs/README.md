@@ -20,7 +20,7 @@ Cada flujo tiene un **inicio y un final explícitos**, dice **qué puede y qué 
 | `flujos/F05-orden-de-destruccion.md` | Ídem para destrucción. HU-2.3, 2.4, 2.5. |
 | `flujos/F06-ordenes-listado-y-detalle.md` | Listado por alcance de rol y detalle con instrucciones. HU-2.6, 2.7, 2.8, 6.1. |
 | `flujos/F07-monitor-de-liquidacion.md` | Seguimiento del ciclo T1, camino feliz y excepciones. HU-3.x, 4.x, 5.x, 6.2. |
-| `flujos/F08-cronograma.md` | Línea de tiempo T0 → T1 y cuentas intervinientes. |
+| `flujos/F08-cronograma.md` | Línea de tiempo T0 → T1 y cuentas intervinientes. **Sección sacada el 03/12/2026 en todos los roles.** |
 | `flujos/F09-notificaciones-y-alertas.md` | Centro de notificaciones: diferidas, caídas, fallas, PCF rechazado, autorizaciones. |
 
 El login temporal está especificado en `flujos/F00-login-y-sesion.md` (usuarios de prueba, forma de la sesión y puntos de reemplazo por Okta).
@@ -85,4 +85,4 @@ Estas decisiones no están cerradas en la documentación fuente. Se tomaron para
 | HU-5.1 a HU-5.6 | F07 Monitor + F09 Notificaciones (variantes y excepciones) |
 | HU-6.2 | F07 filtros del monitor |
 | Transversal de la versión anterior (métricas de negocio) | F01 Panel (contadores por estado) |
-| Visión §6.6 | F08 Cronograma |
+| Visión §6.6 | F08 Cronograma (sacada el 03/12/2026 en todos los roles) |

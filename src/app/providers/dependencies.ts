@@ -9,7 +9,6 @@
 import { apiClient, type HttpClient } from '../../core/http/apiClient'
 import { HttpApsRepository } from '../../features/aps/repositories/HttpApsRepository'
 import { HttpAuthRepository } from '../../features/auth/repositories/HttpAuthRepository'
-import { HttpScheduleRepository } from '../../features/cronograma/repositories/HttpScheduleRepository'
 import { HttpInstrumentsRepository } from '../../features/etf/repositories/HttpInstrumentsRepository'
 import { HttpSettlementRepository } from '../../features/liquidacion/repositories/HttpSettlementRepository'
 import { HttpNotificationsRepository } from '../../features/notificaciones/repositories/HttpNotificationsRepository'
@@ -27,7 +26,6 @@ export function createDependencies(http: HttpClient = apiClient) {
     pcf: new HttpPcfRepository(http),
     aps: new HttpApsRepository(http),
     settlement: new HttpSettlementRepository(http),
-    schedule: new HttpScheduleRepository(http),
     notifications: new HttpNotificationsRepository(http),
     /** MOCK: sólo responde con `VITE_USE_MOCKS=true`. */
     simulation: new HttpSimulationRepository(http),
