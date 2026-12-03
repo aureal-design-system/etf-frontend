@@ -14,24 +14,31 @@
  *
  * FICHA
  *   Actor: AP · Objetivo: orientarse y actuar · Entidad: ETF activo ·
- *   Acciones: «+ Nueva orden» (primaria, modal D1) · «ETF activo» (selector).
+ *   Acciones: «+ Crear orden» (primaria, modal D1) · «ETF activo» (selector).
  *
  * CONTENIDO (en el orden del diseño)
- *   «Inicio» + «Fecha operativa T0: … · Rueda abierta» → PageHeader
- *   ETF activo → Input selector del kit (como el PCF del día)
- *   + Nueva orden → Button primary con ícono → NuevaOrdenModal (D1)
+ *   «Inicio» + «Fecha operativa T0: martes 14/10/2026 · Rueda abierta»
+ *     (lato/14 bold) → PageHeader
+ *   ETF activo («ARGBL · Argentina Blue Chip ETF») → Input selector del kit
+ *   + Crear orden → Button primary con ícono → NuevaOrdenModal (D1)
  *   Estado del día → 4 StatusSummary M: PCF del día («Ver PCF» → D3) ·
  *     Carga de órdenes · Mis órdenes de hoy («Ver órdenes») · Liquidación (T1)
  *     («Ver monitor»)
- *   Requiere tu atención → Panel M + ActionList: «Revisar» abre la orden
- *     para modificarla (OrdenModal) y «Ver detalle» va al detalle (D2);
- *     «Ver pendientes» abre Órdenes filtrado por esos estados
+ *   Acciones pendientes («3 órdenes · 1 vence hoy») → Panel M + ActionList
+ *     (Link accent): «Revisar» abre la orden para modificarla (OrdenModal) y
+ *     «Ver detalle» va al detalle (D2); «Ver pendientes» abre Órdenes
+ *     filtrado por esos estados
  *   Agenda de hoy → Panel S + StatusTracker (las cinco etapas T0 → T1)
- *   Mis órdenes recientes → Table estática, las 5 últimas del ETF activo;
- *     «Ver todas» → Órdenes; acción de fila → detalle (D2)
+ *   Mis órdenes recientes → Table estática: las órdenes del ETF activo de
+ *     los últimos 7 días hábiles, las 7 más recientes («Últimos 7 días
+ *     hábiles (del 05/10/2026 al 14/10/2026) · 7 de 12 órdenes»), con
+ *     filtros por columna y buscador (no están en el frame: pedido del
+ *     usuario; sin «Exportar», también pedido);
+ *     «Ver todas» (secondary) → Historial de órdenes con esa fecha de
+ *     registro aplicada (D4); acción de fila → detalle (D2)
  *
  * VARIANTE A1 · PCF DEL DÍA NO RECIBIDO
- *   Alert informative (avisosDelPcf, el mismo del PCF del día) y «Nueva
+ *   Alert informative (avisosDelPcf, el mismo del PCF del día) y «Crear
  *   orden» deshabilitada; los bloques del día lo dicen en gris. El mismo
  *   Alert cubre las otras franjas (sin PCF pasadas las 10:00, pre-apertura,
  *   cierre en 15 min, vinculante, día no hábil).
@@ -48,14 +55,12 @@
  *   < 768: una columna (screens.css); la Table usa su forma compacta.
  *
  * SUPUESTOS
- *   - Fechas y horas como las escribe el diseño («miércoles 14 de octubre
- *     de 2026», «6:00 p.m.»): fmtDiaFechaLarga / fmtHora12. El resto de la
- *     app sigue en dd/mm/aaaa y 24 h (doc 02 §8).
- *   - El botón dice «Nueva orden» también deshabilitado (A1 dice «Crear
- *     orden»): el rótulo de una acción no cambia con su estado.
+ *   - Fechas y horas como las escribe el diseño («martes 14/10/2026»,
+ *     «15/10/2026», «6:00 p.m.»): fmtDiaLargo / fmtFecha / fmtHora12.
+ *   - «Crear orden», como en H1 y A1 (antes «Nueva orden»).
  *   - Los Tag de estado usan el catálogo (TONOS): «Registrada» va en azul
  *     en la lista y en la tabla (el diseño la pinta celeste en la lista).
- *   - Los textos de «Requiere tu atención» salen del estado de la orden
+ *   - Los textos de «Acciones pendientes» salen del estado de la orden
  *     (inicioAp.ts); los del diseño son de ejemplo.
  *   - «Liquidación (T1)» cuenta las órdenes de ruedas anteriores que siguen
  *     en el ciclo; «con error»: diferidas o reprogramadas.
@@ -69,7 +74,8 @@ import type { Orden } from '../../../domain/orders/types'
 import { Cargando, ErrorSeccion, Vacio } from '../../../shared/components/EstadoSeccion'
 import Icon from '../../../shared/components/Icon'
 import PageHeader from '../../../shared/components/PageHeader'
-import { fmtDiaFechaLarga, fmtEntero, fmtFechaMes, fmtHora12, isoFecha } from '../../../shared/format/format'
+import { fmtDiaLargo, fmtEntero, fmtFecha, fmtHora12, isoFecha } from '../../../shared/format/format'
+import { anteriorHabil, esHabil } from '../../../domain/jornada/calendario'
 import { REGLAS } from '../../../domain/jornada/reglas'
 import { edicionDeOrden } from '../../../domain/orders/orderRules'
 import { TIPOS_ORDEN } from '../../../domain/orders/estados'
@@ -80,7 +86,7 @@ import { useInstrumentos } from '../../etf/hooks/useInstrumentos'
 import { useMarcarLeida, useNotificaciones } from '../../notificaciones/hooks/useNotificaciones'
 import NuevaOrdenModal from '../../orders/components/NuevaOrdenModal'
 import OrdenModal, { type ModoOrden } from '../../orders/components/OrdenModal'
-import { referenciaPcf, TagEstado } from '../../orders/components/tablaOrdenesAp'
+import { filtrosOrdenesRecientes, referenciaPcf, TagEstado, textoEstado } from '../../orders/components/tablaOrdenesAp'
 import { useOrdenes } from '../../orders/hooks/useOrdenes'
 import { avisosDelPcf } from '../../pcf/avisosPcf'
 import {
@@ -90,6 +96,7 @@ import {
   ordenesDeHoy,
   pcfVigente,
   pendientesDelAp,
+  plural,
   resumenCarga,
   resumenLiquidacion,
   resumenOrdenesHoy,
@@ -98,11 +105,13 @@ import {
   type Resumen,
 } from '../inicioAp'
 
-const opcionEtf = (e: { id: string; nombre: string }) => `${e.id} - ${e.nombre}`
+const opcionEtf = (e: { id: string; nombre: string }) => `${e.id} · ${e.nombre}`
 const SIN_ORDENES: Orden[] = []
-/** «Requiere tu atención» muestra las más urgentes; el resto, en «Ver pendientes». */
+/** «Acciones pendientes» muestra las más urgentes; el resto, en «Ver pendientes». */
 const MAX_PENDIENTES = 4
-const RECIENTES = 5
+/** «Mis órdenes recientes»: las 7 más recientes de los últimos 7 días hábiles (H1). */
+const RECIENTES = 7
+const DIAS_RECIENTES = 7
 
 export default function InicioAp() {
   const navigate = useNavigate()
@@ -127,14 +136,18 @@ export default function InicioAp() {
   // ETF activo: el elegido; si no hay, el primero con PCF válido (como el PCF del día).
   const etf: EtfConPcfHoy | undefined = lista.find((e) => e.id === guardado) ?? lista.find((e) => e.pcfHoy.estado === 'VALIDO') ?? lista[0]
   const vigente = pcfVigente(etf)
-  const { aviso, puedeCargar } = avisosDelPcf({ ahora, ventana: v, vigente, etfId: etf?.id ?? '' })
+  const { aviso, puedeCargar } = avisosDelPcf({ ahora, ventana: v, vigente, etfId: etf?.id ?? '', pantalla: 'inicio' })
 
   // Eventos críticos sin abrir (F09): banner persistente hasta que se abren.
   const criticas = (notificaciones.data ?? []).filter((n) => n.severidad === 'danger' && !n.leida && n.tipo === 'ORDEN')
 
-  const subtitulo = `Fecha operativa T0: ${fmtDiaFechaLarga(v.fase === 'NO_HABIL' ? hoy : v.fecha)} · ${estadoRueda(v, vigente)}`
+  // lato/14 bold, como el frame: es el dato que orienta toda la pantalla.
+  const subtitulo = (
+    <strong className="etf-inicio-ap__fecha">{`Fecha operativa T0: ${fmtDiaLargo(v.fase === 'NO_HABIL' ? hoy : v.fecha)} · ${estadoRueda(v, vigente)}`}</strong>
+  )
 
-  if (etfs.isLoading || etfs.error || !etf) {
+  // Un error al refrescar no tapa la pantalla si ya hay ETFs cargados.
+  if (etfs.isLoading || (etfs.error && !etfs.data) || !etf) {
     const pendiente = autorizacionesPendientes()[0]
     return (
       <>
@@ -166,7 +179,18 @@ export default function InicioAp() {
   const deHoy = ordenesDeHoy(delEtf, hoy)
   const enCurso = enLiquidacion(delEtf, hoy)
   const pendientes = pendientesDelAp(delEtf, ahora)
-  const recientes = [...delEtf].sort((a, b) => b.registradaAt.localeCompare(a.registradaAt)).slice(0, RECIENTES)
+  // Últimos 7 días hábiles: hoy (o el último hábil) y los 6 anteriores.
+  const hastaRecientes = esHabil(hoy) ? hoy : anteriorHabil(hoy)
+  let desdeRecientes = hastaRecientes
+  for (let i = 1; i < DIAS_RECIENTES; i += 1) desdeRecientes = anteriorHabil(desdeRecientes)
+  const enVentana = delEtf
+    .filter((o) => o.registradaAt.slice(0, 10) >= desdeRecientes && o.registradaAt.slice(0, 10) <= hastaRecientes)
+    .sort((a, b) => b.registradaAt.localeCompare(a.registradaAt))
+  const recientes = enVentana.slice(0, RECIENTES)
+  const edicion = (o: Orden) => {
+    const e = edicionDeOrden(o, o.derivada.estado, ahora)
+    return e.editable ? `Editable hasta ${fmtHora12(REGLAS.VENTANA_CIERRE)}` : e.texto
+  }
   const orden = ordenAbierta ? delEtf.find((o) => o.id === ordenAbierta.id) : undefined
 
   /** Mientras cargan (o si fallan) las órdenes, los dos resúmenes que dependen de ellas lo dicen. */
@@ -201,7 +225,7 @@ export default function InicioAp() {
               inputProps={{ readOnly: true, 'aria-label': 'ETF activo' }}
             />
             <Button type="primary" leadingIcon={<Icon name="add" />} disabled={!puedeCargar} onClick={() => setNuevaOrden(true)}>
-              Nueva orden
+              Crear orden
             </Button>
           </div>
         }
@@ -255,7 +279,7 @@ export default function InicioAp() {
       </section>
 
       <div className="etf-columna etf-columna--principal etf-inicio-ap__columna">
-        <Panel size="M" title="Requiere tu atención" subtitle={ordenes.data ? (pendientes.length ? subtituloPendientes(pendientes) : 'Nada pendiente') : undefined}>
+        <Panel size="M" title="Acciones pendientes" subtitle={ordenes.data ? (pendientes.length ? subtituloPendientes(pendientes) : 'Nada pendiente') : undefined}>
           {ordenes.error ? (
             <ErrorSeccion error={ordenes.error} titulo="No pudimos cargar tus pendientes." onReintentar={ordenes.refetch} />
           ) : ordenes.isPending ? (
@@ -290,13 +314,13 @@ export default function InicioAp() {
       </div>
 
       <div className="etf-columna etf-columna--lateral etf-inicio-ap__columna">
-        <Panel size="S" title="Agenda de hoy" subtitle={v.fase === 'NO_HABIL' ? 'Hoy no hay rueda' : `Rueda T0 · ${fmtDiaFechaLarga(v.fecha)}`}>
+        <Panel size="S" title="Agenda de hoy" subtitle={v.fase === 'NO_HABIL' ? 'Hoy no hay rueda' : `Rueda T0 · ${fmtDiaLargo(v.fecha)}`}>
           {v.fase === 'NO_HABIL' ? (
             <div className="etf-estado-centrado">
               <Vacio
                 ilustracion="no event"
                 titulo="Hoy no es día hábil"
-                descripcion={`La próxima rueda es el ${fmtDiaFechaLarga(v.proxima)}.`}
+                descripcion={`La próxima rueda es el ${fmtDiaLargo(v.proxima)}.`}
               />
             </div>
           ) : (
@@ -307,27 +331,38 @@ export default function InicioAp() {
 
       <Table
         title="Mis órdenes recientes"
-        subtitle={`Últimas órdenes registradas en ${etf.id}`}
-        primaryAction={{ label: 'Ver todas', onClick: () => navigate('/ordenes') }}
-        interactive={false}
+        subtitle={`Últimos ${DIAS_RECIENTES} días hábiles (del ${fmtFecha(desdeRecientes)} al ${fmtFecha(hastaRecientes)})${
+          ordenes.data && enVentana.length ? ` · ${fmtEntero(recientes.length)} de ${plural(enVentana.length, 'orden', 'órdenes')}` : ''
+        }`}
+        headerActions={[
+          {
+            label: 'Ver todas',
+            type: 'secondary',
+            // D4: el Historial de órdenes con la misma fecha de registro aplicada.
+            onClick: () => navigate(`/ordenes/historial?desde=${desdeRecientes}&hasta=${hastaRecientes}&etf=${etf.id}`),
+          },
+        ]}
+        searchable
+        filterDrawer
+        filters={filtrosOrdenesRecientes(recientes, edicion, { min: fmtFecha(desdeRecientes), max: fmtFecha(hastaRecientes) })}
         pagination={false}
         columns={[
           { id: 'id', header: 'Nº de orden', nowrap: true },
           { id: 'tipo', header: 'Tipo', accessor: (o: Orden) => TIPOS_ORDEN[o.tipo].label },
           { id: 'umc', header: 'UMC', type: 'number' },
-          { id: 'unidades', header: 'Unidades ETF', type: 'number', cell: (o: Orden) => fmtEntero(o.derivada.unidades) },
+          { id: 'unidades', header: 'Unidades ETF', type: 'number', accessor: (o: Orden) => o.derivada.unidades, cell: (o: Orden) => fmtEntero(o.derivada.unidades) },
           { id: 'pcf', header: 'PCF de referencia', nowrap: true, accessor: referenciaPcf },
-          { id: 'fecha', header: 'Fecha de registro', nowrap: true, accessor: (o: Orden) => fmtFechaMes(o.registradaAt) },
+          // DD/MM/AAAA: así lo compara el filtro de rango de fechas de la Table.
+          { id: 'fecha', header: 'Fecha de registro', nowrap: true, sortValue: (o: Orden) => o.registradaAt, accessor: (o: Orden) => fmtFecha(o.registradaAt) },
           { id: 'hora', header: 'Hora de registro', nowrap: true, accessor: (o: Orden) => fmtHora12(o.registradaAt) },
+          { id: 'edicion', header: 'Edición', accessor: edicion },
           {
-            id: 'edicion',
-            header: 'Edición',
-            accessor: (o: Orden) => {
-              const e = edicionDeOrden(o, o.derivada.estado, ahora)
-              return e.editable ? `Editable hasta ${fmtHora12(REGLAS.VENTANA_CIERRE)}` : e.texto
-            },
+            id: 'estado',
+            header: 'Estado',
+            align: 'center',
+            accessor: textoEstado,
+            cell: (o: Orden) => <TagEstado orden={o} />,
           },
-          { id: 'estado', header: 'Estado', align: 'center', cell: (o: Orden) => <TagEstado orden={o} /> },
         ]}
         data={recientes}
         getRowId={(o: Orden) => o.id}
@@ -337,9 +372,11 @@ export default function InicioAp() {
         error={ordenes.error ? { title: 'No pudimos cargar tus órdenes.', description: ordenes.error.message, onRetry: () => ordenes.refetch() } : null}
         emptyState={{
           illustrationType: 'no data',
-          title: `Todavía no registraste órdenes en ${etf.id}`,
+          filteredTitle: 'Ninguna orden coincide con los filtros.',
+          filteredDescription: 'Probá con otra fecha, estado o tipo, o limpiá los filtros.',
+          title: `No registraste órdenes en ${etf.id} en los últimos ${DIAS_RECIENTES} días hábiles`,
           description: 'Cuando cargues una orden de creación o de destrucción la vas a ver acá, con su estado y hasta cuándo la podés editar.',
-          actionLabel: puedeCargar ? 'Nueva orden' : undefined,
+          actionLabel: puedeCargar ? 'Crear orden' : undefined,
           actionIcon: <Icon name="add" />,
           onAction: () => setNuevaOrden(true),
         }}

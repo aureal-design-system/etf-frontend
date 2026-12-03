@@ -246,7 +246,7 @@ export default function NuevaOrdenModal({ etfId, etfs, onCambiarEtf, onModificar
       size="L"
       className="etf-modal-orden"
       title="Nueva orden"
-      subtitle={d ? `${etf.id} · ${etf.nombre} · T0 ${fmtFecha(d.fecha)}` : etf.id}
+      subtitle={d ? `${etf.id} · ${etf.nombre} · Rueda T0 ${fmtFecha(d.fecha)}` : etf.id}
       primaryAction="Registrar orden"
       secondaryAction="Cancelar"
       onPrimary={confirmar}

@@ -24,7 +24,7 @@
  */
 import { REGLAS } from '../../domain/jornada/reglas'
 import type { Ventana } from '../../domain/jornada/ventana'
-import { fmtDiaLargo, fmtDuracion, minutosDe } from '../../shared/format/format'
+import { fmtDiaLargo, fmtDuracion, fmtHora12, minutosDe } from '../../shared/format/format'
 
 export interface Aviso {
   feedback: 'informative' | 'warning' | 'error'
@@ -54,6 +54,12 @@ interface Entrada {
   /** Hay PCF válido del día (con valuación). */
   vigente: boolean
   etfId: string
+  /**
+   * Quién lo muestra. 'inicio': el Inicio del AP, que escribe el aviso sin
+   * PCF como su frame A1 (2388:5305): hora en 12 h y «Hasta entonces no
+   * podés cargar órdenes.». Por defecto, los textos del PCF del día.
+   */
+  pantalla?: 'pcf' | 'inicio'
 }
 
 const VACIO_POR_DEFECTO: Vacio = {
@@ -67,7 +73,7 @@ const VENTANA = `de ${REGLAS.VENTANA_APERTURA} a ${REGLAS.VENTANA_CIERRE}`
 /** Cuenta regresiva: se redondea hacia arriba (a las 17:50:20 «faltan 10 min», no 9). */
 export const faltan = (ms: number) => fmtDuracion(Math.ceil(ms / 60000) * 60000)
 
-export function avisosDelPcf({ ahora, ventana: v, vigente, etfId }: Entrada): AvisosPcf {
+export function avisosDelPcf({ ahora, ventana: v, vigente, etfId, pantalla = 'pcf' }: Entrada): AvisosPcf {
   const minutos = ahora.getHours() * 60 + ahora.getMinutes()
   const proxima = v.proxima ? fmtDiaLargo(v.proxima) : 'el próximo día hábil'
 
@@ -93,7 +99,10 @@ export function avisosDelPcf({ ahora, ventana: v, vigente, etfId }: Entrada): Av
         aviso: {
           feedback: 'informative',
           titulo: `El PCF de ${etfId} de hoy todavía no se publicó.`,
-          texto: `El Emisor lo publica antes de las ${REGLAS.PCF_LIMITE_PUBLICACION}; la pantalla se actualiza sola cuando llegue. Las órdenes se cargan ${VENTANA}.`,
+          texto:
+            pantalla === 'inicio'
+              ? `El Emisor lo publica antes de las ${fmtHora12(REGLAS.PCF_LIMITE_PUBLICACION)}; la pantalla se actualiza sola cuando llega. Hasta entonces no podés cargar órdenes.`
+              : `El Emisor lo publica antes de las ${REGLAS.PCF_LIMITE_PUBLICACION}; la pantalla se actualiza sola cuando llegue. Las órdenes se cargan ${VENTANA}.`,
         },
         vacio: VACIO_POR_DEFECTO,
         puedeCargar: false,

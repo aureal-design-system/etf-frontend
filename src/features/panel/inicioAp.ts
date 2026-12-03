@@ -1,5 +1,6 @@
 /**
- * Inicio del AP (Figma «HOME - AP», 2431:15822): qué dice cada bloque
+ * Inicio del AP (Figma «HOME - AP», 2431:15822: H1 2388:5081 y A1
+ * 2388:5305): qué dice cada bloque
  * según la hora operativa, el PCF del ETF activo y las órdenes del AP.
  *
  * Funciones puras, como `avisosDelPcf`: reciben la hora, no la leen, así
@@ -9,12 +10,15 @@
  *   resumenCarga ....... Status Summary «Carga de órdenes»
  *   resumenOrdenesHoy .. Status Summary «Mis órdenes de hoy»
  *   resumenLiquidacion . Status Summary «Liquidación (T1)»
- *   pendientesDelAp .... Action List «Requiere tu atención»
+ *   pendientesDelAp .... Action List «Acciones pendientes»
  *   agendaDelDia ....... Status Tracker «Agenda de hoy»
  *
  * Colores (descripción del Status Summary en Figma): verde = ok,
  * amarillo = atención, azul = informativo / en curso, rojo = error,
  * gris = sin datos / no habilitado. El texto del Tag siempre coincide.
+ *
+ * Fechas como las escribe el diseño: dd/mm/aaaa («Próxima: 15/10/2026»,
+ * «Vence 16/10/2026»). Sin dato, el valor del resumen es «—» (A1).
  */
 import type { DefEstado } from '../../domain/catalogo'
 import { REGLAS } from '../../domain/jornada/reglas'
@@ -24,7 +28,7 @@ import { ESTADOS_EN_CURSO, ESTADOS_ORDEN } from '../../domain/orders/estados'
 import { edicionDeOrden } from '../../domain/orders/orderRules'
 import type { EstadoOrden, Orden } from '../../domain/orders/types'
 import { TONOS } from '../../shared/components/tonos'
-import { fmtDuracion, fmtEntero, fmtFechaLarga, fmtHora12, fmtMonto, isoFecha, minutosDe } from '../../shared/format/format'
+import { fmtDuracion, fmtEntero, fmtFecha, fmtHora12, fmtMonto, isoFecha, minutosDe } from '../../shared/format/format'
 import { faltan } from '../pcf/avisosPcf'
 
 export type EstadoResumen = 'operativo' | 'degradado' | 'mantenimiento' | 'fuera-de-servicio' | 'sin-datos'
@@ -44,7 +48,9 @@ const LIMITE_PCF = fmtHora12(REGLAS.PCF_LIMITE_PUBLICACION)
 
 const minutos = (ahora: Date) => ahora.getHours() * 60 + ahora.getMinutes()
 const antesDelLimitePcf = (ahora: Date) => minutos(ahora) < minutosDe(REGLAS.PCF_LIMITE_PUBLICACION)
-const plural = (n: number, uno: string, varios: string) => `${fmtEntero(n)} ${n === 1 ? uno : varios}`
+export const plural = (n: number, uno: string, varios: string) => `${fmtEntero(n)} ${n === 1 ? uno : varios}`
+/** Valor del Status Summary sin dato (A1: «—»). */
+const SIN_DATO = '—'
 
 /** PCF válido de hoy (con valuación). El AP no ve el detalle de un rechazo: para él es «sin PCF» (HU-1.3). */
 export const pcfVigente = (etf: EtfConPcfHoy | undefined) => Boolean(etf && etf.pcfHoy.estado === 'VALIDO' && etf.pcfHoy.valuacion)
@@ -78,7 +84,7 @@ export function resumenPcf(etf: EtfConPcfHoy, v: Ventana, ahora: Date): Resumen 
     return {
       status: 'sin-datos',
       statusLabel: 'No recibido',
-      value: 'Sin publicar',
+      value: SIN_DATO,
       description: `Se espera antes de las ${LIMITE_PCF}; la pantalla se actualiza sola cuando llega.`,
     }
   }
@@ -91,7 +97,7 @@ export function resumenPcf(etf: EtfConPcfHoy, v: Ventana, ahora: Date): Resumen 
 }
 
 export function resumenCarga(v: Ventana, vigente: boolean): Resumen {
-  const proxima = `La próxima abre el ${fmtFechaLarga(v.proxima)} a las ${APERTURA}.`
+  const proxima = `La próxima abre el ${fmtFecha(v.proxima)} a las ${APERTURA}.`
   if (v.fase === 'NO_HABIL') {
     return { status: 'sin-datos', statusLabel: 'No habilitada', value: 'Sin rueda', description: `Hoy no se cargan órdenes. ${proxima}` }
   }
@@ -104,7 +110,7 @@ export function resumenCarga(v: Ventana, vigente: boolean): Resumen {
     }
   }
   if (!vigente) {
-    return { status: 'sin-datos', statusLabel: 'No habilitada', value: `Desde ${APERTURA}`, description: 'Se habilita cuando llega un PCF válido.' }
+    return { status: 'sin-datos', statusLabel: 'No habilitada', value: SIN_DATO, description: 'Se habilita cuando llega un PCF válido.' }
   }
   if (v.fase === 'PRE_APERTURA') {
     return {
@@ -128,7 +134,7 @@ export const ordenesDeHoy = (ordenes: Orden[], hoy: string) => ordenes.filter((o
 
 export function resumenOrdenesHoy(deHoy: Orden[], ahora: Date): Resumen {
   if (!deHoy.length) {
-    return { status: 'sin-datos', statusLabel: 'Sin órdenes', value: '0', description: 'Todavía no registraste órdenes hoy.' }
+    return { status: 'sin-datos', statusLabel: 'Sin órdenes', value: SIN_DATO, description: 'Todavía no registraste órdenes hoy.' }
   }
   const creaciones = deHoy.filter((o) => o.tipo === 'CREACION').length
   const umc = deHoy.reduce((total, o) => total + o.umc, 0)
@@ -160,11 +166,11 @@ export function resumenLiquidacion(enCurso: Orden[], v: Ventana): Resumen {
     statusLabel: conError ? `${fmtEntero(conError)} con error` : enCurso.length ? 'En curso' : 'Sin órdenes',
     value: `${fmtEntero(enCurso.length)} en curso`,
     description: enCurso.length ? 'Órdenes de ruedas anteriores liquidándose en Nasdaq' : 'No tenés órdenes de ruedas anteriores en liquidación.',
-    updatedAt: `Próxima: ${fmtFechaLarga(v.proxima)}`,
+    updatedAt: `Próxima: ${fmtFecha(v.proxima)}`,
   }
 }
 
-/* ─── Requiere tu atención · Action List ──────────────────────────── */
+/* ─── Acciones pendientes · Action List ───────────────────────────── */
 
 export interface Pendiente {
   id: string
@@ -185,11 +191,11 @@ const tagDe = (estado: EstadoOrden) => {
 
 const tipoTexto = (o: Orden) => (o.tipo === 'CREACION' ? 'la creación' : 'la destrucción')
 
-/** Vence hoy → `today`; ya pasó → `overdue` (el kit lo marca con ícono de error y semibold). */
+/** Vence hoy → `today`; ya pasó → `overdue` (ordena la lista; el texto lo dice: «Vence hoy», «Venció …»). */
 const urgenciaDe = (fecha: string, hoy: string): Pendiente['urgency'] => (fecha < hoy ? 'overdue' : fecha === hoy ? 'today' : 'normal')
 
 const vence = (fecha: string, hoy: string, hora?: string) =>
-  fecha === hoy ? `Vence hoy${hora ? ` · ${hora}` : ''}` : `${fecha < hoy ? 'Venció' : 'Vence'} ${fmtFechaLarga(fecha)}`
+  fecha === hoy ? `Vence hoy${hora ? ` · ${hora}` : ''}` : `${fecha < hoy ? 'Venció' : 'Vence'} ${fmtFecha(fecha)}`
 
 /**
  * Lo que el AP tiene que hacer con sus órdenes, lo más urgente primero:
@@ -228,7 +234,7 @@ export function pendientesDelAp(ordenes: Orden[], ahora: Date): Pendiente[] {
     } else if (d.estado === 'DIFERIDA' && d.diferimiento) {
       const proximo: string | undefined = d.diferimiento.proximoReintento
       const reintento = proximo
-        ? ` Nasdaq reintenta ${proximo.slice(0, 10) === hoy ? `hoy a las ${fmtHora12(proximo)}` : `el ${fmtFechaLarga(proximo)}.`}`
+        ? ` Nasdaq reintenta ${proximo.slice(0, 10) === hoy ? `hoy a las ${fmtHora12(proximo)}` : `el ${fmtFecha(proximo)}.`}`
         : ''
       lista.push({
         id: o.id,
@@ -236,7 +242,7 @@ export function pendientesDelAp(ordenes: Orden[], ahora: Date): Pendiente[] {
         dueDate: vence(d.diferimiento.limite, hoy),
         urgency: urgenciaDe(d.diferimiento.limite, hoy),
         title: `Liquidación diferida · día ${d.diferimiento.dia} de ${d.diferimiento.de}`,
-        description: `Resolvelo antes del ${fmtFechaLarga(d.diferimiento.limite)} o la orden cae.${reintento}`,
+        description: `Resolvelo antes del ${fmtFecha(d.diferimiento.limite)} o la orden cae.${reintento}`,
         accion: 'detalle',
       })
     } else if (d.requiereAccionDe.includes('AP')) {
@@ -248,12 +254,12 @@ export function pendientesDelAp(ordenes: Orden[], ahora: Date): Pendiente[] {
   return lista.sort((a, b) => peso[a.urgency] - peso[b.urgency])
 }
 
-/** «3 pendientes · 1 vence hoy». */
+/** «3 órdenes · 1 vence hoy» (H1). */
 export function subtituloPendientes(pendientes: Pendiente[]): string {
   const hoy = pendientes.filter((p) => p.urgency === 'today').length
   const vencidas = pendientes.filter((p) => p.urgency === 'overdue').length
   return [
-    plural(pendientes.length, 'pendiente', 'pendientes'),
+    plural(pendientes.length, 'orden', 'órdenes'),
     vencidas ? plural(vencidas, 'vencida', 'vencidas') : null,
     hoy ? `${fmtEntero(hoy)} ${hoy === 1 ? 'vence' : 'vencen'} hoy` : null,
   ]
@@ -273,7 +279,7 @@ export interface Etapa {
 /** Las cinco etapas de la rueda T0 → T1, con la que está en curso marcada. */
 export function agendaDelDia(etf: EtfConPcfHoy, v: Ventana, ahora: Date): Etapa[] {
   const vigente = pcfVigente(etf)
-  const t1 = fmtFechaLarga(v.proxima)
+  const t1 = fmtFecha(v.proxima)
 
   const pcf: Etapa = vigente
     ? { status: 'completado', title: 'PCF del día publicado', detail: `${fmtHora12(etf.pcfHoy.recibidoAt)} · válido` }

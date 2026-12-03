@@ -1,12 +1,13 @@
 /* ===================================================================
    AUREAL — Action List (propuesta)
    Spec: componentes/action-list-especificacion.md
-   Figma: `ActionListItem`, nodo 22261:106654
+   Figma: «Action List Item» (2673:49120, «ETF — Wireframes en alta»);
+   antes `ActionListItem` 22261:106654 del UI KIT.
 
    Lista de tareas pendientes, para el slot de un Panel. Sin fondo
    propio: cada ítem se separa del siguiente con un borde inferior.
 
-   Reutiliza sin cambios: Tag, Button tertiary small y Skeleton.
+   Reutiliza sin cambios: Tag, Link accent M y Skeleton.
    =================================================================== */
 
 /* ===================================================================
@@ -15,8 +16,8 @@
 
      Variable            Uso                         darkMode           lightMode
      divider/secondary   borde inferior del ítem     color/neutral/400  color/neutral/500
-     primary             ID, vencimiento, título,    color/neutral/50   color/blue/900
-                         descripción e íconos
+     primary             título y subtítulo          color/neutral/50   color/blue/900
+     secondary           metadata (ID · vence)       cards/typography/secondary
      skeleton/background/primary  carga              color/blue/700     color/neutral/100
 
    Todos son alias que ya cambian por modo (`--divider-secondary`,
@@ -28,6 +29,7 @@
 .action-list {
   --action-list-border: var(--divider-secondary);
   --action-list-typography: var(--typography-primary);
+  --action-list-typography-secondary: var(--typography-secondary);
 
   display: flex;
   flex-direction: column;
@@ -43,14 +45,14 @@
   letter-spacing: var(--typography-letter-spacing-3);
 }
 
-/* — Ítem — columna, padding 16 vertical, gap 8, borde inferior. */
+/* — Ítem — fila: Info + Acciones, padding 20 × 16, gap 20, divisor inferior. */
 .action-list__item {
   display: flex;
-  flex-direction: column;
+  flex-wrap: wrap;
   align-items: flex-start;
-  gap: var(--spacing-8);
+  gap: var(--spacing-8) var(--spacing-20);
   margin: 0;
-  padding-block: var(--spacing-16);
+  padding: var(--spacing-20) var(--spacing-16);
   border-block-end: var(--border-weight-1) var(--border-style-solid) var(--action-list-border);
 }
 
@@ -59,9 +61,19 @@
   color: inherit;
 }
 
-/* Meta: Tag + ID + vencimiento, gap 12. En el symbol es una sola fila;
-   si no entra en el ancho del Panel, envuelve (gap vertical 4) en vez
-   de cortar el texto — Quick Start §12.2. */
+/* Info: columna, gap 8. Toma el ancho que deja la acción; en un Panel
+   angosto la acción baja y queda a la derecha. */
+.action-list__info {
+  display: flex;
+  flex: 1 1 18rem;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: var(--spacing-8);
+  min-width: 0;
+}
+
+/* Meta: Tag + metadata, gap 12. Si no entra en el ancho, envuelve (gap
+   vertical 4) en vez de cortar el texto — Quick Start §12.2. */
 .action-list__meta {
   display: flex;
   flex-wrap: wrap;
@@ -70,37 +82,11 @@
   max-width: 100%;
 }
 
-/* lato/14px/semibold */
-.action-list__id {
-  font-weight: var(--typography-weight-semibold);
-  overflow-wrap: anywhere;
-}
-
-/* Vencimiento: ícono 16 + gap 4 + texto. normal = regular;
-   today y overdue = semibold. */
-.action-list__due {
-  display: inline-flex;
-  align-items: center;
-  gap: var(--spacing-4);
+/* lato/14px/regular · cards/typography/secondary */
+.action-list__metadata {
   min-width: 0;
+  color: var(--action-list-typography-secondary);
   overflow-wrap: anywhere;
-}
-
-.action-list__due--today,
-.action-list__due--overdue {
-  font-weight: var(--typography-weight-semibold);
-}
-
-.action-list__due-icon {
-  display: grid;
-  flex-shrink: 0;
-  place-items: center;
-  width: var(--icons-size-16);
-  height: var(--icons-size-16);
-}
-
-.action-list__due-icon svg {
-  display: block;
 }
 
 /* lato/16px/semibold */
@@ -111,18 +97,20 @@
   overflow-wrap: anywhere;
 }
 
-/* lato/14px/regular. El symbol declara `text-ellipsis`; acá envuelve
+/* lato/14px/semibold. El symbol declara `text-ellipsis`; acá envuelve
    (Quick Start §12.2: ningún texto se corta). */
 .action-list__description {
   width: 100%;
+  font-weight: var(--typography-weight-semibold);
   overflow-wrap: anywhere;
 }
 
-/* Acciones: una sola, abajo a la derecha. */
+/* Acciones: una sola (Link accent M), arriba a la derecha. */
 .action-list__actions {
   display: flex;
+  flex-shrink: 0;
   justify-content: flex-end;
-  width: 100%;
+  margin-inline-start: auto;
 }
 
 /* — State=Loading — tres Skeleton de 260×14, 420×16 y 640×14, gap 8.
@@ -131,6 +119,10 @@
    Panel más angosto que 640 las barras se ajustan al ítem. */
 /* `.action-list__item` adelante: le gana a `.skeleton--block` sin
    depender del orden de las hojas. */
+.action-list__item--loading {
+  flex-direction: column;
+}
+
 .action-list__item .action-list__skeleton {
   max-width: 100%;
   border-radius: var(--radius-size-24);

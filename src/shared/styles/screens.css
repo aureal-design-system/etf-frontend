@@ -391,6 +391,13 @@
 
 /* ─── Piezas comunes ──────────────────────────────────────────────── */
 
+/* Alertas de página (las de una fila entera de la grilla): el kit las topa
+   en 1696px (spec del Alert), así que en pantallas anchas quedaban más
+   cortas que los paneles y tarjetas de abajo. Acá ocupan la fila completa. */
+.layout-span-12 > .alert-espacio .alert {
+  max-width: none;
+}
+
 .etf-seccion__titulo {
   margin: 0;
   font-family: var(--typography-family-montserrat);
@@ -1525,7 +1532,13 @@
   }
 }
 
-/* «Requiere tu atención» y «Agenda de hoy»: los dos Panel del mismo
+/* «Fecha operativa T0: …»: lato/14 bold, como el frame H1. */
+.etf-inicio-ap__fecha {
+  font-size: var(--typography-size-14);
+  font-weight: var(--typography-weight-bold);
+}
+
+/* «Acciones pendientes» y «Agenda de hoy»: los dos Panel del mismo
    alto, como en el diseño (la grilla alinea al inicio por defecto). */
 .etf-inicio-ap__columna {
   align-self: stretch;
@@ -1543,7 +1556,7 @@
   padding-block-start: var(--spacing-16);
 }
 
-/* Mobile (< 768): el selector de ETF ocupa el ancho y «Nueva orden»
+/* Mobile (< 768): el selector de ETF ocupa el ancho y «Crear orden»
    queda debajo. */
 @media (width < 48rem) {
   .etf-inicio-ap__acciones {
@@ -1553,5 +1566,63 @@
   .etf-inicio-ap__acciones > .etf-pcf-ap__etf {
     flex: 1 1 100%;
     width: auto;
+  }
+}
+
+/* ===================================================================
+   Detalle de la orden (AP) — Figma D2 «Detalle de la orden» (2388:5796)
+   =================================================================== */
+
+/* «Orden CR-0102» y su Tag de estado en la misma línea (gap 16). */
+.etf-orden-detalle__titulo {
+  display: inline-flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--spacing-16);
+}
+
+/* El Tag del kit se alinea arriba; acá va centrado con el título. */
+.etf-orden-detalle__titulo > .tag {
+  align-self: center;
+}
+
+/* Seguimiento y Datos de la orden: mitades, del mismo alto. */
+.etf-orden-detalle__grilla {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--grid-gutter);
+  align-items: stretch;
+}
+
+.etf-orden-detalle__grilla > .panel {
+  width: auto;
+  max-width: none;
+}
+
+/* Datos: siempre dos columnas (el auto-fill de 24rem de KeyValue deja una
+   en media pantalla) y el valor en Lato 14 semibold, como el frame. */
+.etf-orden-detalle__datos.etf-kv--2 {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--spacing-24);
+}
+
+.etf-orden-detalle__datos .etf-kv__fila {
+  gap: var(--spacing-4);
+}
+
+.etf-orden-detalle__datos .etf-kv__valor {
+  font-size: var(--typography-size-14);
+  font-weight: var(--typography-weight-semibold);
+}
+
+@media (width < 80rem) {
+  .etf-orden-detalle__grilla {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+@media (width < 40rem) {
+  .etf-orden-detalle__datos.etf-kv--2 {
+    grid-template-columns: minmax(0, 1fr);
   }
 }

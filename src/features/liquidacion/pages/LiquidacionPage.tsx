@@ -59,7 +59,7 @@ import { REGLAS } from '../../../domain/jornada/reglas'
 import { ESTADOS_INSTRUCCION, ESTADOS_ORDEN, INTERVINIENTES, TIPOS_ORDEN } from '../../../domain/orders/estados'
 import { aDate, aIso, fmtDiaCorto, fmtFecha, isoFecha } from '../../../shared/format/format'
 import { cicloDe } from '../../../domain/jornada/ventana'
-import { columnasInstrucciones } from '../../orders/pages/OrdenDetallePage'
+import { columnasInstrucciones } from '../../orders/components/columnasInstrucciones'
 import { EstadoOrden, TipoBadge } from '../../orders/components/ordenes.shared'
 
 const VISTAS = ['Por orden', 'Todas las instrucciones']

@@ -380,6 +380,8 @@ export function derivarOrden(orden, ctx) {
       matching: st.matching,
       discrepancia: st.matching === 'DISCREPANCIA' ? p.discrepancia : null,
       cargadaAt: st.cargadaAt ? isoFechaHora(st.cargadaAt) : null,
+      // Fecha y hora de la instrucción en el detalle de la orden (D2).
+      liquidadaAt: st.liquidadaAt ? isoFechaHora(st.liquidadaAt) : null,
     }
   })
 

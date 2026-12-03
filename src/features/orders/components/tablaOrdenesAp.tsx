@@ -162,6 +162,48 @@ export function filtrosOrdenesAp(ordenes: Orden[], ahora: Date, delInicio: Filtr
   ], delInicio)
 }
 
+/**
+ * Filtros de «Mis órdenes recientes» del Inicio (H1): uno por columna, como
+ * en «Órdenes». El frame no los dibuja; se agregan igual (pedido del
+ * usuario). Esta tabla va sin «Exportar» (también pedido). «Fecha de registro» es
+ * un rango acotado a la ventana de la tabla (los últimos 7 días hábiles);
+ * `edicion` es el texto de la columna «Edición» del Inicio.
+ */
+export function filtrosOrdenesRecientes(ordenes: Orden[], edicion: (o: Orden) => string, { min, max }: { min: string; max: string }) {
+  const unicos = <T,>(xs: T[]) => [...new Set(xs)]
+  return [
+    { id: 'numero', columnId: 'id', label: 'Nº de orden', type: 'text', placeholder: 'CR-0106' },
+    {
+      id: 'tipo',
+      columnId: 'tipo',
+      label: 'Tipo',
+      type: 'multiselect',
+      options: Object.entries(TIPOS_ORDEN).map(([value, t]) => ({ value, label: t.label })),
+      match: (o: Orden, valores: string[]) => valores.includes(o.tipo),
+    },
+    ...rango('umc', 'UMC'),
+    ...rango('unidades', 'Unidades ETF'),
+    { id: 'pcf', columnId: 'pcf', label: 'PCF de referencia', type: 'text', placeholder: 'PCF-2026-10-14-ARGBL' },
+    { id: 'registro', columnId: 'fecha', label: 'Fecha de registro', type: 'dateRange', min, max },
+    {
+      id: 'edicion',
+      columnId: 'edicion',
+      label: 'Edición',
+      type: 'select',
+      options: unicos(ordenes.map(edicion)),
+      match: (o: Orden, valor: string) => edicion(o) === valor,
+    },
+    {
+      id: 'estado',
+      columnId: 'estado',
+      label: 'Estado',
+      type: 'multiselect',
+      options: opcionesDeEstado(ordenes),
+      match: (o: Orden, valores: string[]) => valores.includes(o.derivada.estado),
+    },
+  ]
+}
+
 /* ===================================================================
    HISTORIAL — «Órdenes › Historial» (Figma 2234:17218): ruedas anteriores
    =================================================================== */
