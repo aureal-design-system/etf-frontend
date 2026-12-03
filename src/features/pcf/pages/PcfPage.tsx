@@ -98,6 +98,8 @@ import { REGLAS } from '../../../domain/jornada/reglas'
 import { ESTADOS_DISTRIBUCION, ESTADOS_PCF } from '../../../domain/pcf/estados'
 import { fmtEntero, fmtFecha, fmtFechaCorta, fmtHora, fmtMonto, fmtNumero, fmtPct } from '../../../shared/format/format'
 import { ventanaDe } from '../../../domain/jornada/ventana'
+// MOCK: sin alertas de estado hasta elegir un horario o un evento en «Hora simulada».
+import { useAvisosVisibles } from '../../simulacion/hooks/useAvisosVisibles'
 
 export default function PcfPage() {
   const { etfId, pcfId } = useParams()
@@ -221,6 +223,7 @@ function PcfEsqueleto() {
 }
 
 function PcfDetalle({ etfId, pcfId, etfs }) {
+  const avisosVisibles = useAvisosVisibles()
   const { rol, can } = useAuth()
   const navigate = useNavigate()
   const toast = useToast()
@@ -421,7 +424,7 @@ function PcfDetalle({ etfId, pcfId, etfs }) {
     <>
       <PageHeader migas={migas} titulo={`PCF del día — ${etf.id} ${etf.nombre}`} tituloDocumento={`PCF ${etf.id}`} subtitulo={subtitulo} estados={estados} acciones={acciones} />
 
-      {historico && (
+      {avisosVisibles && historico && (
         <div className="layout-span-12">
           <Alert
             feedback="informative"
@@ -435,7 +438,7 @@ function PcfDetalle({ etfId, pcfId, etfs }) {
         </div>
       )}
 
-      {avisoNuevaVersion}
+      {avisosVisibles && avisoNuevaVersion}
 
       {!d.habil && !historico ? (
         <NoHabil d={d} etfId={etfId} navigate={navigate} />
@@ -449,6 +452,8 @@ function PcfDetalle({ etfId, pcfId, etfs }) {
 }
 
 function NoHabil({ d, etfId, navigate }) {
+  const avisosVisibles = useAvisosVisibles()
+  if (!avisosVisibles) return null
   return (
     <>
       <div className="layout-span-12">
@@ -467,10 +472,11 @@ function NoHabil({ d, etfId, navigate }) {
 }
 
 function ContenidoPcf({ d, pcf, estado, etfId, verDetalleTecnico, historico }) {
+  const avisosVisibles = useAvisosVisibles()
   const val = d.valuacion
   return (
     <>
-      {estado === 'RECHAZADO' && verDetalleTecnico && (
+      {avisosVisibles && estado === 'RECHAZADO' && verDetalleTecnico && (
         <div className="layout-span-12">
           <Alert
             feedback="error"
@@ -481,12 +487,12 @@ function ContenidoPcf({ d, pcf, estado, etfId, verDetalleTecnico, historico }) {
           />
         </div>
       )}
-      {estado === 'REEMPLAZADO' && (
+      {avisosVisibles && estado === 'REEMPLAZADO' && (
         <div className="layout-span-12">
           <Alert feedback="informative" size="large" title="Versión reemplazada" description={pcf.motivoRechazo ?? 'Hubo una versión posterior válida.'} closeIcon={false} />
         </div>
       )}
-      {pcf.distribucion === 'ERROR' && verDetalleTecnico && (
+      {avisosVisibles && pcf.distribucion === 'ERROR' && verDetalleTecnico && (
         <div className="layout-span-12">
           <Alert
             feedback="warning"

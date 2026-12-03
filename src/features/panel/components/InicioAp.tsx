@@ -104,6 +104,8 @@ import {
   subtituloPendientes,
   type Resumen,
 } from '../inicioAp'
+// MOCK: sin alertas de estado hasta elegir un horario o un evento en «Hora simulada».
+import { useAvisosVisibles } from '../../simulacion/hooks/useAvisosVisibles'
 
 const opcionEtf = (e: { id: string; nombre: string }) => `${e.id} · ${e.nombre}`
 const SIN_ORDENES: Orden[] = []
@@ -114,6 +116,7 @@ const RECIENTES = 7
 const DIAS_RECIENTES = 7
 
 export default function InicioAp() {
+  const avisosVisibles = useAvisosVisibles()
   const navigate = useNavigate()
   const { pendientes: autorizacionesPendientes } = useAuth()
   // Cada 15 s: las cuentas regresivas y los cambios de franja se ven solos.
@@ -231,7 +234,7 @@ export default function InicioAp() {
         }
       />
 
-      {criticas.map((n) => (
+      {avisosVisibles && criticas.map((n) => (
         <div className="layout-span-12" key={n.id}>
           <Alert
             feedback="error"
@@ -245,7 +248,7 @@ export default function InicioAp() {
         </div>
       ))}
 
-      {aviso && (
+      {avisosVisibles && aviso && (
         <div className="layout-span-12">
           <Alert feedback={aviso.feedback} size="large" title={aviso.titulo} description={aviso.texto} closeIcon={false} />
         </div>

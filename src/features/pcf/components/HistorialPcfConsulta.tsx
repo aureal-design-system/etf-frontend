@@ -47,10 +47,13 @@ import { usePcfDelDia } from '../hooks/usePcf'
 import AlertaDeCarga from './AlertaDeCarga'
 import HistorialPcfConsultaTabla from './HistorialPcfConsultaTabla'
 import type { RolConsulta } from './PcfDelDiaConsulta'
+// MOCK: sin alertas de estado hasta elegir un horario o un evento en «Hora simulada».
+import { useAvisosVisibles } from '../../simulacion/hooks/useAvisosVisibles'
 
 const opcionEtf = (e: { id: string; nombre: string }) => `${e.id} · ${e.nombre}`
 
 export default function HistorialPcfConsulta({ rol, etfId }: { rol: RolConsulta; etfId: string }) {
+  const avisosVisibles = useAvisosVisibles()
   const navigate = useNavigate()
   const [, elegirEtfActivo] = useEtfActivo()
   const etfs = useInstrumentos('pcf.historial')
@@ -91,7 +94,7 @@ export default function HistorialPcfConsulta({ rol, etfId }: { rol: RolConsulta;
         }
       />
 
-      {avisoHoy && (
+      {avisosVisibles && avisoHoy && (
         <div className="layout-span-12">
           <Alert
             feedback={avisoHoy.feedback}

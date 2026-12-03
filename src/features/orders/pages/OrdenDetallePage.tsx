@@ -76,6 +76,8 @@ import { monto } from '../components/ordenes.shared'
 import { referenciaPcf, TagEstado } from '../components/tablaOrdenesAp'
 import { useCancelarOrden, useOrden } from '../hooks/useOrdenes'
 import { confirmacionBaja, esOrdenFueraDeAlcance, ordenFueraDeAlcance, toastDadaDeBaja } from '../mensajesOrden'
+// MOCK: sin alertas de estado hasta elegir un horario o un evento en «Hora simulada».
+import { useAvisosVisibles } from '../../simulacion/hooks/useAvisosVisibles'
 
 /** Emisor y Caja: el detalle es la modal sobre su listado de órdenes (las notificaciones llegan acá). */
 export default function OrdenDetallePage() {
@@ -275,6 +277,7 @@ function filtrosInstrucciones(filas: FilaInstruccion[]) {
 /* ─── Página ──────────────────────────────────────────────────────── */
 
 function OrdenDetalle() {
+  const avisosVisibles = useAvisosVisibles()
   const { id } = useParams()
   const { rol, sesion } = useAuth()
   const navigate = useNavigate()
@@ -419,7 +422,7 @@ function OrdenDetalle() {
         </div>
       )}
 
-      {alerta && (
+      {avisosVisibles && alerta && (
         <div className="layout-span-12">
           <Alert feedback={alerta.feedback} size="large" title={alerta.titulo} description={alerta.texto} closeIcon={false} />
         </div>

@@ -92,6 +92,8 @@ import { useEtfActivo } from '../../etf/hooks/useEtfActivo'
 import { columnasComposicionAp, itemsValuacionAp, margen, totalComposicionAp, useFilasFiltradas } from './composicionPcf'
 import NuevaOrdenModal from '../../orders/components/NuevaOrdenModal'
 import { avisosDelPcf } from '../avisosPcf'
+// MOCK: sin alertas de estado hasta elegir un horario o un evento en «Hora simulada».
+import { useAvisosVisibles } from '../../simulacion/hooks/useAvisosVisibles'
 
 const opcionEtf = (e: { id: string; nombre: string }) => `${e.id} - ${e.nombre}`
 
@@ -154,6 +156,7 @@ interface Props {
 const COLUMNAS = columnasComposicionAp()
 
 export default function PcfDelDiaAp({ d, etfId, etfs, avisos, onActualizar }: Props) {
+  const avisosVisibles = useAvisosVisibles()
   const navigate = useNavigate()
   // Cada 15 s: la cuenta regresiva del cierre y los cambios de franja se ven solos.
   const ahora = useAhora(15000)
@@ -228,9 +231,9 @@ export default function PcfDelDiaAp({ d, etfId, etfs, avisos, onActualizar }: Pr
         acciones={acciones}
       />
 
-      {avisos}
+      {avisosVisibles && avisos}
 
-      {aviso && (
+      {avisosVisibles && aviso && (
         <div className="layout-span-12">
           <Alert feedback={aviso.feedback} size="large" title={aviso.titulo} description={aviso.texto} closeIcon={false} />
         </div>

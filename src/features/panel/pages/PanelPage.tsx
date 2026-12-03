@@ -71,6 +71,8 @@ import { ESTADOS_PCF } from '../../../domain/pcf/estados'
 import { TONOS } from '../../../shared/components/tonos'
 import { fmtDiaLargoTitulo, fmtDuracion, fmtHora, fmtMonto, fmtNumero, fmtPct, isoFecha } from '../../../shared/format/format'
 import { textoVentana, ventanaDe } from '../../../domain/jornada/ventana'
+// MOCK: sin alertas de estado hasta elegir un horario o un evento en «Hora simulada».
+import { useAvisosVisibles } from '../../simulacion/hooks/useAvisosVisibles'
 
 /** Prioridad de una tarea de «Para hoy»: el color nunca va solo (Tag con ícono y texto). */
 const PRIORIDAD = { danger: 'Urgente', warning: 'Atención', info: 'Aviso' }
@@ -91,6 +93,7 @@ export default function PanelPage() {
 }
 
 function PanelConsulta() {
+  const avisosVisibles = useAvisosVisibles()
   const { rol, can } = useAuth()
   const navigate = useNavigate()
   const irA = useIrA()
@@ -118,7 +121,7 @@ function PanelConsulta() {
     <>
       <PageHeader titulo="Inicio" subtitulo={subtitulo} />
 
-      {criticas.map((n) => (
+      {avisosVisibles && criticas.map((n) => (
         <div className="layout-span-12" key={n.id}>
           <Alert
             feedback="error"

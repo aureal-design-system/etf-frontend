@@ -40,6 +40,12 @@ const inicial = () => ({
   fallas: { carga: false, accion: false },
   /** MOCK: estado del PCF de hoy de ARGBL (`data/pcf.ts`, ESCENARIOS_PCF). */
   escenarioPcf: { id: 'RECIBIDO' as EscenarioPcf, elegidoAt: null as string | null },
+  /**
+   * MOCK: ¿se eligió un horario o un evento en «Hora simulada»? Hasta
+   * entonces las pantallas no muestran sus alertas de estado (pedido del
+   * usuario: todas sin alertas por defecto). «Reiniciar simulación» lo apaga.
+   */
+  avisos: false,
   contadores: { ORDEN: 106, AUT: 11, NOTIF: 1 } as Record<string, number>,
 })
 

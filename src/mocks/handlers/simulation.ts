@@ -2,7 +2,8 @@
  * MOCK: controles de simulación (`/__sim/*`). No existen en el backend:
  * los usa el botón «Hora simulada» del Header y el login temporal.
  *
- *   GET  /__sim/estado              fallas activas, atajos de hora, escenarios
+ *   GET  /__sim/estado              fallas activas, atajos de hora, escenarios y
+ *                                   `avisos` (si ya se eligió un horario o un evento)
  *   POST /__sim/clock               { accion: 'set' | 'avanzar' | 'reiniciar', valor?, minutos? }
  *   POST /__sim/reset               datos y hora al inicio
  *   POST /__sim/fallas              { carga?: boolean, accion?: boolean }
@@ -25,13 +26,17 @@ import { emitirToken } from '../http/session'
 const publico = { ms: 0, publico: true }
 
 export const simulationHandlers = [
-  http.get(api('/__sim/estado'), ruta(() => ({ fallas: db.get().fallas, atajos: ATAJOS_RELOJ, escenarios: ESCENARIOS, escenariosPcf: ESCENARIOS_PCF, escenarioPcf: db.get().escenarioPcf.id }), publico)),
+  http.get(api('/__sim/estado'), ruta(() => ({ fallas: db.get().fallas, atajos: ATAJOS_RELOJ, escenarios: ESCENARIOS, escenariosPcf: ESCENARIOS_PCF, escenarioPcf: db.get().escenarioPcf.id, avisos: db.get().avisos === true }), publico)),
   http.post(
     api('/__sim/clock'),
     ruta(({ body }) => {
       if (body.accion === 'set') relojSimulado.set(body.valor)
       else if (body.accion === 'avanzar') relojSimulado.avanzar(Number(body.minutos) || 0)
       else relojSimulado.reiniciar()
+      // Elegir un horario prende las alertas de estado; volver al inicio las apaga.
+      db.mutar((s) => {
+        s.avisos = body.accion !== 'reiniciar'
+      })
       return { ahora: relojSimulado.now().getTime() }
     }, publico),
   ),
@@ -67,6 +72,7 @@ export const simulationHandlers = [
       if (!ESCENARIOS_PCF.some((e) => e.id === body.escenario)) throw noEncontrado(`No existe el escenario ${body.escenario}.`)
       db.mutar((s) => {
         s.escenarioPcf = { id: body.escenario, elegidoAt: ahoraIso() }
+        s.avisos = true
       })
     }, publico),
   ),

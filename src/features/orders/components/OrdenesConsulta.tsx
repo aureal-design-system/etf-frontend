@@ -95,8 +95,11 @@ import EncabezadoOrdenesConsulta, { useEtfDelEmisor } from './EncabezadoOrdenesC
 import OrdenConsultaModal from './OrdenConsultaModal'
 import { columnasOrdenesConsulta, filtrosOrdenesConsulta, vacioFiltradoConsulta } from './tablaOrdenesConsulta'
 import { edicionEnOrdenes } from './tablaOrdenesAp'
+// MOCK: sin alertas de estado hasta elegir un horario o un evento en «Hora simulada».
+import { useAvisosVisibles } from '../../simulacion/hooks/useAvisosVisibles'
 
 export default function OrdenesConsulta({ rol }: { rol: RolConsulta }) {
+  const avisosVisibles = useAvisosVisibles()
   const navigate = useNavigate()
   // Cada 15 s: «Edición» y el aviso cambian solos a las 18:00.
   const ahora = useAhora(15000)
@@ -143,9 +146,11 @@ export default function OrdenesConsulta({ rol }: { rol: RolConsulta }) {
     <>
       <EncabezadoOrdenesConsulta titulo={titulo} migas={[{ label: 'Inicio', ruta: '/panel' }, { label: 'Órdenes' }]} etfId={etfId} etfs={caja ? [] : etfs} />
 
-      <div className="layout-span-12">
-        <Message>{avisoVentanaConsulta(ventanaDe(ahora), rol)}</Message>
-      </div>
+      {avisosVisibles && (
+        <div className="layout-span-12">
+          <Message>{avisoVentanaConsulta(ventanaDe(ahora), rol)}</Message>
+        </div>
+      )}
 
       {ordenes.data && (
         <AlertaDeCarga

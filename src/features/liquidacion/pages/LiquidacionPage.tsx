@@ -61,6 +61,8 @@ import { aDate, aIso, fmtDiaCorto, fmtFecha, isoFecha } from '../../../shared/fo
 import { cicloDe } from '../../../domain/jornada/ventana'
 import { columnasInstrucciones } from '../../orders/components/columnasInstrucciones'
 import { EstadoOrden, TipoBadge } from '../../orders/components/ordenes.shared'
+// MOCK: sin alertas de estado hasta elegir un horario o un evento en «Hora simulada».
+import { useAvisosVisibles } from '../../simulacion/hooks/useAvisosVisibles'
 
 const VISTAS = ['Por orden', 'Todas las instrucciones']
 const TITULO = 'Monitor de T1'
@@ -89,6 +91,7 @@ function errorDeFecha(texto: string): string | null {
 const fechaDeUrl = (iso: string | null) => (iso && isoFecha(aDate(iso)) === iso && esHabil(iso) ? iso : null)
 
 export default function LiquidacionPage() {
+  const avisosVisibles = useAvisosVisibles()
   const { rol, can, activas, pendientes } = useAuth()
   const navigate = useNavigate()
   const [params, setParams] = useSearchParams()
@@ -176,7 +179,7 @@ export default function LiquidacionPage() {
         acciones={<DatePickerInput label="Fecha de liquidación" value={textoFecha} onChange={cambiarFecha} error={errorFecha ?? undefined} />}
       />
 
-      {banner && (
+      {avisosVisibles && banner && (
         <div className="layout-span-12">
           <Alert feedback={banner.feedback} size="large" title={banner.titulo} description={banner.texto} closeIcon={false} />
         </div>

@@ -112,6 +112,8 @@ import { Alert, Button, Input, Panel, Table } from '../../../shared/ui'
 import { useEtfActivo } from '../../etf/hooks/useEtfActivo'
 import AlertaDeCarga from './AlertaDeCarga'
 import { columnasComposicion, itemsValuacion, totalComposicion } from './composicionPcf'
+// MOCK: sin alertas de estado hasta elegir un horario o un evento en «Hora simulada».
+import { useAvisosVisibles } from '../../simulacion/hooks/useAvisosVisibles'
 
 const MIGAS = [{ label: 'Inicio', ruta: '/panel' }, { label: 'PCF' }]
 const opcionEtf = (e: { id: string; nombre: string }) => `${e.id} · ${e.nombre}`
@@ -159,6 +161,7 @@ interface Props {
 }
 
 export default function PcfDelDiaConsulta({ rol, etfId, etfs, d, cargando, error, onReintentar, errorEtfs, onReintentarEtfs, avisos }: Props) {
+  const avisosVisibles = useAvisosVisibles()
   const navigate = useNavigate()
   const [, elegirEtfActivo] = useEtfActivo()
 
@@ -268,9 +271,9 @@ export default function PcfDelDiaConsulta({ rol, etfId, etfs, d, cargando, error
       <AlertaDeCarga tipo="recarga" que={que} error={error} onReintentar={onReintentar} />
       {alertaEtfs}
 
-      {avisos}
+      {avisosVisibles && avisos}
 
-      {aviso && (
+      {avisosVisibles && aviso && (
         <div className="layout-span-12">
           <Alert feedback={aviso.feedback} size="large" title={aviso.titulo} description={aviso.texto} closeIcon={false} />
         </div>

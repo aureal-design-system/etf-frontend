@@ -11,6 +11,8 @@ export interface EstadoSimulacion {
   /** Estados posibles del PCF de hoy de ARGBL y el elegido. */
   escenariosPcf: { id: string; label: string }[]
   escenarioPcf: string
+  /** Si ya se eligió un horario o un evento: hasta entonces, sin alertas de estado. */
+  avisos: boolean
 }
 
 export interface UsuarioDePrueba {

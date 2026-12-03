@@ -76,8 +76,11 @@ import { useOrdenes } from '../hooks/useOrdenes'
 import NuevaOrdenModal from './NuevaOrdenModal'
 import OrdenModal, { type ModoOrden } from './OrdenModal'
 import { columnasOrdenesAp, defEstadoEnOrdenes, filtrosOrdenesAp } from './tablaOrdenesAp'
+// MOCK: sin alertas de estado hasta elegir un horario o un evento en «Hora simulada».
+import { useAvisosVisibles } from '../../simulacion/hooks/useAvisosVisibles'
 
 export default function OrdenesAp() {
+  const avisosVisibles = useAvisosVisibles()
   // Cada 15 s: la columna «Edición» y el aviso cambian solos al llegar las 18:00.
   const ahora = useAhora(15000)
   const ordenes = useOrdenes()
@@ -131,7 +134,7 @@ export default function OrdenesAp() {
         }
       />
 
-      {alerta && (
+      {avisosVisibles && alerta && (
         <div className="layout-span-12">
           <Alert feedback={alerta.feedback} size="large" title={alerta.titulo} description={alerta.texto} closeIcon={false} />
         </div>
