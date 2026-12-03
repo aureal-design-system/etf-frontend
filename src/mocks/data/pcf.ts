@@ -267,6 +267,8 @@ function generar() {
           // Se liquida en T+1 (el día hábil siguiente a la fecha del PCF).
           fechaLiquidacion: siguienteHabil(fecha),
           aforo: BASE[etfId].aforo,
+          // La etapa (inicio / fin de jornada) depende de la hora simulada:
+          // la pone `pcfsVisibles` (db.ts).
           etapa: 'INICIO_JORNADA',
           composicion,
           origen: 'API del Emisor',

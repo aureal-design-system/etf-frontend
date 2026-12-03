@@ -91,9 +91,9 @@ export function columnasComposicion({ vigencia = true }: { vigencia?: boolean } 
 
 /*
  * ─── V2 del AP (Figma «Versión 2 · PCF del día (AP)», 2854:2152) ──────
- * Cambios del Analista Funcional. Por ahora sólo los usa «PCF del día» del
- * AP: Emisor / Caja, los historiales y el detalle siguen con las piezas de
- * arriba hasta que tengan su V2.
+ * Cambios del Analista Funcional. Los usan «PCF del día» del AP y el
+ * detalle de un PCF que abre su historial (DetallePcfModal variante 'ap',
+ * Figma 2856:4274). Emisor y Caja siguen con las piezas de arriba.
  */
 
 /**

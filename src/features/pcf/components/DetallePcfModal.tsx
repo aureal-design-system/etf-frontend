@@ -3,7 +3,17 @@
  *
  * FUENTE
  *   Figma «ETF — Wireframes en alta», «PCF · Historial · Detalle de PCF
- *   (modal XL)» (2218:951).
+ *   (modal XL)» (2218:951). Vista del AP: «V2 · PCF · Historial · Detalle
+ *   de PCF (modal XL)» (2856:4274, cambios del Analista Funcional): los
+ *   mismos datos que «PCF del día» V2 del AP.
+ *
+ * VARIANTE (`variante`)
+ *   'ap' (V2): valuación de 9 datos en filas de 5 (UMC · canasta · cash
+ *     component · NAV / UMC · total cuotapartes · fecha de liquidación ·
+ *     aforo · etapa · versión) y la composición V2 (Ticker · ISIN · Cód.
+ *     CVSA · Especie · Precio acción · Integrable en ARS · Cantidad
+ *     acciones · Valor / UMC · Margen · Vigencia; Total sin %).
+ *   'consulta' (Emisor y Caja): la de abajo, sin cambios.
  *
  * REQUERIMIENTO
  *   «A la tabla de PCF agregale el ícono en la columna de acciones y este
@@ -66,16 +76,27 @@ import KeyValue from '../../../shared/components/KeyValue'
 import { fmtFecha } from '../../../shared/format/format'
 import { Alert, ContextoPanel, Divider, Modal, Spinner, Table, Tag } from '../../../shared/ui'
 import { usePcfVersion } from '../hooks/usePcf'
-import { columnasComposicion, itemsValuacion, nombrePcf, totalComposicion } from './composicionPcf'
+import {
+  columnasComposicion,
+  columnasComposicionAp,
+  itemsValuacion,
+  itemsValuacionAp,
+  nombrePcf,
+  totalComposicion,
+  totalComposicionAp,
+} from './composicionPcf'
 
 interface Props {
   pcfId: string
+  /** 'ap': datos V2 del AP (como su «PCF del día») · 'consulta': Emisor y Caja. */
+  variante: 'ap' | 'consulta'
   /** 'auto': paginación sólo con más de 10 especies (AP) · 'siempre': como la captura del Emisor. */
   paginacion?: 'auto' | 'siempre'
   onCerrar: () => void
 }
 
-export default function DetallePcfModal({ pcfId, paginacion = 'auto', onCerrar }: Props) {
+export default function DetallePcfModal({ pcfId, variante, paginacion = 'auto', onCerrar }: Props) {
+  const v2 = variante === 'ap'
   const carga = usePcfVersion(pcfId)
   const d = carga.data
   const pcf = d?.pcf
@@ -131,7 +152,11 @@ export default function DetallePcfModal({ pcfId, paginacion = 'auto', onCerrar }
               />
             )}
 
-            <KeyValue columnas={6} items={itemsValuacion(val)} />
+            {v2 ? (
+              <KeyValue columnas={6} className="etf-pcf-ap__valuacion" items={itemsValuacionAp(val, pcf)} />
+            ) : (
+              <KeyValue columnas={6} items={itemsValuacion(val)} />
+            )}
 
             <Divider type="secondary" />
 
@@ -151,13 +176,13 @@ export default function DetallePcfModal({ pcfId, paginacion = 'auto', onCerrar }
                   interactive={false}
                   label={`Composición del ${nombrePcf(pcf)}`}
                   exportable={{ archivo: `pcf-${pcf.etfId}-${pcf.fecha}${pcf.version > 1 ? `-v${pcf.version}` : ''}` }}
-                  columns={columnasComposicion({ vigencia: false })}
+                  columns={v2 ? columnasComposicionAp() : columnasComposicion({ vigencia: false })}
                   data={val.filas}
                   getRowId={(r) => r.ticker}
                   getRowLabel={(r) => `${r.ticker} · ${r.descripcion}`}
                   pageSize={10}
                   pagination={paginacion === 'siempre' || val.filas.length > 10}
-                  totalRow={totalComposicion(val)}
+                  totalRow={v2 ? totalComposicionAp(val) : totalComposicion(val)}
                 />
               </ContextoPanel.Provider>
               </div>

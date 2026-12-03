@@ -143,9 +143,16 @@ export const contarPendientesCaja = () => autorizacionesVigentes().filter((a) =>
 
 /* ─── PCF ─────────────────────────────────────────────────────────── */
 
+/**
+ * MOCK: la etapa de la jornada del PCF sale de la hora simulada: el de hoy
+ * está en «Inicio jornada» y los de días anteriores ya cerraron («Fin
+ * jornada»), como en el historial del Figma V2 (2856:4059).
+ */
+const conEtapa = (p: any) => ({ ...p, etapa: p.fecha < hoy() ? 'FIN_JORNADA' : 'INICIO_JORNADA' })
+
 export function pcfsVisibles(): any[] {
   const momento = ahoraIso()
-  return db.pcfs().filter((p) => p.recibidoAt <= momento)
+  return db.pcfs().filter((p) => p.recibidoAt <= momento).map(conEtapa)
 }
 
 export function pcfDelDia(etfId: string, fecha: string) {

@@ -258,7 +258,7 @@ export default function HistorialPcfConsultaTabla({ rol, etf }: { rol: RolConsul
         }}
       />
 
-      {detalle && <DetallePcfModal key={detalle} pcfId={detalle} paginacion="siempre" onCerrar={() => setDetalle(null)} />}
+      {detalle && <DetallePcfModal key={detalle} pcfId={detalle} variante="consulta" paginacion="siempre" onCerrar={() => setDetalle(null)} />}
     </>
   )
 }

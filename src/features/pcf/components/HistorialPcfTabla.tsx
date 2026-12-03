@@ -4,6 +4,8 @@
  * FUENTE
  *   Figma «ETF — Wireframes en alta», «PCF · Historial · Detalle de PCF»
  *   (2218:951): la pantalla de fondo (vista del AP) y su modal XL.
+ *   Columnas y filtros: «Versión 2 · Historial de PCF (AP)» (2856:4059,
+ *   cambios del Analista Funcional): sin NAV / unidad y con Etapa.
  *
  * REQUERIMIENTO
  *   «A la tabla de PCF agregale el ícono en la columna de acciones y este
@@ -29,9 +31,11 @@
  *   «PCF publicados» + «i» (InfoToggletip «Últimos 7 días hábiles», como
  *   las demás tablas) + «Del … al …» → Table del kit
  *   Columnas: Fecha operativa («14/10/2026», sin el día de la semana) · PCF · Estado (Tag
- *     Vigente verde / Histórico gris) · Especies · Integrables en ARS · Valor
- *     de la canasta / UMC · Cash component / UMC · NAV / UMC · NAV / unidad ·
- *     Acciones (ícono de documento). PCF: «PCF-AAAA-MM-DD-ETF», con «· vN»
+ *     Vigente verde / Histórico gris) · Etapa (Inicio jornada / Fin jornada)
+ *     · Especies · Integrables en ARS · Valor de la canasta / UMC · Cash
+ *     component / UMC · NAV / UMC · Acciones (ícono de documento).
+ *   Filtro «Etapa»: las dos etapas para marcar. Los filtros van en el orden
+ *   de las columnas (pedido del usuario: en el frame Etapa quedaba al final). PCF: «PCF-AAAA-MM-DD-ETF», con «· vN»
  *     si ese día hubo más de una versión (el mismo nombre que el detalle).
  *   «Exportar CSV» (pedido de producto): las filas filtradas y ordenadas,
  *     el Estado como su etiqueta y los montos como se ven.
@@ -48,9 +52,10 @@
 import { useState } from 'react'
 import { clock } from '../../../core/clock'
 import { anteriorHabil, habilDesde } from '../../../domain/jornada/calendario'
+import { ETAPAS_PCF } from '../../../domain/pcf/estados'
 import { valuarPcf } from '../../../domain/pcf/pcfRules'
 import type { Etf } from '../../../domain/etf/types'
-import type { Pcf } from '../../../domain/pcf/types'
+import type { EtapaPcf, Pcf } from '../../../domain/pcf/types'
 import Icon from '../../../shared/components/Icon'
 import InfoToggletip from '../../../shared/components/InfoToggletip'
 import { fmtEntero, fmtFecha, isoFecha } from '../../../shared/format/format'
@@ -66,13 +71,15 @@ interface FilaHistorial {
   fecha: string
   nombre: string
   vigente: boolean
+  etapa: EtapaPcf | null
   especies: number
   integrables: number
   valorCanasta: number
   cashComponent: number
   navUmc: number
-  navUnidad: number
 }
+
+const textoEtapa = (r: FilaHistorial) => (r.etapa ? ETAPAS_PCF[r.etapa].label : '—')
 
 /** Rango numérico desde / hasta sobre una columna (un solo criterio en Chips y Drawer). */
 const rango = (columnId: string, label: string) => [
@@ -98,12 +105,12 @@ export default function HistorialPcfTabla({ etf }: { etf: Pick<Etf, 'id' | 'unid
       fecha: p.fecha,
       nombre: nombrePcf(p),
       vigente: Boolean(p.esVigente),
+      etapa: p.etapa,
       especies: v.especies,
       integrables: v.sustituibles,
       valorCanasta: v.valorCanasta,
       cashComponent: v.cashComponentPorUmc,
       navUmc: v.navUmc,
-      navUnidad: v.navUnidad,
     }
   })
 
@@ -141,12 +148,19 @@ export default function HistorialPcfTabla({ etf }: { etf: Pick<Etf, 'id' | 'unid
             options: ['Vigente', 'Histórico'],
             match: (r: FilaHistorial, valores: string[]) => valores.includes(r.vigente ? 'Vigente' : 'Histórico'),
           },
+          {
+            id: 'etapa',
+            columnId: 'etapa',
+            label: 'Etapa',
+            type: 'multiselect',
+            options: Object.values(ETAPAS_PCF).map((e) => e.label),
+            match: (r: FilaHistorial, valores: string[]) => valores.includes(textoEtapa(r)),
+          },
           ...rango('especies', 'Especies'),
           ...rango('integrables', 'Integrables en ARS'),
           ...rango('valorCanasta', 'Valor de la canasta / UMC'),
           ...rango('cashComponent', 'Cash component / UMC'),
           ...rango('navUmc', 'NAV / UMC'),
-          ...rango('navUnidad', 'NAV / unidad'),
         ]}
         columns={[
           {
@@ -169,12 +183,12 @@ export default function HistorialPcfTabla({ etf }: { etf: Pick<Etf, 'id' | 'unid
               </Tag>
             ),
           },
+          { id: 'etapa', header: 'Etapa', nowrap: true, accessor: textoEtapa },
           { id: 'especies', header: 'Especies', type: 'number', cell: (r: FilaHistorial) => fmtEntero(r.especies) },
           { id: 'integrables', header: 'Integrables en ARS', type: 'number', cell: (r: FilaHistorial) => fmtEntero(r.integrables) },
           { id: 'valorCanasta', header: 'Valor de la canasta / UMC', type: 'number', cell: (r: FilaHistorial) => pesos(r.valorCanasta) },
           { id: 'cashComponent', header: 'Cash component / UMC', type: 'number', cell: (r: FilaHistorial) => pesos(r.cashComponent) },
           { id: 'navUmc', header: 'NAV / UMC', type: 'number', cell: (r: FilaHistorial) => pesos(r.navUmc) },
-          { id: 'navUnidad', header: 'NAV / unidad', type: 'number', cell: (r: FilaHistorial) => pesos(r.navUnidad) },
         ]}
         data={filas}
         exportable={{ archivo: `historial-pcf-${etfId}-${hasta}` }}
@@ -194,7 +208,7 @@ export default function HistorialPcfTabla({ etf }: { etf: Pick<Etf, 'id' | 'unid
         }}
       />
 
-      {detalle && <DetallePcfModal key={detalle} pcfId={detalle} onCerrar={() => setDetalle(null)} />}
+      {detalle && <DetallePcfModal key={detalle} pcfId={detalle} variante="ap" onCerrar={() => setDetalle(null)} />}
     </>
   )
 }

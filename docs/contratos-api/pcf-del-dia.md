@@ -121,7 +121,7 @@ La pantalla se refresca sola cada 30 s con este endpoint: cuando el Emisor publi
 | `pcf.etapa` | `INICIO_JORNADA` · `FIN_JORNADA` | «Etapa» · «Inicio jornada» / «Fin jornada» |
 | `pcf.composicion[].isin` | texto (12) | columna «ISIN» |
 
-La «Versión» de la valuación es `pcf.version`. El AP ya no ve «NAV / unidad» ni «Cash in lieu» (el backend puede seguir mandando `navUnidad`: lo usan Emisor, Caja y el historial).
+La «Versión» de la valuación es `pcf.version`. El AP ya no ve «NAV / unidad» ni «Cash in lieu» (el backend puede seguir mandando `navUnidad`: lo usan Emisor y Caja). El historial del AP (`GET /api/pcf/{ticker}/history`, Figma «Versión 2 · Historial de PCF (AP)») tampoco muestra «NAV / unidad» y suma la columna y el filtro «Etapa», con el mismo `pcf.etapa` de cada PCF: el de hoy `INICIO_JORNADA`, los de días anteriores `FIN_JORNADA`.
 
 Estados que la pantalla muestra a partir de esto: ver «Avisos del PCF según la hora» en el [README](../../README.md).
 
