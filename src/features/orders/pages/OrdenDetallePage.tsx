@@ -67,7 +67,6 @@ import { Cargando, ErrorSeccion } from '../../../shared/components/EstadoSeccion
 import { useToast } from '../../../shared/components/Toaster'
 import { useAuth } from '../../auth/AuthProvider'
 import { useAhora } from '../../../core/clock'
-import { env } from '../../../core/env'
 import { REGLAS } from '../../../domain/jornada/reglas'
 import { ESTADOS_INSTRUCCION, ESTADOS_ORDEN, TIPOS_ORDEN } from '../../../domain/orders/estados'
 import type { EstadoOrden, InstruccionLiquidacion, Orden } from '../../../domain/orders/types'
@@ -77,8 +76,6 @@ import { monto } from '../components/ordenes.shared'
 import { referenciaPcf, TagEstado } from '../components/tablaOrdenesAp'
 import { useCancelarOrden, useOrden } from '../hooks/useOrdenes'
 import { confirmacionBaja, esOrdenFueraDeAlcance, ordenFueraDeAlcance, toastDadaDeBaja } from '../mensajesOrden'
-// MOCK: selector de escenario de la simulación (F07).
-import EscenarioDeOrden from '../../simulacion/components/EscenarioDeOrden'
 
 /** Emisor y Caja: el detalle es la modal sobre su listado de órdenes (las notificaciones llegan acá). */
 export default function OrdenDetallePage() {
@@ -427,8 +424,6 @@ function OrdenDetalle() {
           <Alert feedback={alerta.feedback} size="large" title={alerta.titulo} description={alerta.texto} closeIcon={false} />
         </div>
       )}
-
-      {env.USE_MOCKS && !cancelada && <EscenarioDeOrden orden={o} />}
 
       <div className="etf-orden-detalle__grilla layout-span-12">
         <Panel size="M" title="Seguimiento" subtitle="Etapas informadas por Nasdaq">
