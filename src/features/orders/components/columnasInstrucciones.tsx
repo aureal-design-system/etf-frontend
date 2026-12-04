@@ -13,7 +13,7 @@ import { fmtEntero } from '../../../shared/format/format'
 import { Tag } from '../../../shared/ui'
 import { monto } from './ordenes.shared'
 
-const ROL_INTERVINIENTE = { AP: 'AP', EMISOR: 'Emisor', CAJA: 'CVSA' }
+const ROL_INTERVINIENTE = { AP: 'AP', EMISOR: 'Emisor', CAJA: 'Caja' }
 
 export function columnasInstrucciones(rol, conOrden = false) {
   return [

@@ -46,8 +46,8 @@
  *
  * SUPUESTOS
  *   - Las etapas, los datos y las instrucciones salen de la orden derivada
- *     (mock: `engine/liquidacion.ts`); los nombres de instrucciones y
- *     cuentas del frame son de ejemplo.
+ *     (mock: `engine/liquidacion.ts`, con los pasos, nombres y cuentas del
+ *     Monitor de T1: Figma sección 2571:1807).
  *   - Fecha y hora de una instrucción: cuándo se liquidó; si no, cuándo se
  *     cargó; si no se cargó, «—».
  *   - Tags de instrucción como el frame: Liquidada green, Diferida orange,

@@ -82,12 +82,21 @@ export function StatusTrackerStep({
 export default function StatusTracker({
   /** `{ status, title, detail?, statusLabel? }[]`, en el orden del proceso. */
   steps = [],
+  /**
+   * `vertical` (detalles y paneles) u `horizontal` (resúmenes a todo el
+   * ancho: las etapas se reparten el ancho en partes iguales, mínimo 160
+   * px cada una). Figma: `Status tracker` 2572:436, Orientación.
+   */
+  orientation = 'vertical',
   className = '',
   children,
   ...rest
 }) {
   return (
-    <ol className={['status-tracker', className].filter(Boolean).join(' ')} {...rest}>
+    <ol
+      className={['status-tracker', orientation === 'horizontal' && 'status-tracker--horizontal', className].filter(Boolean).join(' ')}
+      {...rest}
+    >
       {children ??
         steps.map(({ key, ...step }, i) => (
           <StatusTrackerStep key={key ?? i} connector={i < steps.length - 1} {...step} />

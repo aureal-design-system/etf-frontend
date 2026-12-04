@@ -100,7 +100,7 @@ export function registrarOrden(session, datos) {
   const cashInLieu = datos.tipo === 'CREACION' ? (datos.cashInLieu ?? {}) : {}
   const errores = Object.values(validarCashInLieu(pcf.composicion, Number(datos.umc), cashInLieu))
   if (errores.length) throw reglaDeNegocio('ETF_CASH_IN_LIEU', errores.join(' '))
-  // Nº de orden: CR-0107 / RD-0108 — una sola secuencia para los dos tipos.
+  // Nº de orden: CR-0108 / RD-0109 — una sola secuencia para los dos tipos.
   const prefijo = TIPOS_ORDEN[datos.tipo].prefijo
   const numero = db.siguienteId('ORDEN')
   const orden = {

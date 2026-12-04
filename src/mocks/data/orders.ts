@@ -59,7 +59,23 @@ export const ORDENES_INICIALES = [
     escenario: 'NORMAL',
     congeladaAl: '2026-10-14T17:41',
   },
-  // Pendiente de fondeo: congelada en el ciclo de T1 (14/10 18:15).
+  // Diferencia en la canasta (Monitor de T1, E2): entregó 200 nominales
+  // menos de YPFD. Congelada en el ciclo de T1, ya matcheando (14/10 17:50).
+  {
+    id: 'CR-0107',
+    tipo: 'CREACION',
+    etfId: 'ARGBL',
+    apId: 'santander',
+    umc: 2,
+    fechaT0: '2026-10-13',
+    registradaAt: '2026-10-13T15:10',
+    registradaPor: 'Martín Gómez',
+    pcfId: 'PCF-ARGBL-20261013-1',
+    escenario: 'FALTANTE_NO_SUSTITUIBLE',
+    diferencia: { ticker: 'YPFD', faltan: 200 },
+    congeladaAl: '2026-10-14T17:50',
+  },
+  // Faltan las unidades ETF: congelada en el ciclo de T1 (14/10 18:15).
   {
     id: 'RD-0103',
     tipo: 'DESTRUCCION',
@@ -73,7 +89,7 @@ export const ORDENES_INICIALES = [
     escenario: 'FALTA_FONDEO',
     congeladaAl: '2026-10-14T18:15',
   },
-  // Diferida: le faltó una no sustituible en el ciclo del 13/10.
+  // Diferida: le faltó fondear el cash de la DVP en el ciclo del 13/10 (Monitor de T1, E1).
   {
     id: 'CR-0102',
     tipo: 'CREACION',
@@ -84,7 +100,7 @@ export const ORDENES_INICIALES = [
     registradaAt: '2026-10-09T12:30',
     registradaPor: 'Martín Gómez',
     pcfId: 'PCF-ARGBL-20261009-1',
-    escenario: 'FALTANTE_NO_SUSTITUIBLE',
+    escenario: 'FALTA_FONDEO',
   },
   // Liquidada: congelada al terminar su ciclo (09/10 19:30).
   {
@@ -351,7 +367,7 @@ export const ORDENES_INICIALES = [
   //   de prueba no las ven: son de entidades sin usuario. Cubren los
   //   estados de las capturas del Emisor: Registrada, Diferida, Caída,
   //   Falla total, Dada de baja y Liquidada. Numeración por debajo de las
-  //   del AP (0095–0106) para no chocar con el contador de altas (107+). —
+  //   del AP (0095–0107) para no chocar con el contador de altas (108+). —
   {
     id: 'RD-0094',
     tipo: 'DESTRUCCION',

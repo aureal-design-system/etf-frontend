@@ -29,7 +29,7 @@ import { derivarOrden } from './engine/liquidacion'
 import { relojSimulado } from './http/reloj'
 
 const CLAVE = 'etf.mock'
-const VERSION = 8
+const VERSION = 9
 
 const inicial = () => ({
   version: VERSION,
@@ -46,7 +46,7 @@ const inicial = () => ({
    * usuario: todas sin alertas por defecto). «Reiniciar simulación» lo apaga.
    */
   avisos: false,
-  contadores: { ORDEN: 106, AUT: 11, NOTIF: 1 } as Record<string, number>,
+  contadores: { ORDEN: 107, AUT: 11, NOTIF: 1 } as Record<string, number>,
 })
 
 type Estado = ReturnType<typeof inicial>

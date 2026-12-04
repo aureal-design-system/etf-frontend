@@ -10,7 +10,8 @@
  *   falló, dentro del alcance de cada rol.»
  *
  * FICHA
- *   Actor: Emisor (sus ETFs) · AP (sus órdenes) · Caja (todo) — sólo lectura ·
+ *   Actor: Emisor (sus ETFs) · Caja (todo) — sólo lectura. El AP tiene su
+ *   monitor del Figma (MonitorT1Ap, sección 2571:1807) ·
  *   Cardinalidad: muchos · Vistas: por orden (default) / todas las
  *   instrucciones · Filtros: tipo, cargada por, ETF, AP (Emisor/Caja), estado.
  *
@@ -52,6 +53,7 @@ import { Alert, Chip, DatePickerInput, Table, TextSwitch } from '../../../shared
 import Icon from '../../../shared/components/Icon'
 import PageHeader from '../../../shared/components/PageHeader'
 import { useAuth } from '../../auth/AuthProvider'
+import MonitorT1Ap from '../components/MonitorT1Ap'
 import { esHabil, feriadoDe } from '../../../domain/jornada/calendario'
 import { useFechaLiquidacionPorDefecto, useMonitorLiquidacion } from '../hooks/useLiquidacion'
 import { useAhora } from '../../../core/clock'
@@ -90,7 +92,13 @@ function errorDeFecha(texto: string): string | null {
 /** La fecha de la URL sólo si es un día hábil que existe. */
 const fechaDeUrl = (iso: string | null) => (iso && isoFecha(aDate(iso)) === iso && esHabil(iso) ? iso : null)
 
+/** AP: el Monitor de T1 del Figma (sección 2571:1807). Emisor y Caja: el monitor de F07. */
 export default function LiquidacionPage() {
+  const { rol } = useAuth()
+  return rol === 'AP' ? <MonitorT1Ap /> : <MonitorLiquidacion />
+}
+
+function MonitorLiquidacion() {
   const avisosVisibles = useAvisosVisibles()
   const { rol, can, activas, pendientes } = useAuth()
   const navigate = useNavigate()

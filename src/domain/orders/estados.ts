@@ -34,6 +34,7 @@ export const ESTADOS_INSTRUCCION = {
   MATCHEADA: { label: 'Matcheada', tono: 'info', icono: 'join_inner' },
   LIQUIDADA: { label: 'Liquidada', tono: 'success', icono: 'check_circle' },
   DIFERIDA: { label: 'Diferida', tono: 'warning', icono: 'event_repeat' },
+  REPROGRAMADA: { label: 'Reprogramada', tono: 'warning', icono: 'event_repeat' },
   CANCELADA: { label: 'Cancelada', tono: 'muted', icono: 'block' },
 } satisfies Record<string, DefEstado>
 
@@ -49,8 +50,8 @@ export const TIPOS_ORDEN = {
   DESTRUCCION: { label: 'Destrucción', slug: 'destruccion', prefijo: 'RD', icono: 'remove_circle', color: 'orange' },
 }
 
-/** «Cargada por» — rol interviniente de una instrucción (F07). */
-export const INTERVINIENTES = ['BYMA', 'AP', 'CVSA', 'Emisor']
+/** «Cargada por» — rol interviniente de una instrucción (Monitor de T1, Figma 2571:1807). */
+export const INTERVINIENTES = ['AP', 'Caja', 'Emisor', 'Sistema']
 
 /** Estados en curso: una orden de una rueda anterior que sigue en alguno
  *  todavía es «de hoy» (F06 §2: se muestra con su fecha de origen). */

@@ -1626,3 +1626,99 @@
     grid-template-columns: minmax(0, 1fr);
   }
 }
+
+/* ===================================================================
+   Monitor de T1 del AP — Figma sección 2571:1807 (M1, D1)
+   =================================================================== */
+
+/* KPI Module (2599:4807), size s: cuatro en fila, partes iguales, gap 24. */
+.etf-kpis {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: var(--spacing-24);
+}
+
+.etf-kpi {
+  display: flex;
+  flex-direction: column;
+  gap: var(--spacing-12);
+  min-width: 0;
+  padding: var(--spacing-20);
+  border-radius: var(--radius-size-12);
+  background-color: var(--panel-background);
+  font-family: var(--typography-family-lato);
+}
+
+/* lato/14px/regular, primary */
+.etf-kpi__label,
+.etf-kpi__nota {
+  margin: 0;
+  font-size: var(--typography-size-14);
+  font-weight: var(--typography-weight-regular);
+  line-height: var(--typography-line-height-1-5);
+  letter-spacing: var(--typography-letter-spacing-3);
+  color: var(--typography-primary);
+}
+
+/* montserrat/32px/semibold, 48 de alto */
+.etf-kpi__valor {
+  margin: 0;
+  font-family: var(--typography-family-montserrat);
+  font-size: var(--typography-size-32);
+  font-weight: var(--typography-weight-semibold);
+  line-height: 1.5;
+  letter-spacing: 0.05rem; /* 0,8px — valor del estilo de texto */
+  color: var(--typography-primary);
+  font-variant-numeric: tabular-nums;
+}
+
+.etf-kpi__pie {
+  display: flex;
+  flex-direction: column;
+  gap: var(--spacing-8);
+}
+
+.etf-kpi__nota {
+  color: var(--typography-secondary);
+}
+
+@media (width < 80rem) {
+  .etf-kpis {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+@media (width < 40rem) {
+  .etf-kpis {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+/* Datos de la orden: una fila de 6 (Detail Item: label secondary, valor
+   lato/14px/semibold, gap 4); filas de 20 / columnas de 24. */
+.etf-orden-t1__datos.etf-kv {
+  display: grid;
+  grid-template-columns: repeat(6, minmax(0, 1fr));
+  gap: var(--spacing-20) var(--spacing-24);
+}
+
+.etf-orden-t1__datos .etf-kv__fila {
+  gap: var(--spacing-4);
+}
+
+.etf-orden-t1__datos .etf-kv__valor {
+  font-size: var(--typography-size-14);
+  font-weight: var(--typography-weight-semibold);
+}
+
+@media (width < 80rem) {
+  .etf-orden-t1__datos.etf-kv {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+}
+
+@media (width < 40rem) {
+  .etf-orden-t1__datos.etf-kv {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}

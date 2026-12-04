@@ -227,8 +227,12 @@ export function pendientesDelAp(ordenes: Orden[], ahora: Date): Pendiente[] {
         ...tag,
         dueDate: vence(d.t1, hoy, fmtHora12(REGLAS.CICLO_FIN)),
         urgency: urgenciaDe(d.t1, hoy),
-        title: 'Falta fondeo del cash component',
-        description: `Fondeá ${fmtMonto(d.cash.monto)} en tu cuenta comitente para liquidar ${tipoTexto(o)}.`,
+        // Destrucción: lo que falta son las unidades ETF en la comitente (Monitor de T1, E3).
+        title: o.tipo === 'CREACION' ? 'Falta fondeo del cash component' : 'Faltan unidades ETF',
+        description:
+          o.tipo === 'CREACION'
+            ? `Fondeá ${fmtMonto(d.cash.monto)} en tu cuenta comitente para liquidar ${tipoTexto(o)}.`
+            : `Depositá ${fmtEntero(d.unidades)} unidades ${o.etfId} en tu cuenta comitente para liquidar ${tipoTexto(o)}.`,
         accion: 'detalle',
       })
     } else if (d.estado === 'DIFERIDA' && d.diferimiento) {

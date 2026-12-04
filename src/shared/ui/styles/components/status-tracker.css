@@ -172,3 +172,61 @@
 .status-tracker__step--error .status-tracker__dot {
   background-color: var(--status-tracker-error);
 }
+
+/* ===================================================================
+   Orientación horizontal — Figma `Status tracker` 2572:436 (Orientación
+   = Horizontal), primitiva `_Status tracker / Etapa` 2572:427.
+
+   Etapa     columna · gap 10 · flex 1 (partes iguales) · mínimo 160
+   ├── Indicador  fila · gap 6 · Punto 24×24 + Conector 2px de alto que
+   │              crece hasta el borde de la etapa (no va en la última)
+   └── Contenido  columna · gap 6 · padding-right 16
+       ├── Etapa    montserrat/16px/semibold, primary
+       ├── Tag      en su propia línea
+       └── Detalle  lato/14px/regular, primary
+
+   Más angosto que 160 por etapa, la lista se desplaza en horizontal.
+   =================================================================== */
+
+.status-tracker--horizontal {
+  flex-direction: row;
+  overflow-x: auto;
+}
+
+.status-tracker--horizontal .status-tracker__step {
+  flex: 1 0 0;
+  flex-direction: column;
+  gap: 0.625rem; /* 10px — valor suelto del symbol */
+  min-width: 10rem; /* 160px — mínimo por etapa (descripción del componente) */
+}
+
+.status-tracker--horizontal .status-tracker__indicator {
+  flex-direction: row;
+  align-self: stretch;
+}
+
+.status-tracker--horizontal .status-tracker__connector {
+  width: auto;
+  min-height: 0;
+  height: var(--border-weight-2);
+  min-width: var(--spacing-24);
+}
+
+.status-tracker--horizontal .status-tracker__content {
+  flex: none;
+  padding-block-end: 0;
+  padding-inline-end: var(--spacing-16);
+}
+
+.status-tracker--horizontal .status-tracker__meta {
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 0.375rem; /* 6px */
+}
+
+/* En horizontal el nombre y el detalle van en primary, también en las
+   etapas pendientes (el punto ya dice que no empezó). */
+.status-tracker--horizontal .status-tracker__step--pendiente .status-tracker__title,
+.status-tracker--horizontal .status-tracker__detail {
+  color: var(--status-tracker-typography-primary);
+}

@@ -25,14 +25,15 @@ export const ESCENARIOS = {
   ],
   DESTRUCCION: [
     { id: 'NORMAL', label: 'Liquidación normal' },
-    { id: 'FALTA_FONDEO', label: 'Falta de fondeo del AP' },
+    { id: 'FALTA_FONDEO', label: 'Faltan unidades ETF del AP' },
     { id: 'FALLA_EMISOR', label: 'Falla del Emisor' },
   ],
 }
 
-const CUENTA_1300 = '1300/XXXXXXXX'
-const CUENTA_EMISION = '8888/888801'
-const COMITENTE = 'Comitente ETF'
+/* Cuentas como las nombra el Monitor de T1 (Figma 2571:1807). */
+const COMITENTE_AP = 'Comitente del AP'
+const INTERMEDIACION = 'Intermediación'
+const EMISION = 'Emisión'
 const DEPOSITARIA = 'Depositaria del Emisor'
 
 /* ─── Plantillas ──────────────────────────────────────────────────── */
@@ -40,6 +41,15 @@ const DEPOSITARIA = 'Depositaria del Emisor'
 /**
  * Cada paso: momentos de carga, match y liquidación ('T0 HH:mm' /
  * 'T1 HH:mm'), y opcionalmente cómo falla en el escenario.
+ *
+ * Los pasos y sus nombres son los del Monitor de T1 (Figma, sección
+ * 2571:1807): creación en 5 pasos, destrucción en 4. «Cargada por»: AP,
+ * Caja, Emisor o Sistema (las que arma Nasdaq solo, sin contraparte, no
+ * tienen matching).
+ *
+ * `espera`: la instrucción quedó trabada esperando algo (lo dice la
+ * columna Matching: «Esperando DFP», «Faltan unidades», «Falta fondeo»).
+ * `bloqueada`: desde que se carga no avanza (la contraparte no llega).
  */
 function pasosCreacion(o, escenario) {
   const fondeo = escenario === 'FALTA_FONDEO'
@@ -47,77 +57,69 @@ function pasosCreacion(o, escenario) {
   const total = escenario === 'FALLA_TOTAL'
   return [
     {
-      paso: '2.3',
-      nombre: 'DVP Trade CCP',
-      cargadaPor: 'BYMA',
-      origen: '70000/10000',
-      destino: o.cuentaAp,
-      especies: o.especies,
-      cash: null,
-      carga: 'T0 18:00',
-      match: 'T1 17:30',
-      liq: 'T1 17:40',
-    },
-    {
-      paso: '2.4',
-      nombre: 'DFP intraagente',
+      paso: 1,
+      nombre: 'DFP · Entrega de canasta',
       cargadaPor: 'AP',
-      origen: o.cuentaAp,
-      destino: COMITENTE,
+      origen: COMITENTE_AP,
+      destino: INTERMEDIACION,
       especies: o.especies,
       cash: null,
       carga: total ? null : 'T1 10:00',
       match: 'T1 17:30',
-      liq: 'T1 17:45',
-      falla: total ? { at: 'T1 18:30', estado: 'CANCELADA' } : null,
-    },
-    {
-      paso: '2.5',
-      nombre: 'DFP / RFP canasta',
-      cargadaPor: 'AP',
-      origen: COMITENTE,
-      destino: CUENTA_1300,
-      especies: o.especies,
-      cash: null,
-      carga: total ? null : 'T1 11:00',
-      match: 'T1 17:40',
-      liq: faltante ? null : 'T1 18:00',
+      liq: faltante ? null : 'T1 17:40',
       discrepancia: faltante ? o.discrepancia : null,
+      espera: 'Esperando RFP',
       falla: faltante ? { at: 'T1 20:30', estado: 'DIFERIDA' } : total ? { at: 'T1 18:30', estado: 'CANCELADA' } : null,
     },
     {
-      paso: '2.6',
-      nombre: 'Issuance',
-      cargadaPor: 'CVSA',
-      origen: CUENTA_EMISION,
-      destino: CUENTA_1300,
+      paso: 2,
+      nombre: 'RFP · Recepción de canasta',
+      cargadaPor: 'Caja',
+      origen: COMITENTE_AP,
+      destino: INTERMEDIACION,
+      especies: o.especies,
+      cash: null,
+      carga: 'T1 11:00',
+      match: 'T1 17:30',
+      liq: faltante || total ? null : 'T1 17:40',
+      espera: 'Esperando DFP',
+      bloqueada: faltante || total,
+      falla: faltante ? { at: 'T1 20:30', estado: 'DIFERIDA' } : total ? { at: 'T1 18:30', estado: 'CANCELADA' } : null,
+    },
+    {
+      paso: 3,
+      nombre: 'Issuance · Emisión del ETF',
+      cargadaPor: 'Sistema',
+      origen: EMISION,
+      destino: INTERMEDIACION,
       especies: null,
       unidades: o.unidades,
       cash: null,
-      carga: faltante || total ? null : 'T1 18:00',
+      carga: faltante || total ? null : 'T1 17:40',
       match: null,
       liq: 'T1 18:30',
     },
     {
-      paso: '2.7',
-      nombre: 'DVP de entrega',
-      cargadaPor: 'CVSA',
-      origen: CUENTA_1300,
-      destino: o.cuentaAp,
+      paso: 4,
+      nombre: 'DVP · Entrega del ETF contra cash',
+      cargadaPor: 'Sistema',
+      origen: INTERMEDIACION,
+      destino: COMITENTE_AP,
       especies: null,
       unidades: o.unidades,
       cash: o.cash,
       carga: faltante || total ? null : 'T1 18:30',
-      match: 'T1 18:45',
-      matching: fondeo ? 'PREMATCHEADA' : null,
+      match: null,
       liq: fondeo ? null : 'T1 19:00',
+      espera: fondeo ? 'Falta fondeo' : null,
+      bloqueada: fondeo,
       falla: fondeo ? { at: 'T1 20:30', estado: 'DIFERIDA' } : null,
     },
     {
-      paso: '2.8',
-      nombre: 'ITC cash',
-      cargadaPor: 'CVSA',
-      origen: CUENTA_1300,
+      paso: 5,
+      nombre: 'ITC · Cash al Emisor',
+      cargadaPor: 'Sistema',
+      origen: INTERMEDIACION,
       destino: DEPOSITARIA,
       especies: null,
       cash: o.cash,
@@ -125,85 +127,62 @@ function pasosCreacion(o, escenario) {
       match: null,
       liq: 'T1 20:45',
     },
-    {
-      paso: '2.9',
-      nombre: 'DFOP canasta',
-      cargadaPor: 'CVSA',
-      origen: CUENTA_1300,
-      destino: DEPOSITARIA,
-      especies: o.especies,
-      cash: null,
-      carga: fondeo || faltante || total ? null : 'T1 20:30',
-      match: null,
-      liq: 'T1 21:00',
-    },
   ]
 }
 
 function pasosDestruccion(o, escenario) {
   const emisor = escenario === 'FALLA_EMISOR'
-  const fondeo = escenario === 'FALTA_FONDEO'
-  const falla = emisor || fondeo
+  // Destrucción «falta de fondeo»: el AP no tiene las unidades ETF en su comitente.
+  const unidades = escenario === 'FALTA_FONDEO'
+  const falla = emisor || unidades
   return [
     {
-      paso: '3.3',
-      nombre: 'Fondeo de unidades ETF',
+      paso: 1,
+      nombre: 'Entrega de unidades ETF',
       cargadaPor: 'AP',
-      origen: COMITENTE,
-      destino: CUENTA_1300,
+      origen: COMITENTE_AP,
+      destino: INTERMEDIACION,
       especies: null,
       unidades: o.unidades,
       cash: null,
       carga: 'T1 10:00',
       match: 'T1 17:30',
       liq: falla ? null : 'T1 17:50',
-      falla: falla ? { at: 'T1 20:30', estado: 'DIFERIDA' } : null,
+      espera: unidades ? 'Faltan unidades' : 'Esperando la canasta',
+      bloqueada: falla,
+      falla: falla ? { at: 'T1 20:30', estado: 'REPROGRAMADA' } : null,
     },
     {
-      paso: '3.4',
-      nombre: 'DFP / RFP canasta',
+      paso: 2,
+      nombre: 'Entrega de canasta del Emisor',
       cargadaPor: 'Emisor',
       origen: DEPOSITARIA,
-      destino: CUENTA_1300,
+      destino: INTERMEDIACION,
       especies: o.especies,
       cash: null,
       carga: emisor ? null : 'T1 17:00',
-      match: 'T1 17:45',
-      liq: falla ? null : 'T1 18:00',
-      falla: fondeo ? { at: 'T1 20:30', estado: 'DIFERIDA' } : null,
+      match: 'T1 17:30',
+      liq: emisor ? null : 'T1 17:45',
+      falla: emisor ? { at: 'T1 20:30', estado: 'REPROGRAMADA' } : null,
     },
     {
-      paso: '3.5',
-      nombre: 'ITC cash',
-      cargadaPor: 'CVSA',
-      origen: o.cashAFavorAp ? CUENTA_1300 : o.cuentaAp,
-      destino: o.cashAFavorAp ? o.cuentaAp : CUENTA_1300,
-      especies: null,
-      cash: o.cash,
-      carga: emisor ? null : 'T1 18:00',
-      match: 'T1 18:10',
-      matching: fondeo ? 'PREMATCHEADA' : null,
-      liq: fondeo ? null : 'T1 18:40',
-      falla: fondeo ? { at: 'T1 20:30', estado: 'DIFERIDA' } : null,
-    },
-    {
-      paso: '3.6',
-      nombre: o.cashAFavorAp ? 'DFOP entrega de canasta' : 'DVP entrega de canasta',
-      cargadaPor: 'CVSA',
-      origen: CUENTA_1300,
-      destino: o.cuentaAp,
+      paso: 3,
+      nombre: 'Entrega de canasta al AP',
+      cargadaPor: 'Sistema',
+      origen: INTERMEDIACION,
+      destino: COMITENTE_AP,
       especies: o.especies,
-      cash: null,
+      cash: o.cash,
       carga: falla ? null : 'T1 18:40',
-      match: 'T1 18:45',
+      match: null,
       liq: 'T1 19:00',
     },
     {
-      paso: '3.7',
-      nombre: 'Burn de unidades',
-      cargadaPor: 'CVSA',
-      origen: CUENTA_1300,
-      destino: CUENTA_EMISION,
+      paso: 4,
+      nombre: 'Burn · Cancelación de unidades',
+      cargadaPor: 'Sistema',
+      origen: INTERMEDIACION,
+      destino: null,
       especies: null,
       unidades: o.unidades,
       cash: null,
@@ -226,7 +205,7 @@ function lineaDeEstados(tipo, escenario) {
       case 'FALLA_TOTAL':
         return [...comun, ['T1 18:30', 'FALLA_TOTAL']]
       default:
-        return [...comun, ['T1 17:40', 'CANASTA_MATCHEADA'], ['T1 18:30', 'ETF_EMITIDO'], ['T1 19:00', 'LIQUIDADA'], ['T1 21:00', 'CERRADA']]
+        return [...comun, ['T1 17:40', 'CANASTA_MATCHEADA'], ['T1 18:30', 'ETF_EMITIDO'], ['T1 19:00', 'LIQUIDADA'], ['T1 20:45', 'CERRADA']]
     }
   }
   const comun = [['T0 18:00', 'VINCULANTE'], ['T1 17:30', 'PENDIENTE_VERIFICACION']]
@@ -234,9 +213,10 @@ function lineaDeEstados(tipo, escenario) {
     case 'FALLA_EMISOR':
       return [...comun, ['T1 20:30', 'REPROGRAMADA']]
     case 'FALTA_FONDEO':
-      return [...comun, ['T1 17:45', 'VERIFICADA'], ['T1 18:10', 'PENDIENTE_FONDEO'], ['T1 20:30', 'REPROGRAMADA']]
+      // Las unidades ETF del AP no llegan: la verificación queda esperándolas.
+      return [...comun, ['T1 17:45', 'PENDIENTE_FONDEO'], ['T1 20:30', 'REPROGRAMADA']]
     default:
-      return [...comun, ['T1 17:45', 'VERIFICADA'], ['T1 19:00', 'LIQUIDADA'], ['T1 21:00', 'CERRADA']]
+      return [...comun, ['T1 17:50', 'VERIFICADA'], ['T1 19:00', 'LIQUIDADA'], ['T1 21:00', 'CERRADA']]
   }
 }
 
@@ -257,14 +237,15 @@ function estadoInstruccion(paso, fechas, ahora) {
   if (falla && ahora >= falla) {
     return {
       estado: paso.falla.estado,
-      matching: paso.discrepancia ? 'DISCREPANCIA' : carga && ahora >= carga ? (match && ahora >= match ? paso.matching ?? 'MATCHEADA' : 'SIN_CONTRAPARTE') : null,
+      matching: paso.discrepancia ? 'DISCREPANCIA' : carga && ahora >= carga && match ? (ahora >= match && !paso.bloqueada ? 'MATCHEADA' : 'SIN_CONTRAPARTE') : null,
       cargadaAt: carga && ahora >= carga ? carga : null,
+      trabada: Boolean(paso.bloqueada),
     }
   }
   if (!carga || ahora < carga) return { estado: 'NO_CARGADA', matching: null, cargadaAt: null }
+  if (paso.bloqueada) return { estado: 'PENDIENTE', matching: match ? 'SIN_CONTRAPARTE' : null, cargadaAt: carga, trabada: true }
   if (paso.discrepancia && match && ahora >= match) return { estado: 'PENDIENTE', matching: 'DISCREPANCIA', cargadaAt: carga }
   if (match && ahora < match) return { estado: 'PENDIENTE', matching: 'SIN_CONTRAPARTE', cargadaAt: carga }
-  if (paso.matching === 'PREMATCHEADA') return { estado: 'PENDIENTE', matching: 'PREMATCHEADA', cargadaAt: carga }
   if (!liq || ahora < liq) {
     return { estado: match ? 'MATCHEADA' : 'PENDIENTE', matching: match ? 'MATCHEADA' : null, cargadaAt: carga }
   }
@@ -285,10 +266,13 @@ export function derivarOrden(orden, ctx) {
   const cashTotal = (pcf?.cashComponentPorUmc ?? 0) * orden.umc
   const cash = sentidoCash(orden.tipo, cashTotal)
   const especiesNoSustituibles = (pcf?.composicion ?? []).filter((e) => !e.integrableCash)
-  const faltante = especiesNoSustituibles[0]
-  const discrepancia = faltante
-    ? `Cantidad esperada ${fmtEntero(faltante.nominalPorUmc * orden.umc)} ${faltante.ticker}, recibida 0.`
-    : null
+  // `orden.diferencia` ({ ticker, faltan }): la canasta llegó con menos nominales de esa especie.
+  const faltante = (orden.diferencia && pcf?.composicion.find((e) => e.ticker === orden.diferencia.ticker)) ?? especiesNoSustituibles[0]
+  const pide = faltante ? faltante.nominalPorUmc * orden.umc : 0
+  const faltan = Math.min(orden.diferencia?.faltan ?? pide, pide)
+  const diferenciaCanasta =
+    faltante && escenario === 'FALTANTE_NO_SUSTITUIBLE' ? { ticker: faltante.ticker, pide, entregado: pide - faltan, faltan } : null
+  const discrepancia = faltante ? `Cantidad esperada ${fmtEntero(pide)} ${faltante.ticker}, recibida ${fmtEntero(pide - faltan)}.` : null
 
   const base = {
     t1,
@@ -379,6 +363,10 @@ export function derivarOrden(orden, ctx) {
       estado: st.estado,
       matching: st.matching,
       discrepancia: st.matching === 'DISCREPANCIA' ? p.discrepancia : null,
+      // TODO-BACKEND: Nasdaq informa el motivo; acá sale de la plantilla.
+      detalleMatching:
+        st.matching === 'DISCREPANCIA' && diferenciaCanasta ? `Diferencia en ${diferenciaCanasta.ticker}` : st.trabada && p.espera ? p.espera : null,
+      etfId: orden.etfId,
       cargadaAt: st.cargadaAt ? isoFechaHora(st.cargadaAt) : null,
       // Fecha y hora de la instrucción en el detalle de la orden (D2).
       liquidadaAt: st.liquidadaAt ? isoFechaHora(st.liquidadaAt) : null,
@@ -389,7 +377,7 @@ export function derivarOrden(orden, ctx) {
   let verificacion = null
   if (orden.tipo === 'DESTRUCCION' && ahora >= momento(fechas, 'T1 17:30')) {
     const canastaOk = escenario !== 'FALLA_EMISOR' && ahora >= momento(fechas, 'T1 17:45')
-    const unidadesOk = ahora >= momento(fechas, 'T1 17:30')
+    const unidadesOk = escenario !== 'FALTA_FONDEO' && ahora >= momento(fechas, 'T1 17:30')
     verificacion = [
       { id: 'canasta', label: 'Canasta del Emisor conforme al PCF', ok: canastaOk, faltante: 'Falta la canasta del Emisor' },
       { id: 'unidades', label: `Unidades ETF del AP fondeadas (${fmtEntero(unidades)})`, ok: unidadesOk, faltante: 'Faltan las unidades ETF del AP' },
@@ -413,10 +401,10 @@ export function derivarOrden(orden, ctx) {
     cashInLieu = pcf.composicion.map((e, i) => {
       const nominal = (e.nominalPorUmc ?? 0) * orden.umc
       if (escenario === 'FALTANTE_NO_SUSTITUIBLE' && e === faltante) {
-        return { ticker: e.ticker, nominal, enEspecie: 0, enCash: 0, pendiente: nominal, sustituible: false }
+        return { ticker: e.ticker, nominal, enEspecie: nominal - faltan, enCash: 0, pendiente: faltan, sustituible: e.integrableCash }
       }
       // MOCK: en el escenario de faltante, la primera sustituible llega incompleta y se integra en cash.
-      if (escenario === 'FALTANTE_NO_SUSTITUIBLE' && i === 0 && e.integrableCash) {
+      if (escenario === 'FALTANTE_NO_SUSTITUIBLE' && !orden.diferencia && i === 0 && e.integrableCash) {
         const enCash = Math.round(nominal * 0.25)
         return {
           ticker: e.ticker,
@@ -463,6 +451,7 @@ export function derivarOrden(orden, ctx) {
     verificacion,
     cantidades,
     cashInLieu,
+    diferenciaCanasta,
     progreso: { liquidadas: instrucciones.filter((i) => i.estado === 'LIQUIDADA').length, total: instrucciones.length },
   }
   derivada.situacion = situacion(orden, derivada, { faltante, nombreAp: ctx.nombreAp, etf })
@@ -483,10 +472,10 @@ function detalleHito(estado, orden) {
     VINCULANTE: 'Pasó a vinculante a las 18:00.',
     PENDIENTE_ENTREGA: 'Comenzó el ciclo de liquidación.',
     CANASTA_MATCHEADA: 'La canasta matcheó contra el PCF.',
-    ETF_EMITIDO: 'Issuance liquidada en la cuenta 1300.',
-    PENDIENTE_FONDEO: orden.tipo === 'CREACION' ? 'La DVP de entrega espera el fondeo del cash component.' : 'El ITC de cash espera el fondeo del AP.',
+    ETF_EMITIDO: 'Issuance liquidada en la cuenta de intermediación.',
+    PENDIENTE_FONDEO: orden.tipo === 'CREACION' ? 'La DVP de entrega espera el fondeo del cash component.' : 'Faltan las unidades ETF del AP.',
     LIQUIDADA: orden.tipo === 'CREACION' ? 'DVP de entrega liquidada: el AP recibió las unidades.' : 'Entrega de canasta liquidada.',
-    CERRADA: orden.tipo === 'CREACION' ? 'ITC y DFOP al Emisor liquidadas. Cuenta 1300 en posición nula.' : 'Burn de unidades en el post-ciclo. Posición nula.',
+    CERRADA: orden.tipo === 'CREACION' ? 'ITC al Emisor liquidado. Posición nula.' : 'Burn de unidades en el post-ciclo. Posición nula.',
     DIFERIDA: 'Diferida: día 1 de 5.',
     FALLA_TOTAL: 'Falla total: se cancelaron las instrucciones pendientes.',
     PENDIENTE_VERIFICACION: 'Comenzó la verificación de condiciones.',
@@ -504,26 +493,28 @@ function situacion(orden, d, { faltante, nombreAp, etf }) {
   switch (d.estado) {
     case 'REGISTRADA':
       return orden.tipo === 'CREACION'
-        ? `Registrada. A las ${REGLAS.VENTANA_CIERRE} pasa a vinculante. Mientras tanto ${nombreAp} carga el DFP intraagente de la canasta hacia su cuenta comitente ETF.`
+        ? `Registrada. A las ${REGLAS.VENTANA_CIERRE} pasa a vinculante. En T1 ${nombreAp} entrega la canasta con el DFP desde su cuenta comitente.`
         : `Registrada. A las ${REGLAS.VENTANA_CIERRE} pasa a vinculante. ${nombreAp} tiene que tener ${unidadesTxt} en su cuenta comitente ETF para T1.`
     case 'VINCULANTE':
       return `Vinculante desde las ${REGLAS.VENTANA_CIERRE} del ${fmtFechaCorta(orden.fechaT0)}. Se liquida en el ciclo del ${ciclo}.`
     case 'PENDIENTE_ENTREGA':
-      return `Ciclo en curso: esperando la entrega de la canasta de ${nombreAp} en la cuenta 1300.`
+      return d.diferenciaCanasta && d.instrucciones.some((i) => i.matching === 'DISCREPANCIA')
+        ? `Diferencia en la canasta: para ${d.diferenciaCanasta.ticker} ${nombreAp} entregó ${fmtEntero(d.diferenciaCanasta.entregado)} nominales y el PCF pide ${fmtEntero(d.diferenciaCanasta.pide)}.`
+        : `Ciclo en curso: esperando la entrega de la canasta de ${nombreAp}.`
     case 'CANASTA_MATCHEADA':
       return 'La canasta matcheó contra el PCF. Sigue la emisión de las unidades (Issuance).'
     case 'ETF_EMITIDO':
-      return `Se emitieron ${unidadesTxt} en la cuenta 1300. Falta la DVP de entrega al AP contra el cash component (${cashTxt}).`
+      return `Se emitieron ${unidadesTxt}. Falta la DVP de entrega al AP contra el cash component (${cashTxt}).`
     case 'PENDIENTE_FONDEO':
       return orden.tipo === 'CREACION'
         ? `Esperando que ${nombreAp} fondee el cash component (${fmtMonto(d.cash.monto)}) para liquidar la DVP.`
-        : `Esperando que ${nombreAp} fondee el cash component (${fmtMonto(d.cash.monto)}). La canasta no se entrega hasta cobrar.`
+        : `Esperando que ${nombreAp} deposite ${unidadesTxt} en su cuenta comitente. Sin las unidades la destrucción no se liquida.`
     case 'LIQUIDADA':
       return orden.tipo === 'CREACION'
         ? `Liquidada: ${nombreAp} recibió ${unidadesTxt}. Falta la distribución al Emisor en el post-ciclo (${REGLAS.CICLO_FIN} a ${REGLAS.POST_CICLO_FIN}).`
         : `Liquidada: ${nombreAp} recibió la canasta. Falta el burn de las unidades en el post-ciclo (${REGLAS.CICLO_FIN} a ${REGLAS.POST_CICLO_FIN}).`
     case 'CERRADA':
-      return 'Cerrada. La cuenta 1300 quedó en posición nula para esta orden.'
+      return 'Cerrada. La cuenta de intermediación quedó en posición nula para esta orden.'
     case 'DIFERIDA':
       return d.escenario === 'FALTANTE_NO_SUSTITUIBLE'
         ? `Diferida: día ${d.diferimiento.dia} de ${d.diferimiento.de}. Falta ${faltante?.ticker}, que no es sustituible por cash. Si no se entrega antes del ${fmtFecha(d.diferimiento.limite)} a las ${REGLAS.CICLO_FIN}, la creación cae.`
@@ -539,7 +530,7 @@ function situacion(orden, d, { faltante, nombreAp, etf }) {
     case 'VERIFICADA':
       return 'Verificada: la canasta del Emisor es conforme al PCF y el AP fondeó las unidades. Lista para liquidar.'
     case 'REPROGRAMADA':
-      return `Reprogramada para el ${fmtDiaCorto(d.reprogramacion.para)}: ${d.reprogramacion.parteFallida === 'Emisor' ? 'el Emisor no entregó la canasta' : 'el AP no fondeó el cash component'} en T1.`
+      return `Reprogramada para el ${fmtDiaCorto(d.reprogramacion.para)}: ${d.reprogramacion.parteFallida === 'Emisor' ? 'el Emisor no entregó la canasta' : `${nombreAp} no tenía las ${unidadesTxt} en su cuenta comitente`} en T1.`
     default:
       return ''
   }
