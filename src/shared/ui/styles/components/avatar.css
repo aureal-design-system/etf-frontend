@@ -1,0 +1,464 @@
+/* ===================================================================
+   AUREAL — Sistema Avatar
+   Spec: componentes/avatar-especificacion.md
+   Nodes: AvatarButton 5535:7960 · AvatarModal 5530:3634 · etc.
+   Ver también: docs/Avatar.md
+
+   Flujo de 3 pasos de un mismo modal (§8.1): grilla de avatares
+   predefinidos → foto propia elegida → recorte/ajuste.
+   Reutiliza Button, Link, Divider, Slider y (en modo flotante) Backdrop.
+
+   Componentes internos con clase propia en este archivo:
+     .avatar-btn            → AvatarButton, 40px circular, trigger del header.
+     .avatar-modal           → panel del modal (400px, alto mín. 500px).
+     .avatar-modal--edit     → variante del paso "edit": padding horizontal 32px.
+     .avatar-modal--floating → overlay real (position:fixed, centrado, con Backdrop
+                               detrás) — usado desde Header; sin esta clase el modal
+                               se embebe en el flujo normal de la página (docs).
+     .avatar-grid            → grilla 3×3 de avatares predefinidos (paso "select").
+     .avatar-selector        → fila del slot de foto propia + textos de formato.
+     .avatar-crop            → máscara circular + 4 corner-guides (paso "edit").
+   =================================================================== */
+
+/* ===================================================================
+   TOKENS — uno por modo, tal cual la tabla de variables del componente
+
+     Variable                darkMode         lightMode
+     avatar/background       color/blue/700   color/neutral/50
+     avatar/typography       primary          primary
+     avatar/typography/error color/red/500    color/red/600
+
+   `typography/primary` es el alias semántico por modo: #fdfdfd en
+   oscuro, #061533 en claro — el mismo par que Access Panel y Accordion.
+
+   ⚠️ Corregido: antes había un solo juego, el oscuro, sobre `:root`. En
+   modo claro el modal del avatar seguía siendo blue-700.
+   =================================================================== */
+
+:root,
+[data-theme='light'],
+.avatar-modal--light {
+  --avatar-modal-background: var(--color-neutral-50); /* #fdfdfd */
+  --avatar-modal-typography: var(--color-blue-900); /* #061533 */
+  --avatar-modal-error: var(--color-red-600);
+  /* Lienzo del recorte: un paso por detrás del fondo del modal, para que
+     se vea dónde termina la foto. */
+  /* imageCrop/background — color/neutral/150 en claro. */
+  --avatar-crop-canvas: var(--color-neutral-150);
+  --avatar-crop-veil: var(--opacities-neutral-900-50);
+  --avatar-crop-guide: var(--color-blue-900);
+}
+
+[data-theme='dark'],
+.avatar-modal--dark {
+  --avatar-modal-background: var(--color-blue-700); /* #152d5c */
+  --avatar-modal-typography: var(--color-neutral-50); /* #fdfdfd */
+  --avatar-modal-error: var(--color-red-500);
+  /* imageCrop/background — color/blue/700 en oscuro. */
+  --avatar-crop-canvas: var(--color-blue-700);
+  --avatar-crop-veil: var(--opacities-blue-900-75);
+  --avatar-crop-guide: var(--color-neutral-50);
+}
+
+/* `image selector/border` es teal/500 en los dos modos en la tabla.
+   ⚠️ Desvío en claro (Quick Start §10.6): es el aro de las opciones y del
+   slot de la foto —el límite del control— y sobre el neutral-50 del modal
+   teal/500 daba 2,46:1. teal/600 da 4,01. En oscuro sigue teal/500 (5,37
+   sobre blue-700). */
+:root,
+[data-theme='light'],
+.avatar-modal--light {
+  --image-selector-border: var(--color-teal-600);
+}
+
+[data-theme='dark'],
+.avatar-modal--dark {
+  --image-selector-border: var(--color-teal-500);
+}
+
+:root {
+  /* imageCrop/border — teal/500 en los dos. Sin consumidor hoy: el
+     recorte no dibuja borde. */
+  --avatar-crop-border: var(--color-teal-500);
+  --image-selector-background-secondary: var(--color-neutral-200);
+}
+
+/* ⚠️ Se llamaban `--tooltip-background` / `--tooltip-typography`, los
+   tokens GLOBALES del componente Tooltip, y como avatar.css se importa
+   después que tooltip.css los pisaba: el Tooltip del kit nunca llegaba a
+   usar sus propios valores. Son del tooltip del avatar.
+
+   `tooltip/background` es blue/700 en oscuro y neutral/60 en claro, con
+   texto `primary`. ⚠️ Corregido: estaban sólo en `:root` con el juego
+   oscuro, y en claro el tooltip seguía siendo una pastilla azul. */
+:root,
+[data-theme='light'] {
+  --avatar-tooltip-background: var(--color-neutral-60);
+  --avatar-tooltip-typography: var(--color-blue-900);
+}
+
+[data-theme='dark'] {
+  --avatar-tooltip-background: var(--color-blue-700);
+  --avatar-tooltip-typography: var(--color-neutral-50);
+}
+
+/* ===================================================================
+   image selector · imageCrop — tablas propias de la tabla de variables
+
+     image selector/icon                 neutral/50  → blue/900
+     image selector/border               teal/500    → teal/500 (⚠️ teal/600 en código)
+     image selector/background/primary   blue/800    → neutral/60
+     image selector/background/secondary neutral/200 → neutral/200
+     image selector/border/error         red/500     → red/600
+     imageCrop/border                    teal/500    → teal/500
+     imageCrop/background                blue/700    → neutral/150
+   =================================================================== */
+
+:root,
+[data-theme='light'] {
+  --image-selector-icon: var(--color-blue-900);
+  --image-selector-background-primary: var(--color-neutral-60);
+  --image-selector-border-error: var(--color-red-600);
+}
+
+[data-theme='dark'] {
+  --image-selector-icon: var(--color-neutral-50);
+  --image-selector-background-primary: var(--color-blue-800);
+  --image-selector-border-error: var(--color-red-500);
+}
+
+/* — AvatarButton — §2.
+   Spec §2.1: el border-radius de 72.025px del archivo fuente es un
+   artefacto de exportación de Figma. Se usa el token de radio completo,
+   como pide la nota. */
+.avatar-btn {
+  display: grid;
+  place-items: center;
+  width: var(--spacing-40);
+  height: var(--spacing-40);
+  padding: 0;
+  border: var(--border-weight-2) var(--border-style-solid) transparent;
+  border-radius: var(--radius-size-9999);
+  /* `avatar/background` y `avatar/typography`, los mismos del modal.
+     ⚠️ Corregido: estaban fijos en blue-700 / neutral-50, y en claro el
+     botón mostraba un aro azul oscuro (el fondo asoma por el borde
+     transparente de 2px). */
+  background-color: var(--avatar-modal-background);
+  color: var(--avatar-modal-typography);
+  overflow: hidden;
+  cursor: pointer;
+  transition: border-color var(--motion-fast);
+}
+
+.avatar-btn:focus-visible {
+  outline: var(--focus-ring-width) var(--border-style-solid) var(--focus-ring-color);
+  outline-offset: var(--focus-ring-offset);
+}
+
+.avatar-btn--active {
+  border-color: var(--image-selector-border);
+}
+
+.avatar-btn__image {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.avatar-btn__icon {
+  display: grid;
+  place-items: center;
+  width: var(--icons-size-24);
+  height: var(--icons-size-24);
+}
+
+/* — AvatarModal — §3 */
+.avatar-modal {
+  display: flex;
+  flex-direction: column;
+  gap: var(--spacing-32);
+  width: 25rem; /* 400px fijo */
+  /* Corregido: 642px, no 500px — confirmado en vivo (nodo 5530:3634,
+     symbols `Type=default` y `Type=image selected`, ambos 400×642px). */
+  min-height: 40.125rem; /* 642px */
+  padding: var(--spacing-20);
+  border-radius: var(--radius-size-12);
+  background-color: var(--avatar-modal-background);
+  color: var(--avatar-modal-typography);
+  font-family: var(--typography-family-lato);
+  box-shadow: var(--glow-level-3);
+}
+
+/* §3.1: en el paso de edición el padding horizontal sube a 32px.
+   Corregido: alto de 635px, no 500px — confirmado en vivo (symbol
+   `Type=image edit`, 400×635px — 7px menos que default/selected). */
+.avatar-modal--edit {
+  min-height: 39.6875rem; /* 635px */
+  padding: var(--spacing-20) var(--spacing-32);
+}
+
+/* Overlay real (ver Avatar.jsx, prop `floating`) — mismo patrón que
+   .modal en modal.css: centrado en pantalla, por encima del Backdrop. */
+.avatar-modal--floating {
+  position: fixed;
+  top: 50%;
+  left: 50%;
+  translate: -50% -50%;
+  z-index: 41;
+  max-width: calc(100vw - var(--spacing-32));
+  max-height: calc(100vh - var(--spacing-32));
+}
+
+.avatar-modal__header {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: var(--spacing-16);
+}
+
+.avatar-modal__title {
+  font-family: var(--typography-family-montserrat);
+  font-weight: var(--typography-weight-medium);
+  font-size: var(--typography-size-16);
+  line-height: var(--typography-line-height-1-5);
+  letter-spacing: var(--typography-letter-spacing-3);
+}
+
+.avatar-modal__body {
+  display: flex;
+  flex-direction: column;
+  gap: var(--spacing-20);
+  flex: 1;
+}
+
+/* — Grilla de avatares predefinidos — §4: 3×3, celdas de 98px, gap 20px. */
+.avatar-grid {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: var(--spacing-20);
+}
+
+/* Corregido: el aro teal es permanente en las 9 opciones (verificado en
+   la captura en vivo del modal completo, nodo 5530:3634 — las 9 celdas
+   de la grilla se ven con un anillo teal fino siempre, no solo la
+   seleccionada), y el círculo no tiene relleno propio — se ve del mismo
+   tono que el panel detrás, no un `blue-800` más oscuro. Antes el borde
+   era transparente por default (solo aparecía en `aria-pressed`) y el
+   fondo era `blue-800` sólido en todos los casos. */
+.avatar-grid__option {
+  display: grid;
+  place-items: center;
+  aspect-ratio: 1;
+  padding: 0;
+  border: var(--border-weight-2) var(--border-style-solid) var(--image-selector-border);
+  border-radius: var(--radius-size-9999);
+  background-color: transparent;
+  /* Era neutral-50 fijo. La opción sólo lleva la imagen, pero si alguna
+     vez trae un ícono, que siga el texto del modal. */
+  color: var(--avatar-modal-typography);
+  overflow: hidden;
+  cursor: pointer;
+  transition: box-shadow var(--motion-fast);
+}
+
+/* Sin símbolo de Figma para el estado "seleccionado" de una opción de la
+   grilla (el único ejemplo capturado no tiene ninguna marcada) — este
+   glow es una decisión de interacción de esta implementación, no un dato
+   verificado, para que elegir un avatar tenga alguna señal visual. */
+.avatar-grid__option[aria-pressed='true'] {
+  box-shadow: var(--glow-level-1);
+}
+
+.avatar-grid__option:focus-visible {
+  outline: var(--focus-ring-width) var(--border-style-solid) var(--focus-ring-color);
+  outline-offset: var(--focus-ring-offset);
+}
+
+.avatar-grid__image {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+/* — ImageSelector — §3.2 */
+.avatar-selector {
+  display: flex;
+  align-items: center;
+  gap: var(--spacing-16);
+}
+
+/* Corregido: 98px, no 94px, y borde SÓLIDO de 4px en los dos estados
+   (vacío y con foto) — confirmado en vivo (`_ImageSelector`, componente
+   `ImageSelector` dentro del código real del modal: `border-4
+   border-[image-selector/border] border-solid`, sin variante `dashed` en
+   ningún estado). Antes era 94px con borde de 1px punteado por default,
+   sólido solo al elegir una foto — el punteado no existe en Figma. */
+.avatar-selector__slot {
+  flex-shrink: 0;
+  display: grid;
+  place-items: center;
+  width: 6.125rem; /* 98px */
+  height: 6.125rem;
+  border: var(--border-weight-4) var(--border-style-solid) var(--image-selector-border);
+  border-radius: var(--radius-size-9999);
+  /* Confirmado en vivo (get_variable_defs, `_ImageSelector` 5845:23578):
+     el slot usa `image selector/background/primary` de fondo y
+     `image selector/icon` para el «+». ⚠️ Corregido: no tenía fondo y el
+     ícono tomaba el color del borde (teal/500), que en claro daba 2,46:1
+     sobre neutral-50; los dos tokens estaban declarados y sin usar. */
+  background-color: var(--image-selector-background-primary);
+  color: var(--image-selector-icon);
+  cursor: pointer;
+  overflow: hidden;
+}
+
+.avatar-selector__text {
+  display: flex;
+  flex-direction: column;
+  gap: var(--spacing-4);
+  font-size: var(--typography-size-14);
+  line-height: var(--typography-line-height-1-5);
+  letter-spacing: var(--typography-letter-spacing-3);
+}
+
+.avatar-selector__formats {
+  /* Texto secundario del tema. Era neutral-300 fijo: 2,09:1 en claro. */
+  color: var(--typography-secondary);
+  font-size: var(--typography-size-12);
+}
+
+/* Error de validación (formato o tamaño): debajo de los requisitos, con
+   el color de error del kit. */
+.avatar-selector__error {
+  color: var(--feedback-negative);
+  font-size: var(--typography-size-12);
+}
+
+/* Archivo arrastrado encima: el anillo de foco del sistema marca que se
+   puede soltar. */
+.avatar-selector__slot--soltando {
+  outline: var(--focus-ring-width) var(--border-style-solid) var(--focus-ring-color);
+  outline-offset: var(--focus-ring-offset);
+}
+
+/* El modal del avatar es el modal estándar del DS: entra y sale igual. */
+.avatar-modal--floating {
+  animation: modal-entrar var(--duration-base) var(--ease-decelerate) both;
+}
+
+.avatar-modal--saliendo {
+  animation: modal-salir var(--duration-fast) var(--ease-accelerate) both;
+  pointer-events: none;
+}
+
+/* — ImageCrop — §6.
+   El overlay circular se logra con una máscara radial: el área fuera del
+   círculo se atenúa. La interacción real (arrastrar, zoom) requiere una
+   librería de crop; acá está el estado visual, como aclara el spec. */
+.avatar-crop {
+  position: relative;
+  width: 21rem; /* 336px */
+  height: 18.125rem; /* 290px */
+  border-radius: var(--radius-size-8);
+  overflow: hidden;
+  background-color: var(--avatar-crop-canvas);
+  /* El recorte se arrastra con el mouse o el dedo. */
+  touch-action: none;
+  cursor: grab;
+}
+
+.avatar-crop--arrastrando {
+  cursor: grabbing;
+}
+
+/* La foto se posiciona por transform desde el centro: así el pan, el
+   zoom y la rotación se componen en una sola matriz, y el canvas de
+   exportación puede reproducir exactamente la misma. */
+.avatar-crop__image {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  transform-origin: center;
+  /* Sin esto el navegador arranca un drag nativo de la imagen y se come
+     el pointermove. */
+  user-select: none;
+  -webkit-user-drag: none;
+  pointer-events: none;
+}
+
+.avatar-crop__mask {
+  position: absolute;
+  inset: 0;
+  background-color: var(--avatar-crop-veil);
+  /* Recorta el centro circular del overlay: lo que queda oscuro es lo
+     que va a salir del recorte final. */
+  mask-image: radial-gradient(circle 8.75rem at 50% 50%, transparent 99%, #000 100%);
+  -webkit-mask-image: radial-gradient(circle 8.75rem at 50% 50%, transparent 99%, #000 100%);
+}
+
+/* Corregido: las guías de esquina no se ubican a 8px del borde del
+   contenedor completo (336px) — confirmado en vivo que el `_cropFrame`
+   real es una caja de 296×290px, centrada horizontalmente dentro del
+   `_ImageCrop` de 336px (296 + 20px de margen a cada lado = 336, exacto),
+   sin margen vertical (mismo alto, 290px, en ambos). Los corner-guides
+   van en el borde de ESA caja de 296px, no en el borde del contenedor
+   completo. */
+.avatar-crop__corner {
+  position: absolute;
+  width: var(--spacing-12);
+  height: var(--spacing-12);
+  border: var(--border-weight-2) var(--border-style-solid) var(--avatar-crop-guide);
+}
+
+.avatar-crop__corner--tl { top: 0; left: 1.25rem; border-inline-end: none; border-block-end: none; }
+.avatar-crop__corner--tr { top: 0; right: 1.25rem; border-inline-start: none; border-block-end: none; }
+.avatar-crop__corner--bl { bottom: 0; left: 1.25rem; border-inline-end: none; border-block-start: none; }
+.avatar-crop__corner--br { bottom: 0; right: 1.25rem; border-inline-start: none; border-block-start: none; }
+
+.avatar-modal__rotate {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--spacing-32);
+}
+
+/* Zoom: los dos botones flanquean al Slider, que es el mismo valor. */
+.avatar-modal__zoom {
+  display: flex;
+  align-items: center;
+  gap: var(--spacing-12);
+}
+
+.avatar-modal__zoom .slider {
+  flex: 1;
+  min-width: 0;
+}
+
+.avatar-modal__footer {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: var(--spacing-16);
+}
+
+/* — Tooltip opcional del paso de edición — §3.4 */
+.avatar-tooltip {
+  position: relative;
+  align-self: center;
+  padding: var(--spacing-8) var(--spacing-12);
+  border-radius: var(--radius-size-8);
+  background-color: var(--avatar-tooltip-background);
+  color: var(--avatar-tooltip-typography);
+  font-size: var(--typography-size-12);
+  box-shadow: var(--glow-level-1);
+}
+
+.avatar-tooltip::after {
+  content: '';
+  position: absolute;
+  top: 100%;
+  left: 50%;
+  translate: -50% 0;
+  border: var(--spacing-4) solid transparent;
+  border-block-start-color: var(--avatar-tooltip-background);
+}

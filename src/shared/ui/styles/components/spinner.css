@@ -1,0 +1,130 @@
+/* ===================================================================
+   AUREAL — Spinner
+   Spec: componentes/spinner-especificacion.md · docs/Spinner.md
+   Figma: `Spinner`, nodo 10267:2095 — 5 variantes de `size`.
+
+   Indicador de carga circular. Sin sub-componentes: una sola figura que
+   gira sobre su propio eje.
+
+   En Figma cada variante es un `ellipse` exportado como asset PNG
+   (`SpinnerShape`), con un degradé que va de opaco a transparente a lo
+   largo del anillo. Acá se reconstruye con CSS puro —bordes de distinta
+   opacidad— en vez de importar cinco imágenes: es más liviano, escala
+   sin pixelarse y toma el color del token, que es lo que el diseño
+   define como dato (`spinner/background`). El degradé continuo del PNG
+   se aproxima con el borde superior a full y los otros tres al 20%.
+   =================================================================== */
+
+/* ===================================================================
+   TOKENS — `spinner/background` es teal/400 en los dos modos. El tono
+   apagado del anillo se deriva del mismo color con opacidad.
+
+   ⚠️ Desvío de la tabla en claro (WCAG 1.4.11, 3:1; Quick Start §10.6):
+   teal/400 daba 1,85–2,05:1 sobre neutral-80/60/50 —el indicador de
+   carga casi no se veía—. En claro va teal/600 (3,61–4,01). En oscuro
+   sigue teal/400 (7,62 sobre blue-800).
+
+   El anillo apagado era `rgba(29, 199, 201, 0.2)`, el teal/400 escrito a
+   mano: con un color por modo habría que repetir el literal. Ahora es un
+   `::before` del mismo color con opacidad 0,2, así sigue a
+   `--spinner-background` solo (también cuando un contenedor lo pisa,
+   como el Button que carga).
+   =================================================================== */
+
+:root,
+[data-theme='light'] {
+  --spinner-background: var(--color-teal-600);
+}
+
+[data-theme='dark'] {
+  --spinner-background: var(--color-teal-400);
+}
+
+/* Tamaños fijos por variante, sin prop de tamaño libre. Verificado en
+   vivo y medido sobre el render: el XL da 90px exactos de ancho.
+
+   El grosor del anillo sale de la misma medición (≈7px en el XL) y se
+   escala proporcionalmente: 7/90 = 7,8% del diámetro. */
+.spinner {
+  display: inline-grid;
+  place-items: center;
+  flex-shrink: 0;
+  width: var(--spinner-size);
+  height: var(--spinner-size);
+}
+
+.spinner__shape {
+  position: relative;
+  box-sizing: border-box;
+  width: 100%;
+  height: 100%;
+  border-radius: var(--radius-size-9999);
+  border-style: var(--border-style-solid);
+  border-width: var(--spinner-stroke);
+  /* El anillo no es de color uniforme: en el asset de Figma va de opaco
+     a transparente a lo largo del recorrido. Se aproxima con el borde
+     superior a full y los otros tres translúcidos — al girar, el efecto
+     se lee igual que el degradé del PNG.
+
+     El tramo opaco es el borde superior; el translúcido es el `::before`
+     de abajo, un anillo entero del mismo color al 20%. No se usa
+     `color-mix`, que no aparece en ninguna otra hoja del proyecto. */
+  border-color: var(--spinner-background) transparent transparent transparent;
+
+  /* `get_motion_context` sobre el symbol `Size=XL` (10267:2094) devuelve
+     `timelineDurationMs: 1200` y `transformOrigin: (0.5, 0.5)`. La
+     duración de 1,2s y el easing lineal son dato del archivo fuente, no
+     una convención de CSS — ver docs/Spinner.md §4. */
+  animation: spinner-rotate 1.2s linear infinite;
+}
+
+/* El anillo completo, apagado: queda debajo del tramo opaco y, como es
+   un círculo entero, girar con él no se nota. */
+.spinner__shape::before {
+  content: '';
+  position: absolute;
+  inset: calc(var(--spinner-stroke) * -1);
+  border: var(--spinner-stroke) var(--border-style-solid) var(--spinner-background);
+  border-radius: inherit;
+  opacity: 0.2;
+}
+
+@keyframes spinner-rotate {
+  from { transform: rotate(0deg); }
+  to { transform: rotate(360deg); }
+}
+
+/* Respeta la preferencia del sistema: con `prefers-reduced-motion` el
+   anillo deja de girar pero sigue visible como indicador estático.
+   Decisión de accesibilidad, no un dato de Figma. */
+@media (prefers-reduced-motion: reduce) {
+  .spinner__shape {
+    animation: none;
+  }
+}
+
+/* — Los 5 tamaños — */
+.spinner--XS {
+  --spinner-size: 1.5rem; /* 24px */
+  --spinner-stroke: 0.125rem; /* 2px */
+}
+
+.spinner--S {
+  --spinner-size: 2.5rem; /* 40px */
+  --spinner-stroke: 0.1875rem; /* 3px */
+}
+
+.spinner--M {
+  --spinner-size: 3.5rem; /* 56px */
+  --spinner-stroke: 0.25rem; /* 4px */
+}
+
+.spinner--L {
+  --spinner-size: 4.5rem; /* 72px */
+  --spinner-stroke: 0.375rem; /* 6px */
+}
+
+.spinner--XL {
+  --spinner-size: 5.625rem; /* 90px */
+  --spinner-stroke: 0.4375rem; /* 7px — medido sobre el render */
+}

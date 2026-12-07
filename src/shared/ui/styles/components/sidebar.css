@@ -1,0 +1,713 @@
+/* ===================================================================
+   AUREAL — Sidebar 2.0
+   Spec: componentes/sidebar-especificacion.md
+   Figma: `Sidebar 2.0` 21629:4046 · `_Menu Item` 21628:3240 · `_Flyout`
+          22382:2005 (UI KIT - Desktop M, `ERctFM7NerRqafhMAGTNiu`,
+          página «📦 Sidebar», sección «Sidebar · NUEVO 28/10/2026»).
+
+   Rail de 76 px que ocupa lugar en el layout; expandido mide 260 px y
+   va SUPERPUESTO: la raíz (`.sidebar`) mide siempre 76 y el panel
+   (`.sidebar__panel`) es absoluto encima del contenido. El área de
+   contenido nunca cambia de ancho.
+
+   Reemplaza al Sidebar 1.0 (riel de 152 px). Sin variantes por tamaño
+   de pantalla: los anchos están bloqueados en Figma (mín. = máx.).
+   =================================================================== */
+
+/* ===================================================================
+   TOKENS — leídos por modo con `valuesByMode` (28/10/2026)
+
+   sidebar/background/default          blue/800      neutral/50
+   sidebar/section/background/default  blue/800      neutral/50   (= fondo: transparente)
+   sidebar/section/background/hover    blue/700      lightBlue/50
+   sidebar/section/background/active   blue/800      neutral/50   (= fondo: transparente)
+   sidebar/section/background/current  blue/600      lightBlue/200
+   sidebar/section/background/disabled blue/800      neutral/50   (= fondo: transparente)
+   sidebar/typography/default · hover · active   selection/default → neutral/50 · blue/900
+   sidebar/typography/current          blue/300      blue/700
+   sidebar/typography/disabled         neutral/400   neutral/500
+   sidebar/typography/secondary        neutral/300   neutral/600  (título del flyout y versión)
+   sidebar/icons/default · hover · active   neutral/50   blue/900
+   sidebar/icons/current               blue/300      blue/700
+   sidebar/icons/disabled              neutral/400   neutral/500
+   Shadow/Level 3 (flyout)             0 8 16 · blue/900 50%   0 8 16 · neutral/900 25%
+
+   Guías: `divider/secondary`; divisor de grupo: `divider/tertiary`;
+   divisor del pie: `divider/primary` (los declara divider.css).
+   Scrollbar: `scrollbar/background` y `scrollbar/border` (scrollbar.css).
+   =================================================================== */
+
+:root,
+[data-theme='light'] {
+  --sidebar-background: var(--color-neutral-50);
+  --sidebar-item-background-hover: var(--color-lightblue-50);
+  --sidebar-item-background-current: var(--color-lightblue-200);
+  --sidebar-typography-default: var(--color-blue-900);
+  --sidebar-typography-current: var(--color-blue-700);
+  --sidebar-typography-disabled: var(--color-neutral-500);
+  --sidebar-typography-secondary: var(--color-neutral-600);
+  --sidebar-icons-default: var(--color-blue-900);
+  --sidebar-icons-current: var(--color-blue-700);
+  --sidebar-icons-disabled: var(--color-neutral-500);
+  /* Shadow/Level 3 · `opacities/neutral/900/25%` (#181A1B al 25%). */
+  --sidebar-flyout-shadow: 0 0.5rem 1rem rgba(24, 26, 27, 0.25);
+}
+
+[data-theme='dark'] {
+  --sidebar-background: var(--color-blue-800);
+  --sidebar-item-background-hover: var(--color-blue-700);
+  --sidebar-item-background-current: var(--color-blue-600);
+  --sidebar-typography-default: var(--color-neutral-50);
+  --sidebar-typography-current: var(--color-blue-300);
+  --sidebar-typography-disabled: var(--color-neutral-400);
+  --sidebar-typography-secondary: var(--color-neutral-300);
+  --sidebar-icons-default: var(--color-neutral-50);
+  --sidebar-icons-current: var(--color-blue-300);
+  --sidebar-icons-disabled: var(--color-neutral-400);
+  /* Shadow/Level 3 · `opacities/blue/900/50%` (#061533 al 50%). */
+  --sidebar-flyout-shadow: 0 0.5rem 1rem rgba(6, 21, 51, 0.5);
+}
+
+:root {
+  /* Anchos bloqueados en Figma (mín. = máx.), sin token: spec §5.1. */
+  --sidebar-width-collapsed: 4.75rem; /* 76px */
+  --sidebar-width-expanded: 16.25rem; /* 260px */
+  --sidebar-flyout-width: 15rem; /* 240px */
+  --sidebar-flyout-gap: var(--spacing-8); /* separación con el rail · [VERIFICAR] en Figma */
+
+  /* `semantic motion` de Figma (spec §10). El kit todavía no tiene esta
+     colección como tokens globales: se declaran acá con sus valores. */
+  --sidebar-duration-enter: 300ms; /* duration/enter */
+  --sidebar-duration-exit: 150ms; /* duration/exit */
+  --sidebar-duration-control: 200ms; /* duration/control */
+  --sidebar-duration-feedback: 100ms; /* duration/feedback */
+  --sidebar-easing-enter: cubic-bezier(0, 0, 0.2, 1); /* easing/enter */
+  --sidebar-easing-exit: cubic-bezier(0.4, 0, 1, 1); /* easing/exit */
+  --sidebar-easing-change: cubic-bezier(0.2, 0, 0, 1); /* easing/change */
+}
+
+/* ===================================================================
+   RAÍZ Y PANEL
+   =================================================================== */
+
+/* Lo que ocupa el layout: siempre el rail. Alto: el del contenedor (en
+   Figma, mín. 768 y máx. 1376 = el alto bajo el Header en S y en L; en
+   código lo pone la pantalla). */
+.sidebar {
+  position: relative;
+  z-index: 20;
+  flex-shrink: 0;
+  width: var(--sidebar-width-collapsed);
+  height: 100%;
+}
+
+.sidebar__panel {
+  position: absolute;
+  inset-block: 0;
+  inset-inline-start: 0;
+  display: flex;
+  flex-direction: column;
+  gap: var(--spacing-24);
+  box-sizing: border-box;
+  width: var(--sidebar-width-collapsed);
+  padding-block-start: var(--spacing-16);
+  overflow: hidden; /* recorta los labels mientras anima el ancho */
+  background-color: var(--sidebar-background);
+  /* Contraer / cerrar al navegar: duration/exit + easing/exit. */
+  transition: width var(--sidebar-duration-exit) var(--sidebar-easing-exit);
+}
+
+.sidebar__panel[data-expandido] {
+  width: var(--sidebar-width-expanded);
+  /* Expandir: duration/enter + easing/enter. */
+  transition: width var(--sidebar-duration-enter) var(--sidebar-easing-enter);
+}
+
+.sidebar :where(ul) {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+/* — Toggle «Contraer menú» / «Expandir menú» (spec §5.4) — Link base
+     small con el ícono de 24 (`24px/compress-horizontal` ·
+     `24px/expand-horizontal`, el slot `leftIcon24Px` del Link). Padding
+     3 16 24 26: el ícono queda en x = 26, alineado con el de los ítems
+     de nivel 1 (10 de la lista + 16 de la fila), del mismo tamaño. */
+.sidebar__toggle {
+  display: flex;
+  flex-shrink: 0;
+  align-items: center;
+  padding: var(--spacing-3) var(--spacing-16) var(--spacing-24) var(--spacing-26);
+}
+
+/* `showToggleDivider`: Divider · Type=tertiary en el borde inferior del
+   toggle, a 24 del ítem de abajo (el gap del panel) y con el ancho de las
+   filas (10 de margen, como la lista). No cambia ninguna distancia. */
+.sidebar__toggle {
+  position: relative;
+}
+
+.sidebar__toggle-divider {
+  position: absolute;
+  inset-block-end: 0;
+  inset-inline: var(--spacing-10);
+  display: flex;
+}
+
+.sidebar__toggle-divider .divider {
+  width: 100%;
+}
+
+/* El Link small trae el ícono en 16: acá va en 24. */
+.sidebar__toggle .link__icon {
+  width: var(--icons-size-24);
+  height: var(--icons-size-24);
+}
+
+.sidebar__toggle .link__icon > svg {
+  width: 100%;
+  height: 100%;
+}
+
+.sidebar--collapsed .sidebar__toggle {
+  justify-content: center;
+  padding-inline: 0;
+}
+
+/* ===================================================================
+   LISTA (`Items`) — scroll con el Scrollbar de AUREAL superpuesto
+   =================================================================== */
+
+.sidebar__items {
+  flex: 1 1 0;
+  min-height: 0;
+}
+
+.sidebar-scroll {
+  position: relative;
+}
+
+.sidebar-scroll__area {
+  box-sizing: border-box;
+  height: 100%;
+  padding-inline: var(--spacing-10);
+  overflow-x: hidden;
+  overflow-y: auto;
+  /* Sin la barra del sistema (spec §9.6): no corre el contenido ni le
+     cambia el ancho a los ítems. La dibuja `.sidebar-scroll__track`. */
+  scrollbar-width: none;
+}
+
+.sidebar-scroll__area::-webkit-scrollbar {
+  display: none;
+}
+
+/* Scrollbar · Position=vertical (1443:1049): 8 px, a 2 px del borde
+   derecho y con 4 px arriba y abajo. Track radio 6, slider radio 4 con
+   contorno de 1 px. Cae en el padding de la lista: no tapa ningún ítem. */
+.sidebar-scroll__track {
+  position: absolute;
+  inset-block: var(--spacing-4);
+  inset-inline-end: var(--spacing-2);
+  width: var(--scrollbar-size);
+  border-radius: var(--scrollbar-radius-track);
+  background-color: var(--scrollbar-background);
+}
+
+.sidebar-scroll__slider {
+  box-sizing: border-box;
+  width: 100%;
+  border: var(--border-weight-1) var(--border-style-solid) var(--scrollbar-border);
+  border-radius: var(--scrollbar-radius-thumb);
+  background-color: var(--scrollbar-background);
+  cursor: grab;
+  touch-action: none;
+}
+
+.sidebar-scroll__slider:active {
+  cursor: grabbing;
+}
+
+/* Grupos (spec §5.3). Agrupado: 8 entre elementos y un bloque de 24 con
+   el Divider al medio → 20 arriba y 20 abajo de la línea. */
+.sidebar__grupos,
+.sidebar__bloque,
+.sidebar__grupo {
+  display: flex;
+  flex-direction: column;
+  gap: var(--spacing-8);
+}
+
+.sidebar__separador {
+  display: flex;
+  align-items: center;
+  height: var(--spacing-24);
+}
+
+.sidebar__separador .divider {
+  width: 100%;
+}
+
+/* Sin agrupar: 16 entre ítems de nivel 1. */
+.sidebar--ungrouped .sidebar__grupo {
+  gap: var(--spacing-16);
+}
+
+.sidebar-nodo {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+}
+
+/* Sección: se despliega debajo animando el alto (duration/control +
+   easing/change). La lista de adentro trae el gap de 8 arriba: cerrada
+   mide 0 y no deja hueco. */
+.sidebar-nodo__sub {
+  display: grid;
+  grid-template-rows: 0fr;
+  opacity: 0;
+  transition:
+    grid-template-rows var(--sidebar-duration-control) var(--sidebar-easing-change),
+    opacity var(--sidebar-duration-control) var(--sidebar-easing-change);
+}
+
+.sidebar-nodo__sub[data-abierto] {
+  grid-template-rows: 1fr;
+  opacity: 1;
+}
+
+.sidebar-nodo__lista {
+  display: flex;
+  flex-direction: column;
+  gap: var(--spacing-8);
+  min-height: 0;
+  margin: 0;
+  overflow: hidden;
+}
+
+/* El gap entre la fila y su primer hijo. No es un padding: el padding
+   no se recorta y la fila de grilla cerrada (0fr) quedaba en 8 px, un
+   hueco debajo de cada sección cerrada. Un elemento vacío sí colapsa. */
+.sidebar-nodo__lista::before {
+  content: '';
+}
+
+/* ===================================================================
+   _MENU ITEM (21628:3240)
+   =================================================================== */
+
+.sidebar-item {
+  position: relative;
+  display: flex;
+  flex-shrink: 0;
+  align-items: center;
+  gap: var(--spacing-8);
+  box-sizing: border-box;
+  width: 100%;
+  height: 2.5rem; /* 40px */
+  margin: 0;
+  padding: var(--spacing-8) var(--spacing-10) var(--spacing-8) var(--spacing-16);
+  border: none;
+  border-radius: var(--radius-size-8);
+  background: none;
+  color: var(--sidebar-typography-default);
+  font-family: var(--typography-family-lato);
+  font-size: var(--typography-size-14);
+  font-weight: var(--typography-weight-regular);
+  line-height: var(--typography-line-height-1-5);
+  letter-spacing: var(--typography-letter-spacing-3);
+  text-align: start;
+  text-decoration: none;
+  cursor: pointer;
+}
+
+/* Todo lo visible va arriba del fondo. */
+/* `:where` deja la especificidad en una clase: el indicador del rail
+   (absoluto) y el label oculto del rail la pisan más abajo. */
+.sidebar-item > :where(:not(.sidebar-item__fondo)) {
+  position: relative;
+}
+
+/* Fondo de hover / current. En niveles 2 y 3 arranca después de la guía
+   (36 y 60 px): no ocupa toda la fila. */
+.sidebar-item__fondo {
+  position: absolute;
+  inset: 0;
+  border-radius: var(--radius-size-8);
+  background-color: transparent;
+  /* Hover: duration/feedback + easing/change. */
+  transition: background-color var(--sidebar-duration-feedback) var(--sidebar-easing-change);
+}
+
+/* Indicador de `current`: 4 × 20 en el borde izquierdo del fondo. */
+.sidebar-item__fondo::before {
+  position: absolute;
+  inset-block-start: var(--spacing-10);
+  inset-inline-start: 0;
+  width: var(--spacing-4);
+  height: var(--spacing-20);
+  border-radius: 0 var(--radius-size-4) var(--radius-size-4) 0;
+  background-color: var(--sidebar-icons-current);
+  content: '';
+  opacity: 0;
+}
+
+.sidebar-item__icono {
+  display: inline-flex;
+  flex-shrink: 0;
+  width: var(--icons-size-24);
+  height: var(--icons-size-24);
+  color: var(--sidebar-icons-default);
+}
+
+.sidebar-item__icono > svg {
+  width: 100%;
+  height: 100%;
+}
+
+/* Etiquetas largas: una línea con puntos suspensivos (spec §7). */
+.sidebar-item__label {
+  flex: 1 1 0;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.sidebar-item__chevron {
+  display: inline-flex;
+  flex-shrink: 0;
+  width: var(--icons-size-20);
+  height: var(--icons-size-20);
+  color: var(--sidebar-icons-default);
+}
+
+/* — Estados — */
+
+.sidebar-item:hover:not(:disabled) .sidebar-item__fondo {
+  background-color: var(--sidebar-item-background-hover);
+}
+
+/* El hover sólo cambia el fondo (`sidebar/typography/hover` = default).
+   Un `a:hover` global de la app (ETF: `--brand-primary-hover`, teal) le
+   gana en especificidad a `.sidebar-item` y teñía el texto de las filas
+   que son links: acá se repite el color del ítem para que no lo tome. */
+a.sidebar-item:hover {
+  color: var(--sidebar-typography-default);
+}
+
+a.sidebar-item--current:hover {
+  color: var(--sidebar-typography-current);
+}
+
+.sidebar-item--current {
+  color: var(--sidebar-typography-current);
+  font-weight: var(--typography-weight-bold);
+}
+
+.sidebar-item--current .sidebar-item__fondo,
+.sidebar-item--current:hover:not(:disabled) .sidebar-item__fondo {
+  background-color: var(--sidebar-item-background-current);
+}
+
+.sidebar-item--current .sidebar-item__fondo::before {
+  opacity: 1;
+}
+
+.sidebar-item--current :is(.sidebar-item__icono, .sidebar-item__chevron, .sidebar-item__indicador) {
+  color: var(--sidebar-icons-current);
+}
+
+.sidebar-item:disabled,
+.sidebar-item--disabled {
+  color: var(--sidebar-typography-disabled);
+  cursor: default;
+}
+
+.sidebar-item:disabled :is(.sidebar-item__icono, .sidebar-item__chevron, .sidebar-item__indicador) {
+  color: var(--sidebar-icons-disabled);
+}
+
+/* Foco: el patrón de AUREAL sobre el fondo (spec §11.2, `[POR DEFINIR]`
+   en Figma). Va en el fondo y no en la fila para seguir su sangría. */
+.sidebar-item:focus-visible {
+  outline: none;
+}
+
+.sidebar-item:focus-visible .sidebar-item__fondo {
+  outline: var(--focus-ring-width) var(--border-style-solid) var(--focus-ring-color);
+  outline-offset: calc(var(--focus-ring-width) * -1);
+}
+
+/* — Layout=expanded · niveles 2 y 3 (spec §5.2) — */
+
+.sidebar-item--expanded.sidebar-item--n2 {
+  padding-inline-start: var(--spacing-48);
+}
+
+.sidebar-item--expanded.sidebar-item--n2 .sidebar-item__fondo {
+  inset-inline-start: 2.25rem; /* 36px: 8 después de la guía de x = 28 */
+}
+
+.sidebar-item--expanded.sidebar-item--n3 {
+  padding-inline-start: var(--spacing-72);
+}
+
+.sidebar-item--expanded.sidebar-item--n3 .sidebar-item__fondo {
+  inset-inline-start: 3.75rem; /* 60px: 8 después de la guía de x = 52 */
+}
+
+/* — Layout=collapsed · el rail (56 × 40, ícono centrado) — */
+
+.sidebar-item--collapsed {
+  justify-content: center;
+  width: 3.5rem; /* 56px */
+  padding-inline: var(--spacing-16);
+}
+
+/* El nombre accesible sigue siendo el label; a la vista lo da el Tooltip. */
+.sidebar-item--collapsed .sidebar-item__label {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+/* Indicador de submenú: `16px/keyboard_arrow_right` a 12 px, en (42, 14). */
+.sidebar-item__indicador {
+  position: absolute;
+  inset-block-start: 0.875rem; /* 14px */
+  inset-inline-start: 2.625rem; /* 42px */
+  display: inline-flex;
+  width: 0.75rem; /* 12px */
+  height: 0.75rem;
+  color: var(--sidebar-icons-default);
+}
+
+.sidebar-item__indicador > svg {
+  width: 100%;
+  height: 100%;
+}
+
+/* ===================================================================
+   GUÍAS (spec §5.5 y §9.3) — pseudo-elementos de 1 px
+
+   La fila dibuja su tramo de −4 a 31 (el borde inferior del texto en
+   una fila de 40). El `<li>` que no es el último de su lista continúa
+   la línea de −4 a +4 de su caja, cubriendo el gap de 8 hasta el
+   siguiente. Así la guía de nivel 1 sigue al lado del nivel 3 sólo
+   mientras su padre de nivel 2 no sea el último.
+   =================================================================== */
+
+.sidebar-item--expanded:is(.sidebar-item--n2, .sidebar-item--n3)::before,
+.sidebar__panel :is(.sidebar-nodo--n2, .sidebar-nodo--n3):not(.sidebar-nodo--ultimo)::before {
+  position: absolute;
+  inset-block-start: calc(var(--spacing-4) * -1);
+  width: var(--border-weight-1);
+  background-color: var(--divider-secondary);
+  content: '';
+}
+
+.sidebar-item--expanded:is(.sidebar-item--n2, .sidebar-item--n3)::before {
+  height: 2.1875rem; /* 35px: de −4 a 31 */
+}
+
+.sidebar__panel :is(.sidebar-nodo--n2, .sidebar-nodo--n3):not(.sidebar-nodo--ultimo)::before {
+  inset-block-end: calc(var(--spacing-4) * -1);
+}
+
+.sidebar-item--expanded.sidebar-item--n2::before,
+.sidebar__panel .sidebar-nodo--n2:not(.sidebar-nodo--ultimo)::before {
+  inset-inline-start: 1.75rem; /* 28px: centro del ícono del nivel 1 */
+}
+
+.sidebar-item--expanded.sidebar-item--n3::before,
+.sidebar__panel .sidebar-nodo--n3:not(.sidebar-nodo--ultimo)::before {
+  inset-inline-start: 3.25rem; /* 52px */
+}
+
+/* ===================================================================
+   _FLYOUT (22382:2005) — el submenú de una sección en el rail
+   =================================================================== */
+
+.sidebar-flyout {
+  position: absolute;
+  inset-block-start: var(--sidebar-flyout-top, 0);
+  inset-inline-start: calc(var(--sidebar-width-collapsed) + var(--sidebar-flyout-gap));
+  z-index: 1;
+  display: flex;
+  flex-direction: column;
+  gap: var(--spacing-4);
+  box-sizing: border-box;
+  width: var(--sidebar-flyout-width);
+  /* Nunca más alto que el Sidebar (con 8 de aire arriba y abajo). */
+  max-height: calc(100% - var(--sidebar-flyout-gap) * 2);
+  padding: var(--spacing-8);
+  border-radius: var(--radius-size-12);
+  background-color: var(--sidebar-background);
+  box-shadow: var(--sidebar-flyout-shadow);
+  /* Abrir: opacidad + desplazamiento corto (duration/enter + easing/enter). */
+  animation: sidebar-flyout-entra var(--sidebar-duration-enter) var(--sidebar-easing-enter);
+}
+
+/* Cerrar: opacidad (duration/exit + easing/exit). */
+.sidebar-flyout--saliendo {
+  opacity: 0;
+  animation: sidebar-flyout-sale var(--sidebar-duration-exit) var(--sidebar-easing-exit);
+}
+
+@keyframes sidebar-flyout-entra {
+  from {
+    opacity: 0;
+    transform: translateX(calc(var(--spacing-8) * -1));
+  }
+}
+
+@keyframes sidebar-flyout-sale {
+  from {
+    opacity: 1;
+  }
+}
+
+.sidebar-flyout__titulo {
+  margin: 0;
+  padding: var(--spacing-8) 0 var(--spacing-10) var(--spacing-12);
+  border-block-end: var(--border-weight-1) var(--border-style-solid) var(--divider-tertiary);
+  color: var(--sidebar-typography-secondary);
+  font-family: var(--typography-family-lato);
+  font-size: var(--typography-size-12);
+  font-weight: var(--typography-weight-regular);
+  line-height: var(--typography-line-height-1-5);
+  letter-spacing: var(--typography-letter-spacing-2);
+}
+
+.sidebar-flyout__titulo {
+  flex-shrink: 0;
+}
+
+.sidebar-flyout__scroll {
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+}
+
+/* En el flyout el scroll se mete en el padding derecho (8) y el track va
+   ahí: las filas conservan sus 224 y la barra no las pisa. */
+.sidebar-flyout__scroll {
+  margin-inline-end: calc(var(--spacing-8) * -1);
+}
+
+.sidebar-flyout__scroll > .sidebar-scroll__area {
+  padding-inline: 0 var(--spacing-8);
+}
+
+.sidebar-flyout__scroll > .sidebar-scroll__track {
+  inset-inline-end: 0;
+}
+
+.sidebar-flyout__lista {
+  display: flex;
+  flex-direction: column;
+  gap: var(--spacing-4);
+}
+
+/* Dentro del flyout el gap es 4 también entre el nivel 2 y su nivel 3. */
+.sidebar-flyout .sidebar-nodo__lista {
+  gap: var(--spacing-4);
+}
+
+/* Layout=flyout: nivel 2 sin guía (padding 12), nivel 3 con guía en
+   x = 16 y fondo desde 24 (padding 32). */
+.sidebar-item--flyout.sidebar-item--n2 {
+  padding-inline-start: var(--spacing-12);
+}
+
+.sidebar-item--flyout.sidebar-item--n3 {
+  padding-inline-start: var(--spacing-32);
+}
+
+.sidebar-item--flyout.sidebar-item--n3 .sidebar-item__fondo {
+  inset-inline-start: var(--spacing-24);
+}
+
+/* Guía del nivel 3 en el flyout: de −2 a 31 en la fila y de −2 a +2 en
+   el `<li>` que continúa (gap de 4). */
+.sidebar-item--flyout.sidebar-item--n3::before,
+.sidebar-flyout .sidebar-nodo--n3:not(.sidebar-nodo--ultimo)::before {
+  position: absolute;
+  inset-block-start: calc(var(--spacing-2) * -1);
+  inset-inline-start: var(--spacing-16);
+  width: var(--border-weight-1);
+  background-color: var(--divider-secondary);
+  content: '';
+}
+
+.sidebar-item--flyout.sidebar-item--n3::before {
+  height: 2.0625rem; /* 33px: de −2 a 31 */
+}
+
+.sidebar-flyout .sidebar-nodo--n3:not(.sidebar-nodo--ultimo)::before {
+  inset-block-end: calc(var(--spacing-2) * -1);
+}
+
+/* ===================================================================
+   PIE (`SidebarBottom`)
+   =================================================================== */
+
+.sidebar__bottom {
+  display: flex;
+  flex-direction: column;
+  flex-shrink: 0;
+  gap: var(--spacing-16);
+  padding-block-end: var(--spacing-32);
+}
+
+.sidebar__bottom-divider {
+  display: flex;
+  padding: var(--spacing-2) var(--spacing-8);
+}
+
+.sidebar__bottom-divider .divider {
+  width: 100%;
+}
+
+.sidebar__system {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: var(--spacing-16);
+}
+
+/* lato/12px/regular · `sidebar/typography/secondary` (en el spec decía
+   `color/neutral/500`; el componente usa el semántico). */
+.sidebar__version {
+  margin: 0;
+  padding-inline: var(--spacing-4);
+  color: var(--sidebar-typography-secondary);
+  font-family: var(--typography-family-lato);
+  font-size: var(--typography-size-12);
+  font-weight: var(--typography-weight-regular);
+  line-height: var(--typography-line-height-1-5);
+  letter-spacing: var(--typography-letter-spacing-2);
+  text-align: center;
+}
+
+/* Movimiento reducido: `[POR DEFINIR]` en el spec. Por ahora, sin
+   transiciones (el crossfade que propone el criterio de AUREAL queda
+   para cuando exista el modo del token). */
+@media (prefers-reduced-motion: reduce) {
+  .sidebar__panel,
+  .sidebar__panel[data-expandido],
+  .sidebar-nodo__sub,
+  .sidebar-item__fondo {
+    transition: none;
+  }
+
+  .sidebar-flyout,
+  .sidebar-flyout--saliendo {
+    animation: none;
+  }
+}

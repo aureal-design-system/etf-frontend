@@ -1,0 +1,456 @@
+/* ===================================================================
+   AUREAL — Button
+   Spec: componentes/button-especificacion.md (Figma 738:234726)
+   Implementación fiel a la especificación de Figma (AUREAL 3.0).
+   Los tokens semánticos replican la tabla "tokens semánticos → tokens
+   de paleta" del spec.
+   =================================================================== */
+
+/* ===================================================================
+   TOKENS — uno por modo, tal cual la tabla de variables del componente
+
+   button/primary          darkMode           lightMode
+     background/default    color/teal/500     color/teal/600
+     background/hover      color/teal/300     color/teal/500
+     background/active     color/teal/600     color/teal/700
+     background/disabled   color/neutral/100  color/neutral/500
+     icon/default·hover    color/blue/900     color/blue/900
+     icon/active           color/blue/900     color/blue/500
+     typography/default    static             static
+     typography/disabled   color/neutral/500  color/neutral/150
+
+   button/secondary        (border, icon y typography comparten valores)
+     default               color/teal/500     color/teal/600
+     hover                 color/teal/300     color/teal/500
+     active                color/teal/600     color/teal/700
+     disabled              color/neutral/500  color/neutral/500
+
+   button/tertiary         darkMode           lightMode
+     background/default    color/blue/700     color/lightBlue/50
+     background/hover      color/blue/600     color/lightBlue/50
+     background/active     color/blue/600     color/lightBlue/200
+     background/disabled   color/neutral/500  color/neutral/150
+     typography·icon/def.  color/neutral/50   color/blue/900
+     typography·icon/act.  color/blue/300     color/blue/700
+     typography·icon/dis.  color/neutral/100  color/neutral/500
+
+   button/feedback         darkMode           lightMode
+     background/error      color/red/500      color/red/600
+     background/success    color/green/600    color/green/600
+     background/informative color/cyan/500    color/cyan/500
+     background/warning    color/yellow/500   color/yellow/500
+     background/disabled   color/neutral/100  color/neutral/500
+     typography/default    static             static
+     typography/disabled   color/neutral/500  color/neutral/150
+
+   `static` es el color que no cambia con el tema: #061533 (blue-900).
+
+   ⚠️ Corregido: había un solo juego, el oscuro, montado sobre `:root`.
+   En modo claro el tertiary quedaba blue-700 con texto blanco, y el
+   disabled del primary era neutral-100 (casi blanco) sobre fondo claro.
+
+   Lo único que no coincide con el patrón: en el tertiary, `hover` y
+   `active` tienen el MISMO fondo en oscuro (blue-600) pero distinto en
+   claro (lightBlue/50 vs lightBlue/200). Está así en la tabla.
+
+   ⚠️ DESVÍOS DE LA TABLA PARA PASAR WCAG AA (Quick Start §10.6). Se
+   aparta sólo el modo que no llegaba, con el valor más cercano que pasa:
+
+     primary claro   default teal/600 → teal/500   `static` 4,43 → 7,21
+                     hover   teal/500 → teal/400   (un paso más claro que
+                                                   el default, como la
+                                                   tabla) 8,66
+                     active  teal/700 → teal/500   3,07 → 7,21
+                     icon/active blue/500 → blue/900 (sobre teal/500 el
+                                                   blue/500 daba 1,9)
+     primary oscuro  active  teal/600 → teal/500   4,43 → 7,21
+     secondary claro border/hover teal/500 → teal/700  2,36 → 5,55
+                     typography/hover teal/500 → teal/700  2,36 → 5,21–5,79
+                                      (el código ya tenía teal/600: 3,61–4,01)
+     secondary oscuro typography/active teal/600 → teal/500  3,90 → 6,34
+     feedback oscuro background/error red/500 → red/600   blanco 4,37 → 6,55
+
+   El active del primary queda del mismo teal que el default: el
+   presionado se distingue porque se apaga el glow del hover. No hay un
+   teal más oscuro que pase con texto `static` (teal/600 da 4,43).
+   =================================================================== */
+
+:root,
+[data-theme='light'] {
+  /* Glow de hover de los botones, más tenue que la escala — ver la nota
+     del bloque `:root` de abajo. */
+  --button-glow-hover:
+    0rem 0rem 1.25rem 0rem rgba(6, 21, 51, 0.15),
+    0rem 0rem 0.75rem 0rem rgba(6, 21, 51, 0.15),
+    0rem 0rem 0.375rem 0rem rgba(6, 21, 51, 0.15);
+  --button-secondary-hover-glow:
+    0rem 0rem 1.25rem 0rem rgba(6, 21, 51, 0.15),
+    0rem 0rem 0.75rem 0rem rgba(6, 21, 51, 0.24),
+    0rem 0rem 0.375rem 0rem rgba(6, 21, 51, 0.27);
+  /* ⚠️ Desvío por contraste: la tabla da teal/600 → 500 → 700 y el
+     texto `static` sobre teal/600 daba 4,43:1 (sobre teal/700, 3,07).
+     Ver la cabecera. */
+  --button-primary-background-default: var(--color-teal-500);
+  --button-primary-background-hover: var(--color-teal-400);
+  --button-primary-background-active: var(--color-teal-500);
+  --button-primary-background-disabled: var(--color-neutral-500);
+  --button-primary-icon-default: var(--color-blue-900);
+  /* La tabla da blue/500, pensado para el teal/700 del active; sobre el
+     teal/500 que queda daría 1,9:1. Va `static`, como en oscuro. */
+  --button-primary-icon-active: var(--color-blue-900);
+  --button-primary-typography-default: var(--color-blue-900); /* static */
+  --button-primary-typography-disabled: var(--color-neutral-150);
+
+  --button-secondary-border-default: var(--color-teal-600);
+  /* ⚠️ teal/700 y no el teal/500 de la tabla: el borde es el único
+     límite del botón y teal/500 daba 2,36:1 sobre neutral-60. */
+  --button-secondary-border-hover: var(--color-teal-700);
+  --button-secondary-border-active: var(--color-teal-700);
+  --button-secondary-border-disabled: var(--color-neutral-500);
+  --button-secondary-typography-disabled: var(--color-neutral-500);
+  /* Texto del hover y del active: más oscuro que la tabla, como el
+     default (ver la nota del final de la hoja). ⚠️ El hover era teal/600,
+     3,61–4,01:1 sobre las superficies claras; pasa a teal/700, el mismo
+     `--accent-typography` del default (5,21–5,79). */
+  --button-secondary-typography-hover: var(--color-teal-700);
+  --button-secondary-typography-active: var(--color-teal-800);
+
+  --button-tertiary-background-default: var(--color-lightblue-50);
+  --button-tertiary-background-hover: var(--color-lightblue-50);
+  --button-tertiary-background-active: var(--color-lightblue-200);
+  --button-tertiary-background-disabled: var(--color-neutral-150);
+  --button-tertiary-typography-default: var(--color-blue-900);
+  --button-tertiary-typography-active: var(--color-blue-700);
+  --button-tertiary-typography-disabled: var(--color-neutral-500);
+
+  --button-feedback-background-disabled: var(--color-neutral-500);
+  --button-feedback-typography-disabled: var(--color-neutral-150);
+}
+
+[data-theme='dark'] {
+  --button-glow-hover:
+    0rem 0rem 1.25rem 0rem rgba(253, 253, 253, 0.15),
+    0rem 0rem 0.75rem 0rem rgba(253, 253, 253, 0.15),
+    0rem 0rem 0.375rem 0rem rgba(253, 253, 253, 0.15);
+  --button-secondary-hover-glow:
+    0rem 0rem 1.25rem 0rem rgba(253, 253, 253, 0.15),
+    0rem 0rem 0.75rem 0rem rgba(253, 253, 253, 0.24),
+    0rem 0rem 0.375rem 0rem rgba(253, 253, 253, 0.27);
+  --button-primary-background-default: var(--color-teal-500);
+  --button-primary-background-hover: var(--color-teal-300);
+  /* ⚠️ teal/500 y no el teal/600 de la tabla: `static` encima daba 4,43. */
+  --button-primary-background-active: var(--color-teal-500);
+  --button-primary-background-disabled: var(--color-neutral-100);
+  --button-primary-icon-default: var(--color-blue-900);
+  --button-primary-icon-active: var(--color-blue-900);
+  --button-primary-typography-default: var(--color-blue-900); /* static */
+  --button-primary-typography-disabled: var(--color-neutral-500);
+
+  --button-secondary-border-default: var(--color-teal-500);
+  --button-secondary-border-hover: var(--color-teal-300);
+  --button-secondary-border-active: var(--color-teal-600);
+  --button-secondary-border-disabled: var(--color-neutral-500);
+  --button-secondary-typography-disabled: var(--color-neutral-500);
+  /* `accent/hover` y `accent/active` de la tabla, como el Link.
+     ⚠️ El active es teal/500 y no teal/600: como texto daba 3,90:1 sobre
+     blue-800. El borde del active sí sigue en teal/600 (3:1 alcanza). */
+  --button-secondary-typography-hover: var(--color-teal-300);
+  --button-secondary-typography-active: var(--color-teal-500);
+
+  --button-tertiary-background-default: var(--color-blue-700);
+  --button-tertiary-background-hover: var(--color-blue-600);
+  --button-tertiary-background-active: var(--color-blue-600);
+  --button-tertiary-background-disabled: var(--color-neutral-500);
+  --button-tertiary-typography-default: var(--color-neutral-50);
+  --button-tertiary-typography-active: var(--color-blue-300);
+  --button-tertiary-typography-disabled: var(--color-neutral-100);
+
+  --button-feedback-background-disabled: var(--color-neutral-100);
+  --button-feedback-typography-disabled: var(--color-neutral-500);
+}
+
+:root {
+  /* — Glow de hover, más tenue a pedido —
+
+     Figma pone `Glow/Level 3` en el hover de los botones (radios 26/16/8,
+     alfas 25%) y un glow propio en el secondary, entre el nivel 3 y el 4
+     (alfas 25/40/45%). Sobre un botón de 40px se leía demasiado fuerte.
+
+     `--button-glow-hover` y `--button-secondary-hover-glow` bajan las
+     dos cosas en la misma proporción: radios ×0,77 (20/12/6px) y alfas
+     ×0,6. Se mantiene la jerarquía —el secondary sigue más marcado que
+     el primary, porque es un botón de borde sin fondo— y la forma del
+     halo, pero con la mitad de presencia.
+
+     Es un token propio y no un cambio de `--glow-level-3`: ése lo usan
+     también Modal, Widget, Toast y Avatar, que no se pidió tocar. Lo
+     consume también Circular Button.
+
+     Los dos se declaran literales en los dos bloques por modo (arriba)
+     porque cambian de color con el tema.
+
+     ⚠️ Se había perdido al reescribir este bloque para la tabla por
+     modo: la regla de `:hover` seguía apuntando al token, que ya no
+     existía, y el botón secundario se quedó sin glow. */
+  /* Iguales en los dos modos. */
+  /* ⚠️ La tabla da red/500 en oscuro y red/600 en claro. Con el texto
+     blanco del tono error (ver la nota del final), red/500 daba 4,37:1 —
+     también en el «Ver detalle» de los Alert—; red/600 da 6,55, así que
+     el error queda red/600 en los dos modos. */
+  --button-feedback-background-error: var(--color-red-600);
+  --button-feedback-background-success: var(--color-green-600);
+  --button-feedback-background-informative: var(--color-cyan-500);
+  --button-feedback-background-warning: var(--color-yellow-500);
+
+  --button-min-width: 7rem;
+}
+
+.btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--spacing-8); /* Spec §1: gap fijo ícono ↔ label */
+  min-width: var(--button-min-width);
+  padding-inline: var(--spacing-16);
+  border: var(--border-weight-1) var(--border-style-solid) transparent;
+  font-family: var(--typography-family-lato);
+  font-weight: var(--typography-weight-regular);
+  line-height: var(--typography-line-height-1-5);
+  text-align: center;
+  text-decoration: none;
+  white-space: nowrap;
+  cursor: pointer;
+  user-select: none;
+  transition: background-color var(--motion-fast), border-color var(--motion-fast),
+    color var(--motion-fast), box-shadow var(--motion-fast);
+}
+
+/* Adición fuera del spec: el archivo fuente no documenta estado de foco.
+   Sin anillo de foco el botón es inusable por teclado, así que se agrega. */
+.btn:focus-visible {
+  outline: var(--focus-ring-width) var(--border-style-solid) var(--focus-ring-color);
+  outline-offset: var(--focus-ring-offset);
+}
+
+.btn:disabled,
+.btn[aria-disabled='true'] {
+  cursor: not-allowed;
+  box-shadow: none;
+}
+
+/* — Tamaños — Spec §2. border-radius = altura / 2.
+   El padding vertical del spec (5.5px / 8px / 10.5px) es redundante con
+   la altura fija + centrado flex, por lo que no se declara. */
+.btn--small {
+  height: var(--spacing-32);
+  border-radius: var(--radius-size-16);
+  font-size: var(--typography-size-14);
+  letter-spacing: var(--typography-letter-spacing-3);
+}
+
+.btn--medium {
+  height: var(--spacing-40);
+  border-radius: var(--radius-size-20);
+  font-size: var(--typography-size-16);
+  letter-spacing: var(--typography-letter-spacing-3);
+}
+
+.btn--large {
+  height: var(--spacing-48);
+  border-radius: var(--radius-size-24);
+  font-size: var(--typography-size-18);
+  letter-spacing: var(--typography-letter-spacing-4);
+}
+
+/* — Íconos — Spec §2: el contenedor sigue el tamaño del botón. */
+.btn__icon {
+  flex-shrink: 0;
+  display: grid;
+  place-items: center;
+}
+
+.btn--small .btn__icon { width: var(--icons-size-16); height: var(--icons-size-16); }
+.btn--medium .btn__icon { width: var(--icons-size-20); height: var(--icons-size-20); }
+.btn--large .btn__icon { width: var(--icons-size-24); height: var(--icons-size-24); }
+
+/* — Type: primary — Spec §3.1 */
+.btn--primary {
+  background-color: var(--button-primary-background-default);
+  color: var(--button-primary-typography-default);
+}
+
+.btn--primary:hover:not(:disabled) {
+  background-color: var(--button-primary-background-hover);
+  box-shadow: var(--button-glow-hover);
+}
+
+.btn--primary:active:not(:disabled) {
+  background-color: var(--button-primary-background-active);
+  box-shadow: none;
+}
+
+/* `button/primary/icon/active` se despega de la tipografía sólo en modo
+   claro: el texto sigue en `static` (blue-900) y el ícono pasa a
+   blue/500. Por eso el ícono tiene su propio token. */
+.btn--primary .btn__icon { color: var(--button-primary-icon-default); }
+
+.btn--primary:active:not(:disabled) .btn__icon {
+  color: var(--button-primary-icon-active);
+}
+
+.btn--primary:disabled {
+  background-color: var(--button-primary-background-disabled);
+  color: var(--button-primary-typography-disabled);
+}
+
+/* — Type: secondary — Spec §3.2 (solo borde, fondo transparente) */
+.btn--secondary {
+  background-color: transparent;
+  border-color: var(--button-secondary-border-default);
+  color: var(--button-secondary-typography-default);
+}
+
+.btn--secondary:hover:not(:disabled) {
+  border-color: var(--button-secondary-border-hover);
+  color: var(--button-secondary-typography-hover);
+  /* Ver nota en :root — versión tenue de Glow/Level 4, no el valor literal
+     de Figma. */
+  box-shadow: var(--button-secondary-hover-glow);
+}
+
+.btn--secondary:active:not(:disabled) {
+  border-color: var(--button-secondary-border-active);
+  color: var(--button-secondary-typography-active);
+  box-shadow: none;
+}
+
+.btn--secondary:disabled {
+  border-color: var(--button-secondary-border-disabled);
+  color: var(--button-secondary-typography-disabled);
+}
+
+/* — Type: tertiary — Spec §3.3
+   hover y active comparten background (blue-600) tal cual el archivo fuente. */
+.btn--tertiary {
+  background-color: var(--button-tertiary-background-default);
+  color: var(--button-tertiary-typography-default);
+}
+
+.btn--tertiary:hover:not(:disabled) {
+  background-color: var(--button-tertiary-background-hover);
+  box-shadow: var(--button-glow-hover);
+}
+
+.btn--tertiary:active:not(:disabled) {
+  background-color: var(--button-tertiary-background-active);
+  color: var(--button-tertiary-typography-active);
+  box-shadow: none;
+}
+
+.btn--tertiary:disabled {
+  background-color: var(--button-tertiary-background-disabled);
+  color: var(--button-tertiary-typography-disabled);
+}
+
+/* — Type: feedback — Spec §3.4. Solo tamaño small documentado, sin íconos. */
+.btn--error,
+.btn--success,
+.btn--informative,
+.btn--warning {
+  color: var(--button-feedback-typography-default);
+}
+
+.btn--error { background-color: var(--button-feedback-background-error); }
+.btn--success { background-color: var(--button-feedback-background-success); }
+.btn--informative { background-color: var(--button-feedback-background-informative); }
+.btn--warning { background-color: var(--button-feedback-background-warning); }
+
+.btn--error:active:not(:disabled),
+.btn--success:active:not(:disabled),
+.btn--informative:active:not(:disabled),
+.btn--warning:active:not(:disabled) {
+  box-shadow: var(--glow-level-1);
+}
+
+.btn--error:disabled,
+.btn--success:disabled,
+.btn--informative:disabled,
+.btn--warning:disabled {
+  background-color: var(--button-feedback-background-disabled);
+  color: var(--button-feedback-typography-disabled);
+}
+
+/* El panel de dropdown de tertiary vive en listbox.css: lo comparten
+   Button, Circular Button y Dropdown Icon (ver nota §7.1 de
+   dropdown-icon-especificacion.md). */
+
+/* ===================================================================
+   Estado de carga
+
+   El botón no cambia de tamaño: el contenido real sigue en el DOM con
+   `visibility: hidden` —sigue ocupando su caja— y el spinner se centra
+   encima en absoluto. Si se reemplazara el label por el spinner, el
+   botón se encogería al ancho del spinner y la fila saltaría.
+   =================================================================== */
+
+.btn--loading {
+  position: relative;
+}
+
+.btn--loading .btn__label,
+.btn--loading .btn__icon {
+  visibility: hidden;
+}
+
+.btn__spinner {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  /* ⚠️ El Spinner suelto es teal, y el botón que carga queda deshabilitado
+     (fondo neutral/500 en claro, neutral/100 en oscuro): el anillo teal
+     encima daba 1,0–1,6:1, no se veía. Adentro del botón toma el color
+     del texto del propio botón, que ya contrasta con su fondo. */
+  --spinner-background: currentColor;
+}
+
+/* ===================================================================
+   ⚠️ El texto del Button feedback
+
+   La tabla le da `static` (blue-900) a los cuatro tonos, pero sobre los
+   dos rojos no llega al 4.5:1 de WCAG AA:
+
+     blue-900 sobre red/500  4.06    sobre red/600  2.71
+     neutral-50 sobre red/500 4.37   sobre red/600  6.55
+
+   En claro el fondo es red/600 y el texto oscuro queda en 2,71 — es el
+   peor contraste del kit. El tono `error` pasa a texto blanco; los otros
+   tres se quedan en `static`, donde sí pasa (green/600 4.63, cyan/500
+   4.51, yellow/500 12.12).
+
+   ⚠️ Resuelto: en oscuro el fondo era red/500 y el blanco daba 4.37,
+   apenas por debajo. El fondo del error pasó a red/600 también en oscuro
+   (6.55), ver el bloque `:root` de arriba.
+   =================================================================== */
+
+:root {
+  --button-feedback-typography-default: var(--color-blue-900); /* static */
+}
+
+.btn--error {
+  --button-feedback-typography-default: var(--color-neutral-50);
+}
+
+/* `button/secondary/typography` es el alias `accent/*`. El borde y el
+   ícono se quedan en teal/600 —a ellos les alcanza con 3:1— pero el
+   TEXTO necesita 4.5 y sobre neutral-50 teal/600 daba 4.01. Va sobre el
+   selector porque `--accent-typography` cambia con el modo.
+
+   ⚠️ Corregido: el hover (teal/600) y el active (teal/800) también
+   estaban acá, fijos en los dos modos. Son el juego claro: en oscuro el
+   texto del hover daba 3,90:1 sobre blue-800 y el del active 1,67:1
+   —oscuro sobre oscuro—, cuando la tabla dice teal/300 y teal/600.
+   Como son primitivos, pasaron a los dos bloques por modo de arriba. */
+.btn--secondary {
+  --button-secondary-typography-default: var(--accent-typography);
+}

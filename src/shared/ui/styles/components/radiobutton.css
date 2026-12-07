@@ -1,0 +1,152 @@
+/* ===================================================================
+   AUREAL — Radiobutton
+   Spec: componentes/dropdown-listbox-especificacion.md §7 (versión
+   parcial) — auditado en vivo contra Figma, node 909:1132, nombre
+   confirmado "Radiobutton" (una sola palabra).
+
+   Selección exclusiva dentro de un grupo. Círculo de 16px.
+   =================================================================== */
+
+/* ===================================================================
+   TOKENS — uno por modo, tal cual la tabla de variables del componente
+
+     Variable                   darkMode           lightMode
+     radiobutton/border/default color/neutral/50   color/blue/900
+     radiobutton/border/error   color/red/500      color/red/600
+     radiobutton/border/disabled color/neutral/400 color/neutral/300
+     radiobutton/typography/default  primary       primary
+     radiobutton/typography/disabled secondary     secondary
+     radiobutton/typography/error    feedback/negative (los dos modos)
+     radiobutton/icon/active    color/teal/500     color/teal/600
+     radiobutton/icon/disabled  color/neutral/500  igual
+     radiobutton/icon/error     color/red/500      igual
+   =================================================================== */
+
+:root,
+[data-theme='light'] {
+  --radiobutton-border-default: var(--color-blue-900);
+  --radiobutton-border-error: var(--color-red-600);
+  --radiobutton-border-disabled: var(--color-neutral-300);
+  --radiobutton-icon-active: var(--color-teal-600);
+}
+
+[data-theme='dark'] {
+  --radiobutton-border-default: var(--color-neutral-50);
+  --radiobutton-border-error: var(--color-red-500);
+  --radiobutton-border-disabled: var(--color-neutral-400);
+  --radiobutton-icon-active: var(--color-teal-500);
+}
+
+:root {
+  --radiobutton-icon-disabled: var(--color-neutral-500);
+  --radiobutton-icon-error: var(--color-red-500);
+}
+
+.radiobutton {
+  display: inline-flex;
+  align-items: center;
+  /* Corregido tras auditoría en vivo: 10px, no 8px — es el único valor
+     de spacing presente en el nodo de Figma; no hay drill-down puntual
+     que confirme a qué elemento exacto se aplica, pero es la única
+     lectura consistente disponible. */
+  gap: var(--spacing-10);
+  color: var(--radiobutton-typography-default);
+  font-family: var(--typography-family-lato);
+  font-size: var(--typography-size-14);
+  line-height: var(--typography-line-height-1-5);
+  letter-spacing: var(--typography-letter-spacing-3);
+  cursor: pointer;
+}
+
+.radiobutton__input {
+  position: absolute;
+  opacity: 0;
+  width: 0;
+  height: 0;
+}
+
+.radiobutton__circle {
+  flex-shrink: 0;
+  display: grid;
+  place-items: center;
+  width: var(--icons-size-16);
+  height: var(--icons-size-16);
+  border: var(--border-weight-1) var(--border-style-solid) var(--radiobutton-border-default);
+  border-radius: var(--radius-size-9999);
+  transition: border-color var(--motion-fast), box-shadow var(--motion-fast);
+}
+
+.radiobutton__circle::after {
+  content: '';
+  width: var(--spacing-8);
+  height: var(--spacing-8);
+  border-radius: var(--radius-size-9999);
+  /* Corregido: el punto marcado es teal-500 (color de marca), no blanco. */
+  background-color: var(--radiobutton-icon-active);
+  opacity: 0;
+  transition: opacity var(--motion-fast);
+}
+
+.radiobutton:hover .radiobutton__circle {
+  box-shadow: var(--glow-level-2);
+}
+
+.radiobutton__input:focus-visible + .radiobutton__circle {
+  outline: var(--focus-ring-width) var(--border-style-solid) var(--focus-ring-color);
+  outline-offset: var(--focus-ring-offset);
+}
+
+.radiobutton__input:checked + .radiobutton__circle::after {
+  opacity: 1;
+}
+
+/* — Color error — confirmado en vivo: border e icon ambos red-500. Solo
+   existe un estado documentado en Figma (active/checked); se implementa
+   igual que teal en los demás estados por consistencia con Checkbox,
+   sin evidencia directa de Figma para esos casos puntuales. */
+.radiobutton--error .radiobutton__circle {
+  border-color: var(--radiobutton-border-error);
+}
+
+.radiobutton--error .radiobutton__circle::after {
+  background-color: var(--radiobutton-icon-error);
+}
+
+.radiobutton__input:disabled + .radiobutton__circle {
+  border-color: var(--radiobutton-border-disabled);
+  box-shadow: none;
+}
+
+.radiobutton__input:disabled + .radiobutton__circle::after {
+  /* Corregido: neutral-500, no border/disabled (neutral-400) — son dos
+     tokens distintos en Figma para el mismo estado. */
+  background-color: var(--radiobutton-icon-disabled);
+}
+
+.radiobutton:has(.radiobutton__input:disabled) {
+  color: var(--radiobutton-typography-disabled);
+  cursor: not-allowed;
+}
+
+/* Alias declarados sobre el selector del componente, no en `:root`: un
+   `var()` dentro de una custom property se resuelve donde está declarada
+   y el valor se hereda fijo. Ver Quick start/Quick Start.md §10. */
+
+.radiobutton {
+  --radiobutton-typography-default: var(--typography-primary);
+}
+
+
+/* `radiobutton/typography/error` estaba declarado sin consumidor. */
+.radiobutton--error .radiobutton__label {
+  color: var(--radiobutton-typography-error);
+}
+
+/* Alias que cambian por modo, sobre el selector del componente: un
+   `var()` en una custom property se resuelve donde está declarada. Ver
+   Quick start/Quick Start.md §10. */
+
+.radiobutton {
+  --radiobutton-typography-disabled: var(--typography-secondary);
+  --radiobutton-typography-error: var(--feedback-negative);
+}

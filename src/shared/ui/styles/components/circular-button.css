@@ -1,0 +1,181 @@
+/* ===================================================================
+   AUREAL — Circular Button
+   Spec: componentes/circular-button-especificacion.md (Figma 5372:6994)
+
+   Botón exclusivamente de ícono, círculo perfecto (radio = altura / 2).
+   24 variantes: 2 types × 3 sizes × 4 states, sin excepciones.
+   =================================================================== */
+
+/* ===================================================================
+   TOKENS — uno por modo, tal cual la tabla de variables del componente
+
+   button/circular/primary   darkMode           lightMode
+     background/default      color/teal/500     color/teal/600
+     background/hover        color/teal/300     color/teal/500
+     background/active       color/teal/600     color/teal/700
+     background/disabled     color/neutral/100  color/neutral/500
+     icon/default·hover·act. color/blue/900     color/blue/900
+     icon/disabled           color/neutral/500  color/neutral/150
+
+   button/circular/tertiary  darkMode           lightMode
+     background/default      color/blue/700     color/lightBlue/50
+     background/hover        color/blue/600     color/lightBlue/50
+     background/active       color/blue/600     color/lightBlue/200
+     background/disabled     color/neutral/500  color/neutral/150
+     icon/default·hover      color/neutral/50   color/blue/900
+     icon/active             color/blue/300     color/blue/700
+     icon/disabled           color/neutral/100  color/neutral/500
+
+   El ícono del primary es `blue/900` en los tres estados y en los dos
+   modos — es el único de la familia que no se mueve.
+
+   ⚠️ Desvío de la tabla en claro (Quick Start §10.6): el primary va
+   teal/500 (default) y teal/400 (hover) en vez de teal/600 y teal/500.
+   Al ícono solo le alcanzaba 3:1 (blue/900 sobre teal/600 da 4,43), pero
+   el Button primary tuvo que pasar a teal/500 porque su TEXTO no llegaba
+   al 4,5:1, y los dos primarios viven uno al lado del otro (Header,
+   barras de acciones): con valores distintos se verían dos teales. El
+   active se queda en el teal/700 de la tabla (ícono 3,07:1, pasa).
+   =================================================================== */
+
+:root,
+[data-theme='light'] {
+  /* ⚠️ Alineado con el Button primary claro (ver la cabecera). */
+  --button-circular-primary-background-default: var(--color-teal-500);
+  --button-circular-primary-background-hover: var(--color-teal-400);
+  --button-circular-primary-background-active: var(--color-teal-700);
+  --button-circular-primary-background-disabled: var(--color-neutral-500);
+  --button-circular-primary-icon-disabled: var(--color-neutral-150);
+
+  --button-circular-tertiary-background-default: var(--color-lightblue-50);
+  --button-circular-tertiary-background-hover: var(--color-lightblue-50);
+  --button-circular-tertiary-background-active: var(--color-lightblue-200);
+  --button-circular-tertiary-background-disabled: var(--color-neutral-150);
+  --button-circular-tertiary-icon-default: var(--color-blue-900);
+  --button-circular-tertiary-icon-active: var(--color-blue-700);
+  --button-circular-tertiary-icon-disabled: var(--color-neutral-500);
+}
+
+[data-theme='dark'] {
+  --button-circular-primary-background-default: var(--color-teal-500);
+  --button-circular-primary-background-hover: var(--color-teal-300);
+  --button-circular-primary-background-active: var(--color-teal-600);
+  --button-circular-primary-background-disabled: var(--color-neutral-100);
+  --button-circular-primary-icon-disabled: var(--color-neutral-500);
+
+  --button-circular-tertiary-background-default: var(--color-blue-700);
+  --button-circular-tertiary-background-hover: var(--color-blue-600);
+  --button-circular-tertiary-background-active: var(--color-blue-600);
+  --button-circular-tertiary-background-disabled: var(--color-neutral-500);
+  --button-circular-tertiary-icon-default: var(--color-neutral-50);
+  --button-circular-tertiary-icon-active: var(--color-blue-300);
+  --button-circular-tertiary-icon-disabled: var(--color-neutral-100);
+}
+
+:root {
+  --button-circular-primary-icon-default: var(--color-blue-900);
+}
+
+.circular-btn {
+  position: relative;
+  display: inline-grid;
+  place-items: center;
+  border: none;
+  aspect-ratio: 1;
+  cursor: pointer;
+  transition: background-color var(--motion-fast), box-shadow var(--motion-fast);
+}
+
+.circular-btn:focus-visible {
+  outline: var(--focus-ring-width) var(--border-style-solid) var(--focus-ring-color);
+  outline-offset: var(--focus-ring-offset);
+}
+
+.circular-btn:disabled {
+  cursor: not-allowed;
+  box-shadow: none;
+}
+
+/* — Badge — contador en la esquina superior derecha (prop `badge`).
+     Sobresale 4px del círculo hacia arriba y a la derecha, como el de
+     la campana del Header; no recibe clicks: el botón es el target. */
+.circular-btn__badge {
+  position: absolute;
+  inset-block-start: calc(-1 * var(--spacing-4));
+  inset-inline-end: calc(-1 * var(--spacing-4));
+  pointer-events: none;
+}
+
+/* — Tamaños — Spec §2 */
+.circular-btn--small {
+  width: var(--spacing-32);
+  height: var(--spacing-32);
+  padding: var(--spacing-8);
+  border-radius: var(--radius-size-16);
+}
+
+.circular-btn--medium {
+  width: var(--spacing-40);
+  height: var(--spacing-40);
+  padding: var(--spacing-10);
+  border-radius: var(--radius-size-20);
+}
+
+.circular-btn--large {
+  width: var(--spacing-48);
+  height: var(--spacing-48);
+  padding: var(--spacing-12);
+  border-radius: var(--radius-size-24);
+}
+
+.circular-btn__icon {
+  display: grid;
+  place-items: center;
+  width: 100%;
+  height: 100%;
+}
+
+/* — Type: primary — Spec §3.1. El ícono va oscuro sobre el teal, igual
+   que la tipografía de Button primary. */
+.circular-btn--primary {
+  background-color: var(--button-circular-primary-background-default);
+  color: var(--button-circular-primary-icon-default);
+}
+
+.circular-btn--primary:hover:not(:disabled) {
+  background-color: var(--button-circular-primary-background-hover);
+  box-shadow: var(--button-glow-hover); /* el de Button, más tenue que Level 3 */
+}
+
+.circular-btn--primary:active:not(:disabled) {
+  background-color: var(--button-circular-primary-background-active);
+  box-shadow: none;
+}
+
+.circular-btn--primary:disabled {
+  background-color: var(--button-circular-primary-background-disabled);
+  color: var(--button-circular-primary-icon-disabled);
+}
+
+/* — Type: tertiary — Spec §3.2. hover y active comparten background
+   (blue-600) tal cual el archivo fuente. */
+.circular-btn--tertiary {
+  background-color: var(--button-circular-tertiary-background-default);
+  color: var(--button-circular-tertiary-icon-default);
+}
+
+.circular-btn--tertiary:hover:not(:disabled) {
+  background-color: var(--button-circular-tertiary-background-hover);
+  box-shadow: var(--button-glow-hover); /* el de Button, más tenue que Level 3 */
+}
+
+.circular-btn--tertiary:active:not(:disabled) {
+  background-color: var(--button-circular-tertiary-background-active);
+  color: var(--button-circular-tertiary-icon-active);
+  box-shadow: none;
+}
+
+.circular-btn--tertiary:disabled {
+  background-color: var(--button-circular-tertiary-background-disabled);
+  color: var(--button-circular-tertiary-icon-disabled);
+}

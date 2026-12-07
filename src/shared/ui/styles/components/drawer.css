@@ -1,0 +1,184 @@
+/* ===================================================================
+   AUREAL — Drawer
+   Spec: componentes/drawer-especificacion.md (Figma 14178:3793)
+
+   Panel lateral deslizable para ver el detalle de un ítem sin salir del
+   contexto de la página. Reutiliza Action Icon 20px y Scrollbar (§7.1).
+
+   Una sola variante documentada: no hay estados de animación ni
+   variantes de tamaño capturadas en Figma.
+   =================================================================== */
+
+/* ===================================================================
+   TOKENS — uno por modo, tal cual la tabla de variables del componente
+
+     Variable            darkMode         lightMode
+     drawer/background   color/blue/800   color/neutral/60
+     drawer/typography   primary          primary
+
+   ⚠️ Corregido: el Drawer estaba declarado como superficie oscura fija y
+   figuraba en la lista de "islas oscuras" de style.css. Tiene variante
+   clara real (neutral/60), así que sale de esa lista y sigue el tema.
+   =================================================================== */
+
+:root,
+[data-theme='light'] {
+  --drawer-background: var(--color-neutral-60); /* #f8f8f8 */
+}
+
+[data-theme='dark'] {
+  --drawer-background: var(--color-blue-800); /* #0f2144 */
+}
+
+/* §7.3: el archivo fuente no documenta animación ni backdrop. Se
+   implementan siguiendo el patrón estándar del componente, que es lo que
+   el propio spec pide, y quedan marcados como decisión de
+   implementación, no como especificación.
+
+   ⚠️ Corregido: el velo era blue-900 al 75% fijo, así que en claro
+   tendía una cortina azul oscura sobre la página clara. Ahora es el del
+   Backdrop del kit (`backdrop/background 2`, el 50% que usa también el
+   Modal): #0f2144 en oscuro y #f8f8f8 en claro — ver backdrop.css. */
+.drawer-backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 40;
+  background-color: rgba(var(--backdrop-background), 0.5);
+  animation: drawer-fade var(--motion-base) ease;
+}
+
+.drawer {
+
+  display: flex;
+  flex-direction: column;
+  /* §4 y §7.4: 384px es el único ancho documentado; el alto se ajusta al
+     viewport en la práctica, no a los 920px del ejemplo. */
+  width: 24rem; /* 384px */
+  max-width: 100%;
+  height: 100%;
+  /* docs/Drawer.md §2: verificado en vivo (nodo 13868:762) — solo el
+     borde izquierdo (el que da al contenido de la página) está
+     redondeado; el borde derecho, pegado al viewport, es recto. */
+  border-radius: var(--radius-size-12) 0 0 var(--radius-size-12);
+  background-color: var(--drawer-background);
+  color: var(--drawer-typography);
+  font-family: var(--typography-family-lato);
+  /* docs/Drawer.md §2: es Glow/Level 1 (blur 4/8/10px, #fdfdfd @ 25%),
+     no la sombra oscura --unknown-shadow que había acá antes — el spec
+     previo había adivinado el patrón de Floating Button sin confirmarlo. */
+  box-shadow: var(--glow-level-1);
+}
+
+.drawer--fixed {
+  position: fixed;
+  inset-block: 0;
+  inset-inline-end: 0;
+  z-index: 41;
+  animation: drawer-slide-in var(--motion-base) ease;
+}
+
+@keyframes drawer-fade {
+  from { opacity: 0; }
+}
+
+@keyframes drawer-slide-in {
+  from { translate: 100% 0; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .drawer--fixed,
+  .drawer-backdrop {
+    animation: none;
+  }
+}
+
+/* — Header — §3 */
+.drawer__header {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: var(--spacing-16);
+  padding: var(--spacing-32) var(--spacing-20) var(--spacing-20);
+  background-color: var(--drawer-background);
+}
+
+/* `min-width: 0` para que un título largo envuelva en vez de empujar el
+   botón de cerrar fuera del panel. */
+.drawer__title {
+  min-width: 0;
+  overflow-wrap: break-word;
+  font-family: var(--typography-family-montserrat);
+  font-weight: var(--typography-weight-medium);
+  font-size: var(--typography-size-18);
+  line-height: var(--typography-line-height-1-5);
+  letter-spacing: var(--typography-letter-spacing-4);
+}
+
+/* — Contenido — §4
+
+   El spec dice que el padding derecho queda "reservado para el
+   scrollbar". Interpretado como `padding-inline-end: 0` a secas, el
+   contenido queda A RAS del borde del panel: los valores alineados a la
+   derecha se pegan al filo y los largos se cortan. No era eso.
+
+   La lectura correcta es que de los 20px de aire derecho, 8 los ocupa el
+   scrollbar (`--scrollbar-size`) y 12 son padding. `scrollbar-gutter:
+   stable` reserva esos 8px SIEMPRE, haya o no scroll, así que el
+   contenido no se corre cuando el panel pasa a scrollear y el aire
+   derecho es constante e igual al izquierdo.
+
+   `min-width: 0` en los hijos directos: sin eso, un hijo flex con texto
+   largo no puede achicarse por debajo de su contenido y desborda el
+   panel en vez de envolver. Es la causa de fondo del recorte. */
+.drawer__content {
+  flex: 1;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  gap: var(--spacing-16);
+  padding-inline-start: var(--spacing-20);
+  padding-inline-end: var(--spacing-12); /* + los 8px del gutter = 20 */
+  padding-block-end: var(--spacing-32);
+  /* El contenido largo scrollea DENTRO del Drawer: sin esto, en el
+     Drawer fijo lo que pasa del alto del viewport quedaba inalcanzable
+     (el `.scrollbar` sólo pinta la barra, no habilita el scroll). */
+  overflow-y: auto;
+  scrollbar-gutter: stable;
+  font-size: var(--typography-size-14);
+  line-height: var(--typography-line-height-1-5);
+  letter-spacing: var(--typography-letter-spacing-3);
+  overflow-wrap: break-word;
+}
+
+.drawer__content > * {
+  min-width: 0;
+  /* Con scroll, los hijos conservan su alto en vez de achicarse. */
+  flex-shrink: 0;
+}
+
+/* — Botones — §5 */
+.drawer__footer {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: var(--spacing-10);
+  padding: var(--spacing-20) var(--spacing-20) var(--spacing-32);
+  background-color: var(--drawer-background);
+}
+
+/* ⚠️ Estos alias se declaran acá, sobre el selector del componente, y no
+   en el bloque `:root` / `[data-theme]`.
+
+   Un `var()` dentro de una custom property se sustituye en el elemento
+   donde está DECLARADA, y el valor ya resuelto se hereda fijo hacia
+   abajo. Declarado en `:root`, `var(--typography-primary)` quedaba
+   congelado en el valor del tema de la página — y adentro de una isla
+   oscura (Panel, Combo Box, FAQs Panel…), que fija su propio juego de
+   tokens, el texto salía blue-900 sobre blue-800: ilegible.
+
+   Declarado sobre el componente, se resuelve con lo que el componente
+   hereda, que es lo correcto esté donde esté. */
+
+.drawer {
+  --drawer-typography: var(--typography-primary);
+}

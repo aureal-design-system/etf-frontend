@@ -1,0 +1,163 @@
+/* ===================================================================
+   AUREAL — Drag and Drop
+   Spec: componentes/drag-and-drop-especificacion.md (Figma 6191:9233)
+
+   Zona de carga de archivos. Reutiliza Link (accent / small) para el
+   CTA interno (§6.1).
+   =================================================================== */
+
+/* ===================================================================
+   TOKENS — uno por modo, tal cual la tabla de variables del componente
+
+     Variable                      darkMode          lightMode
+     dragAndDrop/background        color/blue/700    color/neutral/50
+     dragAndDrop/border/default    color/neutral/50  color/blue/900
+     dragAndDrop/border/hover      color/neutral/50  color/blue/900
+     dragAndDrop/border/error      color/red/500     color/red/600
+     dragAndDrop/typography/default primary          primary
+     dragAndDrop/typography/error  feedback/negative (los dos modos)
+     dragAndDrop/icon/default      color/neutral/50  color/blue/900
+
+   El borde no cambia entre `default` y `hover`: el estado se nota por
+   otro lado, no por color.
+   =================================================================== */
+
+:root,
+[data-theme='light'] {
+  --drag-and-drop-background: var(--color-neutral-50);
+  --drag-and-drop-border-default: var(--color-blue-900);
+  --drag-and-drop-border-error: var(--color-red-600);
+  --drag-and-drop-icon-default: var(--color-blue-900);
+}
+
+[data-theme='dark'] {
+  --drag-and-drop-background: var(--color-blue-700);
+  --drag-and-drop-border-default: var(--color-neutral-50);
+  --drag-and-drop-border-error: var(--color-red-500);
+  --drag-and-drop-icon-default: var(--color-neutral-50);
+}
+
+:root {
+}
+
+.dnd {
+  display: flex;
+  flex-direction: column;
+  gap: var(--spacing-8);
+  width: 33.125rem; /* 530px del ejemplo */
+  max-width: 100%;
+  font-family: var(--typography-family-lato);
+  color: var(--drag-and-drop-typography-default);
+}
+
+.dnd__label {
+  font-weight: var(--typography-weight-regular);
+  font-size: var(--typography-size-14);
+  line-height: var(--typography-line-height-1-5);
+  letter-spacing: var(--typography-letter-spacing-3);
+}
+
+.dnd__zone {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: var(--spacing-16);
+  height: 7.25rem; /* 116px */
+  padding: var(--spacing-16);
+  border: var(--border-weight-1) var(--border-style-solid) var(--drag-and-drop-border-default);
+  border-radius: var(--radius-size-12);
+  background-color: transparent;
+  transition: background-color var(--motion-fast), border-color var(--motion-fast),
+    box-shadow var(--motion-fast);
+}
+
+.dnd__heading {
+  display: flex;
+  align-items: center;
+  gap: var(--spacing-8);
+  /* §3.1 y §6.5: en `default` el kit pinta este texto con el token de
+     BORDE en vez de uno de tipografía. Resuelven al mismo color; se usa
+     el de tipografía, que es el semánticamente correcto. */
+  color: var(--drag-and-drop-typography-default);
+  /* Verificado en vivo (nodo 6191:7879, aislado sin bloqueo de Code
+     Connect): el título resuelve a `lato/16px/medium`, no a
+     `lato/14px/regular` como estaba implementado. */
+  font-weight: var(--typography-weight-medium);
+  font-size: var(--typography-size-16);
+  line-height: var(--typography-line-height-1-5);
+  letter-spacing: var(--typography-letter-spacing-3);
+}
+
+.dnd__icon {
+  flex-shrink: 0;
+  display: grid;
+  place-items: center;
+  width: var(--icons-size-20);
+  height: var(--icons-size-20);
+  color: var(--drag-and-drop-icon-default);
+}
+
+/* — hover / dragover — §3.2.
+   El borde es visualmente idéntico al de default; lo que cambia es el
+   fondo y el glow. §6.3: el estado se activa tanto por :hover como por
+   el evento dragover, y queda pendiente confirmar con diseño si el
+   segundo necesita un tratamiento distinto. */
+.dnd__zone:hover,
+.dnd--over .dnd__zone {
+  background-color: var(--drag-and-drop-background);
+  box-shadow: var(--glow-level-2);
+}
+
+/* — error — §3.3: borde rojo, sin el fondo de hover. */
+.dnd--error .dnd__zone {
+  border-color: var(--drag-and-drop-border-error);
+  background-color: transparent;
+  box-shadow: none;
+}
+
+.dnd__error {
+  font-weight: var(--typography-weight-semibold);
+  font-size: var(--typography-size-12);
+  line-height: var(--typography-line-height-1-5);
+  letter-spacing: var(--typography-letter-spacing-2);
+  color: var(--drag-and-drop-typography-error);
+}
+
+/* — Lista de archivos subidos (Archive) — */
+.dnd__files {
+  display: flex;
+  flex-direction: column;
+  gap: var(--spacing-8);
+}
+
+/* ⚠️ Estos alias se declaran acá, sobre el selector del componente, y no
+   en el bloque `:root` / `[data-theme]`.
+
+   Un `var()` dentro de una custom property se sustituye en el elemento
+   donde está DECLARADA, y el valor ya resuelto se hereda fijo hacia
+   abajo. Declarado en `:root`, `var(--typography-primary)` quedaba
+   congelado en el valor del tema de la página — y adentro de una isla
+   oscura (Panel, Combo Box, FAQs Panel…), que fija su propio juego de
+   tokens, el texto salía blue-900 sobre blue-800: ilegible.
+
+   Declarado sobre el componente, se resuelve con lo que el componente
+   hereda, que es lo correcto esté donde esté. */
+
+.dnd {
+  --drag-and-drop-typography-default: var(--typography-primary);
+}
+
+/* Alias que cambian por modo, sobre el selector del componente: un
+   `var()` en una custom property se resuelve donde está declarada. Ver
+   Quick start/Quick Start.md §10. */
+
+.dnd {
+  --drag-and-drop-typography-error: var(--feedback-negative);
+}
+
+/* Foco visible. El input de archivo está oculto visualmente pero sigue siendo enfocable: el anillo va sobre la zona de drop, que es lo que se ve. */
+.dnd:has(.dnd__file-input:focus-visible) {
+  outline: var(--focus-ring-width) var(--border-style-solid) var(--focus-ring-color);
+  outline-offset: var(--focus-ring-offset);
+}

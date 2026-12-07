@@ -1,0 +1,545 @@
+/* ===================================================================
+   AUREAL — Access Panel
+   Spec: componentes/access-panel-especificacion.md (Figma 14871:1533)
+
+   Panel con lista scrolleable de avisos/comunicados. Reutiliza Divider,
+   Action Icon 20px, Circular Button tertiary/medium, Scrollbar y Badge
+   system/XS (§9.5).
+
+   ⚠️ El node ID está agrupado junto a los componentes de Avatar en
+   Figma, pero el spec aclara que no tiene relación funcional con ese
+   sistema: es un centro de notificaciones independiente.
+   =================================================================== */
+
+/* ===================================================================
+   TEMA — claro y oscuro
+
+   Figma trae el componente en las dos superficies, con los mismos nodos
+   y la misma geometría: sólo cambian los colores. Las variables de abajo
+   son LAS DEL PROPIO COMPONENTE en Figma, con su nombre y su valor por
+   modo — no una interpretación:
+
+     access panel / background
+       default      darkMode color/blue/800    lightMode color/neutral/60
+     access panel / typography
+       primary      darkMode primary           lightMode primary
+       secondary    darkMode secondary         lightMode secondary
+     access panel / icon
+       static       darkMode primary           lightMode primary
+     access panel / icon / accent
+       default      darkMode color/teal/500    lightMode color/teal/600
+       hover        darkMode color/teal/300    lightMode color/teal/500
+
+   `primary` y `secondary` son alias a los tokens de tipografía del
+   sistema; resueltos con `get_variable_defs` sobre cada nodo dan
+   #fdfdfd / #061533 el primero y #7b808c los dos modos el segundo. Por
+   eso `secondary` es el único color que NO cambia entre temas.
+
+   `icon/static` es un alias a `primary`: el mismo valor, pero con su
+   propio nombre porque es otro rol (el glifo de 16px del ítem, no el
+   texto). Se declara aparte para que un cambio en Figma de uno no
+   arrastre al otro.
+
+   Dos tokens que el componente usa y que NO son suyos —vienen de los
+   grupos `divider/*` y `scrollbar/*`, leídos de los mismos nodos— se
+   declaran igual acá porque sus valores globales en el kit son los de
+   superficie oscura y acá tienen que seguir al tema.
+
+   El claro va en `:root` porque el tema claro es el default del sistema
+   (ver style.css §1). El oscuro se activa con `data-theme="dark"` en el
+   `<html>`, como el resto de los tokens semánticos del kit.
+
+   Las clases `--light` y `--dark` fuerzan un tema para UNA instancia,
+   sin tocar el global — es lo que usa el switch del propio panel. Como
+   las custom properties se resuelven por elemento, la declaración del
+   panel gana sobre la del `:root` sin depender de la especificidad.
+   =================================================================== */
+
+:root,
+[data-theme='light'],
+.access-panel--light {
+  --access-panel-background-default: var(--color-neutral-60); /* #f8f8f8 */
+  --access-panel-typography-primary: var(--color-blue-900); /* primary → #061533 */
+   /* secondary → #7b808c */
+  --access-panel-icon-static: var(--color-blue-900); /* primary → #061533 */
+  --access-panel-icon-accent-default: var(--color-teal-600); /* #058c8e */
+  /* ⚠️ Desvío por contraste (Quick Start §10.6): la tabla da teal/500,
+     2,36:1 sobre neutral-60; teal/700 da 5,55, como el Action Icon. */
+  --access-panel-icon-accent-hover: var(--color-teal-700);
+  /* Ícono `warning` del ítem. ⚠️ yellow/700 y no el yellow/500 del
+     Alert: el amarillo daba 1,40:1 sobre neutral-60. yellow/700, 4,82. */
+  --access-panel-icon-warning: var(--color-yellow-700);
+
+  /* Del grupo `divider/*` del mismo nodo. El scrollbar ya no necesita
+     tokens propios acá: el panel marca su tema con `data-theme`, y los
+     tokens globales de Scrollbar siguen ese tema solos. */
+  --access-panel-divider: var(--color-neutral-500); /* divider/secondary #7b808c */
+
+}
+
+[data-theme='dark'],
+.access-panel--dark {
+  --access-panel-background-default: var(--color-blue-800); /* #0f2144 */
+  --access-panel-typography-primary: var(--color-neutral-50); /* primary → #fdfdfd */
+   /* secondary → #7b808c */
+  --access-panel-icon-static: var(--color-neutral-50); /* primary → #fdfdfd */
+  --access-panel-icon-accent-default: var(--color-teal-500); /* #00b6b8 */
+  --access-panel-icon-accent-hover: var(--color-teal-300); /* #56ccce */
+  --access-panel-icon-warning: var(--color-yellow-500); /* 10,67 sobre blue-800 */
+
+  --access-panel-divider: var(--color-neutral-400); /* divider/secondary #9499a3 */
+
+}
+
+/* Geometría verificada sobre `19409:87068` → `_AccessPanelAnimation`
+   (9532:2970), que a diferencia del nodo auditado antes SÍ expone su
+   árbol completo:
+
+     Access Panel   544×678
+     ├── Header     y=32   544×94
+     │   └── Container x=32  480×70   → padding-inline 32px
+     ├── Container  y=146  544×500    → la lista
+     │   └── Container x=32  482×N    → los ítems, de 100px cada uno
+     └── Scrollbar  x=522 y=146  8×500
+
+   El alto cierra exacto: 32 + 94 + 20 + 500 + 32 = **678**.
+
+   Corregido — el panel no acotaba su alto. Con `min-height: 94px` en el
+   header y `min-height: 100px` por ítem, el contenedor crecía con la
+   cantidad de ítems y desbordaba cualquier caja que lo contuviera. Ahora
+   el alto es fijo en 678px (la suma de arriba), con el scroll adentro. */
+.access-panel {
+  /* El chevron del ítem es un `ActionIcon type="accent"`, y el
+     componente tiene su propio par de tokens para él —
+     `access panel/icon/accent` default y hover— que cambian con el tema.
+     Se reapuntan los del ActionIcon para el subárbol del panel, en vez
+     de tocar el componente, que fuera de acá conserva los suyos.
+
+     ⚠️ `active` no está en la tabla de tokens del componente: queda con
+     el del ActionIcon. En claro eso lo deja igual que `default`
+     (teal-600), así que el estado presionado no se distingue. Pendiente
+     de que diseño lo defina. */
+  --action-icon-accent-default: var(--access-panel-icon-accent-default);
+  --action-icon-accent-hover: var(--access-panel-icon-accent-hover);
+
+  display: flex;
+  flex-direction: column;
+  gap: var(--spacing-20);
+  width: 34rem; /* 544px */
+  max-width: 100%;
+  height: 42.375rem; /* 678px */
+  max-height: 100%;
+  padding-block: var(--spacing-32);
+  border-radius: var(--radius-size-12); /* radius/sizes/12px */
+  background-color: var(--access-panel-background-default);
+  color: var(--access-panel-typography-primary);
+  overflow: hidden;
+}
+
+/* — Header — §4. Corregido: fila con items-start (confirmado en vivo,
+   nodo 9476:3319), no columna centrada — el texto queda arriba del
+   header, no centrado verticalmente en los 94px. La fila también deja
+   lugar a la acciones opcionales del header (showHeaderActions). */
+/* `Header` mide 544×94 con su `Container` de 480×70 a x=32 — o sea 32px
+   de padding-inline y el bloque de texto arriba, no centrado en los 94.
+
+   ⚠️ Corregido: el alto era `height: 94px` fijo. Con un subtítulo de una
+   línea el contenido ocupa 70, así que quedaban 24px de aire muerto
+   entre el subtítulo y la primera fila, que se sumaban a los 20 del gap
+   del panel y a los 16 de padding del ítem: 60px hasta el texto.
+
+   Ahora el header abraza su contenido. El panel sigue midiendo 678: la
+   lista es `flex: 1` y se queda con los 24px que el header deja libres,
+   así que la suma no cambia — sólo deja de haber un vacío entre el
+   subtítulo y la primera fila. Con un subtítulo de dos líneas el header
+   crece y la lista cede, que es el comportamiento correcto. */
+.access-panel__header {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: var(--spacing-16);
+  flex-shrink: 0;
+  padding-inline: var(--spacing-32);
+}
+
+/* El `Container` del header mide 70px: Title de 36 (montserrat/24px/
+   semibold, lineHeight 36) + 10 de gap + Subtitle de 24 (lato/16px/
+   regular, lineHeight 24). El gap era de 4px. */
+.access-panel__header-text {
+  display: flex;
+  flex-direction: column;
+  gap: var(--spacing-10);
+  min-width: 0;
+}
+
+/* Fila opcional del header: el switch de tema y/o los 3 Circular Button
+   tertiary/medium — ver AccessPanel.jsx. */
+.access-panel__header-actions {
+  display: flex;
+  align-items: center;
+  gap: var(--spacing-16);
+  flex-shrink: 0;
+}
+
+.access-panel__title {
+  font-family: var(--typography-family-montserrat);
+  font-weight: var(--typography-weight-semibold);
+  font-size: var(--typography-size-24);
+  line-height: var(--typography-line-height-1-5);
+  letter-spacing: var(--typography-letter-spacing-6);
+}
+
+.access-panel__subtitle {
+  font-family: var(--typography-family-lato);
+  font-weight: var(--typography-weight-regular);
+  font-size: var(--typography-size-16);
+  line-height: var(--typography-line-height-1-5);
+  letter-spacing: var(--typography-letter-spacing-3);
+}
+
+/* — Lista — §5.
+
+   `Container` de 544×500 con los ítems en un `Container` interno de
+   x=32, 482px de ancho. El `Scrollbar` es un nodo hermano en `x=522`,
+   8×500: queda **a 14px del borde derecho** del panel (544 − 530) y a
+   8px de los ítems (522 − 514).
+
+   El scrollbar nativo se pinta contra el borde del contenedor que
+   scrollea, por fuera de su `padding-inline`. Para que caiga en x=522
+   con los ítems terminando en 514, la lista lleva 32px de padding a la
+   izquierda, 8px a la derecha (el aire hasta el track) y 14px de margen
+   derecho (el inset del track respecto del panel):
+
+     32 (pad izq) + 482 (ítems) + 8 (aire) + 8 (track) + 14 (margen) = 544
+
+   El scrollbar usa los tokens globales del componente Scrollbar, que
+   tienen un valor por modo y siguen al `data-theme` que el panel pone
+   sobre sí mismo — track `scrollbar/background` (#e3e3e3 claro /
+   #061533 oscuro) y slider `scrollbar/border` (#061533 / #fdfdfd). Ver
+   docs/Scrollbar.md. */
+.access-panel__list {
+  flex: 1;
+  min-height: 0;
+  padding-inline-start: var(--spacing-32);
+  padding-inline-end: var(--spacing-8);
+  margin-inline-end: 0.875rem; /* 14px — inset del track */
+  /* Aire para el halo del hover. La lista scrollea, y un contenedor con
+     scroll recorta todo lo que asoma de su caja: la primera fila
+     arrancaba exactamente en el borde superior y su halo se cortaba
+     (lo mismo la última, al llegar al final del scroll). A los lados ya
+     había lugar —32px a la izquierda, 8px a la derecha—, arriba y abajo
+     no. El padding da el aire y el margen negativo del mismo valor lo
+     devuelve: las filas no se mueven ni un píxel. */
+  padding-block: var(--spacing-8);
+  margin-block: calc(var(--spacing-8) * -1);
+  overflow-y: auto;
+}
+
+.access-panel__item {
+  position: relative;
+  /* La fila entera es clickeable — ver AccessPanel.jsx. */
+  cursor: pointer;
+  display: flex;
+  flex-direction: column;
+  /* El ancho lo da el contenedor (544 − padding), no un valor fijo: con
+     `width: 482px` el ítem no acompañaba si el panel cambiaba de ancho.
+     482px es lo que mide en el ejemplo de 544. */
+  width: 100%;
+  /* Corregido: el ítem no tenía fondo propio — se veía "relleno" solo
+     porque el panel padre ya es de este mismo color detrás. Sin esto,
+     el filter de hover (abajo) traza el alfa real del contenido — que
+     sin fondo propio es solo el texto y los íconos — y el glow termina
+     abrazando las letras en vez de la caja completa del ítem. Con el
+     fondo puesto acá (igual que en Figma, nodo I...;9507:1984, que
+     también lo declara en el propio ítem, no solo en el panel), el
+     filter traza el rectángulo entero. */
+  background-color: var(--access-panel-background-default);
+  /* Cada ítem mide 100px (10 ítems de 100 en un Container de 1000). La
+     suma interna cierra: 16 (pad top) + 24 (TopSection) + 8 (gap) + 52
+     (BottomSection con sus 8+36+8) = 100.
+
+     `min-height` y no `height` fijo: los 100px de Figma suponen título
+     de UNA línea y descripción de dos, que es lo que entra con el texto
+     de ejemplo. Como los textos del sistema ya no se recortan (ver
+     Quick start/Quick Start.md §12.2), un título largo pasa a dos líneas y el
+     contenido tiene que poder empujar la fila. Con el alto fijo, el
+     texto se montaba encima del divisor y del ítem siguiente. */
+  min-height: 6.25rem; /* 100px */
+  flex-shrink: 0;
+  /* El `Divider` del symbol está en `y=100` — el borde inferior del
+     ítem, no contenido que sume alto. Se implementa como `border` para
+     que los 100px sean exactos: con el <Divider> como hijo, el ítem
+     medía 101px y las 10 filas acumulaban 10px de deriva. */
+  border-block-end: var(--border-weight-1) var(--border-style-solid)
+    var(--access-panel-divider);
+  /* Contexto de apilamiento propio: la tarjeta del hover (abajo) se pinta
+     ARRIBA del fondo del ítem y DEBAJO de su contenido. */
+  isolation: isolate;
+}
+
+/* — Hover — una tarjeta de 8px de radio con un halo parejo en los
+   cuatro lados: el mismo lenguaje de hover de las filas de Dual Panel,
+   pero más tenue.
+
+   Dual Panel usa `Glow/Level 2` a la mitad (50% de opacidad). Acá va
+   `Glow/Level 1` a la mitad (25%, radios 2/4/5): es exactamente lo que
+   trae el estado hover del nodo `_Item` (9507:2376), así que el «más
+   tenue» no es una interpretación, es el dato de Figma. Sale de la
+   escala por modo: halo blanco sobre oscuro, blue-900 sobre claro.
+
+   Tres cosas que se corrigieron al hacerlo:
+
+   · El halo iba sobre el ítem entero, y la fila de ABAJO se pintaba
+     encima (viene después en el DOM): el borde inferior nunca brillaba.
+     Ahora la fila en hover sube un nivel (`z-index: 1`).
+   · Era una caja de esquinas rectas. El radio no puede ir en el ítem
+     —curvaría también su divisor inferior—, así que la tarjeta es un
+     `::before` del ancho del ítem, con radio propio, y el divisor queda
+     recto debajo.
+   · En claro no era un halo sino una sombra hacia abajo (0 2px 4px):
+     ahora es el mismo halo parejo, con el color del modo claro. */
+.access-panel__item::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  border-radius: var(--radius-size-8);
+  background-color: var(--access-panel-background-default);
+  filter: var(--glow-level-1-filter-half);
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity var(--motion-fast);
+}
+
+.access-panel__item:hover {
+  z-index: 1;
+}
+
+.access-panel__item:hover::before {
+  opacity: 1;
+}
+
+/* — Badge de no leído — el nodo `Badge` está en `x=-12 y=24`, 8×8:
+   fuera de la caja del ítem (que arranca en x=0) y alineado con el
+   centro del TopSection (16 + 24/2 = 28, contra el centro del badge en
+   24 + 4 = 28). Usa `badge/background/accent` (#00b6b8).
+
+   Como el ítem ya no tiene ancho fijo, los -12px lo sacan del flujo
+   hacia la canaleta que deja el padding de 32px de la lista. */
+.access-panel__unread {
+  position: absolute;
+  inset-inline-start: -0.75rem; /* -12px */
+  top: var(--spacing-24);
+}
+
+/* Estructura interna del `_Item` (482×100), verificada nodo por nodo:
+
+     TopSection     y=16   482×24
+       Title        x=8    356×24  → Ico 16px + 8 de gap + texto
+       Fecha        x=374  100×18
+     BottomSection  y=48   482×44
+       Texto        x=8    440×36  → 2 líneas de 18px
+       ActionIcon   x=454  20×20
+     Divider        y=100  482px
+
+   El contenido lleva 8px de padding-inline propio (Title y Texto ambos
+   en x=8), que no estaba implementado. El gap entre las dos secciones es
+   de 8px (48 − 40), y otros 8 entre BottomSection y el Divider. */
+.access-panel__item-top {
+  display: flex;
+  align-items: center;
+  gap: var(--spacing-8);
+  padding-block-start: var(--spacing-16);
+  padding-inline: var(--spacing-8);
+  min-width: 0;
+}
+
+.access-panel__status-icon {
+  flex-shrink: 0;
+  display: grid;
+  place-items: center;
+  width: var(--icons-size-16);
+  height: var(--icons-size-16);
+  /* Corregido: el asset real (nodo I...;9499:3935, "Ico-error") es un
+     glifo de "info" relleno en #fdfdfd — no un ícono de error en rojo.
+     El nombre de la capa en Figma está mal puesto, no es una instrucción
+     de color. */
+  color: var(--access-panel-typography-primary);
+}
+
+/* `item.statusIcon: 'warning'` — el amarillo de advertencia del kit.
+   ⚠️ Antes tomaba `--alert-icon-warning`, pero el Alert es una isla clara
+   y su valor no sigue el tema; el panel sí, así que tiene token propio
+   por modo: yellow/500 en oscuro, yellow/700 en claro (ver arriba). */
+.access-panel__status-icon--warning {
+  color: var(--access-panel-icon-warning);
+}
+
+.access-panel__item-title {
+  flex: 1;
+  min-width: 0;
+  font-family: var(--typography-family-lato);
+  font-weight: var(--typography-weight-medium);
+  font-size: var(--typography-size-16);
+  line-height: var(--typography-line-height-1-5);
+  letter-spacing: var(--typography-letter-spacing-3);
+  /* ⚠️ Excepción a la regla de §5.4 ("el texto nunca se recorta").
+     El título va a una línea con «…»: ver TextoRecortado.jsx. La descripción del ítem sigue envolviendo. */
+  min-width: 0;
+}
+
+.access-panel__item-date {
+  flex-shrink: 0;
+  font-family: var(--typography-family-lato);
+  font-weight: var(--typography-weight-bold);
+  font-size: var(--typography-size-12);
+  line-height: var(--typography-line-height-1-5);
+  letter-spacing: var(--typography-letter-spacing-2);
+  color: var(--access-panel-typography-secondary);
+}
+
+/* El chevron va centrado verticalmente en el ÍTEM completo, no en esta
+   fila: medido sobre el render, su bbox es y=224..239 dentro de un ítem
+   que va de y=165 a 265 — centro en 231,5 contra el centro del ítem en
+   215. Está más cerca del centro del bloque de texto de dos líneas, que
+   es lo que `align-items: center` sobre esta fila ya resuelve. */
+.access-panel__item-bottom {
+  display: flex;
+  align-items: center;
+  gap: var(--spacing-16);
+  padding-block-start: var(--spacing-8);
+  padding-block-end: var(--spacing-8);
+  padding-inline: var(--spacing-8);
+  min-width: 0;
+}
+
+/* Corregido — el texto va en DOS líneas, no en una con ellipsis.
+   La pasada anterior lo dio por resuelto ("una sola línea, sin
+   line-clamp") a partir del nodo aislado `_Item`, pero el render de la
+   composición real lo contradice: midiendo el primer ítem, hay glifos en
+   dos bandas separadas (y=220..228 y y=238..246) y la primera llega
+   hasta x=482, o sea el borde del ítem — el texto envuelve.
+
+   Los 100px de alto de cada fila (dividers en y=265, 365, 465, 565, 665
+   — exactamente cada 100) solo cierran con las dos líneas: con una sola
+   el ítem mediría bastante menos.
+
+   Antes se limitaba con `line-clamp: 2` y cortaba con ellipsis desde la
+   tercera línea. Ya no: los textos del sistema no se recortan en ningún
+   caso, así que un texto más largo agrega líneas y la fila crece. */
+.access-panel__item-text {
+  flex: 1;
+  min-width: 0;
+  font-family: var(--typography-family-lato);
+  font-weight: var(--typography-weight-regular);
+  font-size: var(--typography-size-12);
+  line-height: var(--typography-line-height-1-5);
+  letter-spacing: var(--typography-letter-spacing-2);
+  /* ⚠️ Excepción a la regla de §5.4 ("el texto nunca se recorta").
+     El título va a una línea con «…»: ver TextoRecortado.jsx. La descripción del ítem sigue envolviendo. */
+  min-width: 0;
+}
+
+/* `access panel/typography/secondary` apuntaba a neutral-500 directo:
+   3.72:1 sobre el fondo claro del panel y 4.02 sobre el oscuro, los dos
+   por debajo del 4.5 de WCAG AA. Pasa a usar el alias, que ya tiene un
+   valor accesible por modo. Va sobre el selector porque cambia con el
+   modo — ver Quick start/Quick Start.md §10. */
+.access-panel {
+  --access-panel-typography-secondary: var(--typography-secondary);
+}
+
+/* ===================================================================
+   ENTRADA — checklist de conformidad v1.0
+
+   Corre UNA vez, al montar el panel (las animaciones CSS sólo corren
+   cuando el elemento entra al DOM): re-renderizar, scrollear la lista o
+   volver a ver el panel no la repiten. El scroll interno no se anima.
+
+     elemento     animación                    duración          delay
+     contenedor   opacity 0→1, translateY 8→0  motion.base 320   0
+     encabezado   opacity 0→1, translateY 6→0  motion.base 320   60ms
+     ítems        opacity 0→1, translateY 6→0  motion.base 320   120 + 40 × i
+     punto        opacity 0→1                  motion.fast 200   el de su ítem
+     scrollbar    opacity 0→1                  motion.fast 200   480ms
+
+   Entradas con `ease.decelerate`; el punto y la scrollbar, que no
+   entran desde ningún lado, con `ease.standard`. El índice de cada ítem
+   llega topeado a 6 (`--ap-orden`): del 8.º en adelante entran con el
+   7.º, a los 360ms. Todo termina a los ~680ms (480 + 200) y el primer
+   ítem se lee a los ~440ms (120 + 320).
+   =================================================================== */
+
+.access-panel {
+  animation: ap-entrar-8 var(--duration-base) var(--ease-decelerate) both;
+}
+
+.access-panel__header {
+  animation: ap-entrar-6 var(--duration-base) var(--ease-decelerate) 60ms both;
+}
+
+.access-panel__item {
+  --ap-retardo: calc(120ms + 40ms * var(--ap-orden, 0));
+  animation: ap-entrar-6 var(--duration-base) var(--ease-decelerate) var(--ap-retardo) both;
+}
+
+.access-panel__unread {
+  animation: ap-aparecer var(--duration-fast) var(--ease-standard) var(--ap-retardo) both;
+}
+
+.access-panel__list {
+  animation: ap-scrollbar var(--duration-fast) var(--ease-standard) 480ms both;
+}
+
+@keyframes ap-entrar-8 {
+  from {
+    opacity: 0;
+    transform: translateY(0.5rem);
+  }
+}
+
+@keyframes ap-entrar-6 {
+  from {
+    opacity: 0;
+    transform: translateY(0.375rem);
+  }
+}
+
+@keyframes ap-aparecer {
+  from {
+    opacity: 0;
+  }
+}
+
+@keyframes ap-scrollbar {
+  from {
+    --scrollbar-alfa: 0;
+  }
+}
+
+/* — Hover alcanzable por teclado — el foco visible en el chevron (el
+     control accesible de la fila) enciende la misma tarjeta del hover. */
+.access-panel__item:has(:focus-visible) {
+  z-index: 1;
+}
+
+.access-panel__item:has(:focus-visible)::before {
+  opacity: 1;
+}
+
+/* — Detalle (Modal XL) — Anterior / Siguiente cambian sólo el cuerpo:
+     opacity 0→1, translateY 6→0, motion.fast con ease.standard. Se
+     dispara porque el cuerpo cambia de `key` con cada ítem. */
+.access-panel-detalle__cuerpo {
+  display: flex;
+  flex-direction: column;
+  gap: var(--spacing-16);
+  padding-inline-end: var(--spacing-32);
+  font-size: var(--typography-size-16);
+  line-height: var(--typography-line-height-1-5);
+  animation: ap-entrar-6 var(--duration-fast) var(--ease-standard) both;
+}
+
+.access-panel-detalle__cuerpo p {
+  margin: 0;
+}

@@ -1,0 +1,181 @@
+/* ===================================================================
+   AUREAL — Text Switch
+   Spec: componentes/text-switch-especificacion.md · docs/Text Switch.md
+   Figma: `Text Switch`, nodo 13820:18568 — 6 symbols de 96×38px
+   (`State` × `Active option`).
+
+   Selector de dos opciones con etiqueta: una píldora envuelve la activa
+   y la otra queda como texto plano.
+
+   Anatomía verificada con `get_metadata` sobre `13820:18569`
+   (`State=default, Active option=first`):
+
+     Text Switch      96×38, radio 20px
+     ├── SwitchHandle  x=4 y=4  47×30  → la píldora
+     │   └── SwitchText x=10 y=4.5 27×21
+     └── Lista         x=59 y=8.5 27×21 → el texto plano
+
+   La aritmética cierra exacta:
+     · píldora  47 = 10 + 27 + 10  (padding-inline 10px)
+     · alto     30 = 4,5 + 21 + 4,5
+     · gap      8  = 59 − 51
+     · padding  4px del lado de la píldora, 10px del lado del texto
+       plano (96 − 86) — ASIMÉTRICO, y se invierte con `Active option`
+
+   A diferencia de `Switch`, acá el radio y el spacing SÍ están
+   vinculados a variable en Figma (`radius/sizes/20px`, `spacing/4px`,
+   `spacing/8px`, `spacing/10px`) — confirmado en vivo.
+   =================================================================== */
+
+/* TOKENS por tema — tabla de variables de Figma del UI Kit, donde el
+   componente se llama `toogle group/*` (columnas darkMode / lightMode).
+   Antes sólo estaba el juego oscuro, en `:root`: en claro el control
+   seguía azul oscuro sobre la pantalla clara.
+   `handle/disabled` es neutral-400 (#9499a3) en oscuro: la spec lo
+   rotulaba neutral-500 con el hex de neutral-400. */
+:root,
+[data-theme='light'] {
+  --text-switch-track-default: var(--color-lightblue-50);
+  --text-switch-track-hover: var(--color-lightblue-50);
+  --text-switch-track-disabled: var(--color-neutral-200);
+  --text-switch-handle-default: var(--color-lightblue-200);
+  --text-switch-handle-hover: var(--color-lightblue-200);
+  --text-switch-handle-disabled: var(--color-neutral-500);
+  --text-switch-typography-active: var(--color-blue-700);
+  --text-switch-typography-default: var(--color-blue-900);
+  --text-switch-typography-disabled: var(--color-neutral-500);
+  /* El token de Figma se llama literalmente `textSwitch/typography/
+     disabled 2`, con un espacio antes del 2 — confirmado en vivo, no es
+     un error de transcripción. Es el color del texto ACTIVO cuando el
+     control está deshabilitado. Acá se nombra sin el espacio porque un
+     custom property de CSS no lo admite. */
+  --text-switch-typography-disabled-active: var(--color-neutral-100);
+}
+
+[data-theme='dark'] {
+  --text-switch-track-default: var(--color-blue-700);
+  --text-switch-track-hover: var(--color-blue-700);
+  --text-switch-track-disabled: var(--color-neutral-100);
+  --text-switch-handle-default: var(--color-blue-600);
+  --text-switch-handle-hover: var(--color-blue-600);
+  --text-switch-handle-disabled: var(--color-neutral-400);
+  --text-switch-typography-active: var(--color-blue-300);
+  --text-switch-typography-default: var(--color-neutral-50);
+  --text-switch-typography-disabled: var(--color-neutral-500);
+  --text-switch-typography-disabled-active: var(--color-neutral-100);
+}
+
+/* El padding asimétrico (4px del lado de la píldora, 10px del otro) no
+   se declara en el contenedor: sale solo de darle 4px parejos al track y
+   10px de padding-inline a cada opción de texto plano. Con la píldora
+   ocupando el lado activo, la cuenta da 4/10 y se invierte sola cuando
+   cambia `Active option`. */
+.text-switch {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--spacing-8);
+  padding: var(--spacing-4);
+  border-radius: var(--radius-size-20);
+  background-color: var(--text-switch-track-default);
+  transition: background-color var(--motion-fast), box-shadow var(--motion-fast);
+}
+
+.text-switch__option {
+  border: none;
+  border-radius: var(--radius-size-20);
+  background: none;
+  color: var(--text-switch-typography-default);
+  font-family: var(--typography-family-lato);
+  font-weight: var(--typography-weight-regular);
+  font-size: var(--typography-size-14);
+  line-height: var(--typography-line-height-1-5);
+  letter-spacing: var(--typography-letter-spacing-3);
+  white-space: nowrap;
+  cursor: pointer;
+  /* El texto plano no tiene píldora, así que solo aporta su padding
+     horizontal de 10px; el vertical lo pone la píldora activa, que es la
+     que define el alto de 30px. */
+  padding-inline: var(--spacing-10);
+  padding-block: 0.28125rem; /* 4,5px — el mismo que la píldora */
+  transition: background-color var(--motion-fast), color var(--motion-fast);
+}
+
+/* La píldora: mismo padding horizontal (10px) más el fondo y el color de
+   texto propios. El alto de 30px sale de 4,5 + 21 + 4,5. */
+.text-switch__option--active {
+  background-color: var(--text-switch-handle-default);
+  color: var(--text-switch-typography-active);
+}
+
+/* — Hover — ni el track ni la píldora cambian de color (los tokens
+   `hover` resuelven al mismo valor que `default`). Lo único que lo
+   distingue es el `Glow/Level 2`, confirmado en vivo. */
+.text-switch:hover:not([aria-disabled='true']) {
+  box-shadow: var(--glow-level-2);
+}
+
+/* — Disabled — acá SÍ cambia todo: el track pasa a neutral-100, la
+   píldora a neutral-500, el texto activo a neutral-100 y el inactivo a
+   neutral-500. */
+.text-switch[aria-disabled='true'] {
+  background-color: var(--text-switch-track-disabled);
+}
+
+.text-switch[aria-disabled='true'] .text-switch__option {
+  color: var(--text-switch-typography-disabled);
+  cursor: not-allowed;
+}
+
+.text-switch[aria-disabled='true'] .text-switch__option--active {
+  background-color: var(--text-switch-handle-disabled);
+  color: var(--text-switch-typography-disabled-active);
+}
+
+/* Área de toque. Las opciones miden 30px de alto —la geometría viene de
+   Figma y no se toca—, por debajo del mínimo cómodo de 32. El área
+   clickeable se agranda con un pseudo-elemento que cubre los 38px del
+   switch entero, sin mover un píxel del diseño. */
+.text-switch__option {
+  position: relative;
+}
+
+.text-switch__option::after {
+  content: '';
+  position: absolute;
+  inset-block: -0.25rem; /* 30 + 4 + 4 = 38px, el alto del switch */
+  inset-inline: 0;
+}
+
+/* ⚠️ El hover NO cambia el color del texto.
+
+   La tipografía sale del token propio del componente (`toogle group/
+   typography/default`, declarado por modo arriba). Cuando el control era
+   oscuro en los dos temas, esta regla caía en `--typography-primary` y
+   en una página clara la opción se ponía blue-900 sobre el track azul.
+
+   La tabla de variables le da a `hover` los mismos valores que a
+   `default` (track y tipografía), así que el estado existe pero no cambia
+   de color. Se deja la regla apuntando al token propio del componente
+   para que quede explícito y no pueda volver a heredar el de la página. */
+.text-switch__option:hover:not(.text-switch__option--active):not(:disabled) {
+  color: var(--text-switch-typography-default);
+}
+
+/* Una opción deshabilitada sola (`disabledOptions`), con el control
+   activo: el gris de `textSwitch/typography/disabled` y sin interacción. */
+.text-switch__option:disabled:not(.text-switch__option--active) {
+  color: var(--text-switch-typography-disabled);
+  cursor: not-allowed;
+}
+
+.text-switch__option:focus-visible {
+  outline: var(--focus-ring-width) var(--border-style-solid) var(--focus-ring-color);
+  outline-offset: calc(var(--focus-ring-offset) * -1);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .text-switch,
+  .text-switch__option {
+    transition: none;
+  }
+}

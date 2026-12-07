@@ -1,0 +1,251 @@
+/* ===================================================================
+   AUREAL — DropdownProfileContent
+   Spec: componentes/dropdown-profile-content-especificacion.md
+   Node: 16606:9817
+
+   El panel que abre Profile Chip. Este spec reemplaza y completa la
+   mención parcial de chip-sistema-especificacion.md §3.2.
+
+   Reutiliza Divider y el sistema Listbox (§7.1), incorporando la
+   variante de fila de 40px que se detecta acá.
+   =================================================================== */
+
+/* ── EL MENÚ SIGUE AL TEMA ───────────────────────────────────────────
+
+   Es el menú desde el que se cambia el tema de la plataforma, así que
+   tiene que verse bien en los dos modos.
+
+   El fondo es `header dropdown/background`, que en Figma tiene valor por
+   modo y ya está declarado así en chip.css y header.css: neutral-50 en
+   claro, blue-700 en oscuro. Este archivo lo PISABA en `:root` con
+   blue-700 fijo, mientras el nombre y el email sí seguían al tema: en
+   claro quedaba texto blue-900 sobre fondo azul, casi invisible.
+
+   Las filas usaban los tokens del Listbox, que es azul en los dos modos.
+   Acá van tokens propios por modo:
+
+     token                         oscuro          claro
+     --profile-menu-option-hover   blue-600        lightBlue-50
+     --profile-menu-option-text    neutral-50      blue-900
+     --profile-menu-switch-track   neutral-500     neutral-500   (apagado)
+     --profile-menu-switch-track-active  teal-600  teal-600      (prendido)
+
+   El hover es `listbox/background/hover`. Corregido: en claro era
+   lightBlue-100 porque la paleta traía lightBlue-50 = #F9FAFB, invisible
+   sobre el fondo blanco; tokens.css ya tiene el valor de Figma (#D5EFF8,
+   un celeste visible), así que vuelve al token de la tabla. El track
+   apagado en claro baja a neutral-500 para que el handle blanco no
+   desaparezca sobre el fondo blanco.
+
+   ⚠️ DESVÍO POR CONTRASTE (WCAG 1.4.11, 3:1; Quick Start §10.6), el
+   mismo que tiene el Switch del kit (switch.css): el estado lo dicen el
+   riel y la posición de la perilla, y la perilla es neutral-50 fija. Con
+   la tabla (`switch/track`) daba perilla sobre riel prendido teal-500
+   2,46:1 y, en oscuro, sobre el riel apagado neutral-100 1,26:1. Ahora,
+   en los dos modos, apagado neutral-500 (perilla 3,89:1) y prendido
+   teal-600 (perilla 4,01:1); los dos se distinguen del fondo del menú. */
+:root,
+[data-theme='light'] {
+  --profile-menu-option-hover: var(--color-lightblue-50);
+  --profile-menu-option-text: var(--color-blue-900);
+  --profile-menu-switch-track: var(--color-neutral-500);
+  --profile-menu-switch-track-active: var(--color-teal-600);
+  --profile-menu-switch-handle: var(--color-neutral-50);
+}
+
+[data-theme='dark'] {
+  --profile-menu-option-hover: var(--color-blue-600);
+  --profile-menu-option-text: var(--color-neutral-50);
+  /* ⚠️ Desvío por contraste (ver arriba): la tabla da neutral-100 y teal-500. */
+  --profile-menu-switch-track: var(--color-neutral-500);
+  --profile-menu-switch-track-active: var(--color-teal-600);
+  --profile-menu-switch-handle: var(--color-neutral-50);
+}
+
+/* Verificado en vivo (DropdownProfileContent, nodo 5461:13694): el
+   contenedor no tiene padding ni gap propio. OpsUser (63px) + el frame
+   del Divider (8px) + OpsSystem (80px) suman exacto los 151px de alto
+   del símbolo, sin huecos entre bloques — cada sección resuelve su
+   propio espaciado interno. Antes había padding+gap de 8px acá, que
+   agregaba 16px de más por eje que no están en el archivo fuente. */
+.profile-menu {
+  position: absolute;
+  top: calc(var(--spacing-40) + var(--spacing-8));
+  right: 0;
+  z-index: 20;
+  display: flex;
+  flex-direction: column;
+  width: 16rem; /* 256px */
+  border-radius: var(--radius-size-12);
+  background-color: var(--header-dropdown-background);
+  color: var(--header-dropdown-typography);
+  font-family: var(--typography-family-lato);
+  box-shadow: var(--glow-level-1);
+}
+
+/* Sin posicionar, para documentarlo en el flujo. */
+.profile-menu--static {
+  position: static;
+}
+
+/* — OpsUser — §3 */
+/* Verificado en vivo: padding real 12px horizontal / 12px arriba / 8px
+   abajo (asimétrico) — no 8px parejo en los 4 lados como estaba. El gap
+   de 4px entre nombre y email ya era correcto. */
+.profile-menu__user {
+  display: flex;
+  flex-direction: column;
+  gap: var(--spacing-4);
+  padding: var(--spacing-12) var(--spacing-12) var(--spacing-8);
+}
+
+/* Fila de 8px de alto que envuelve cada Divider entre secciones, con el
+   mismo inset de 12px que OpsUser — así el contenedor raíz puede quedar
+   sin padding propio y cada bloque resuelve su espaciado real. */
+.profile-menu__divider-wrap {
+  display: flex;
+  align-items: center;
+  height: var(--spacing-8);
+  padding-inline: var(--spacing-12);
+}
+
+.profile-menu__name {
+  font-weight: var(--typography-weight-semibold);
+  font-size: var(--typography-size-14);
+  line-height: var(--typography-line-height-1-5);
+  letter-spacing: var(--typography-letter-spacing-3);
+}
+
+.profile-menu__email {
+  font-weight: var(--typography-weight-regular);
+  font-size: var(--typography-size-12);
+  line-height: var(--typography-line-height-1-5);
+  letter-spacing: var(--typography-letter-spacing-2);
+}
+
+/* Las secciones dejan 4px entre la fila y el borde del menú: el hover
+   no toca el límite del componente, se lee como una pastilla adentro
+   del panel. Los 4px no son casuales: con el menú de 12px de radio y la
+   fila de 8px, 12 − 4 = 8 deja los dos radios concéntricos — el hover
+   acompaña la curva de la esquina en vez de chocar con ella.
+
+   De paso alinea: el ícono de la fila queda a 4 + 8 = 12px del borde,
+   la misma línea que el nombre, el email y los divisores (antes, a 8px,
+   quedaba corrido 4px a la izquierda del resto).
+
+   Agregado a pedido: en Figma (5461:13694) la fila va de borde a borde y
+   la última toca el fondo del menú. Suma 4px de alto abajo. */
+.profile-menu__section {
+  display: flex;
+  flex-direction: column;
+  gap: var(--spacing-4);
+  padding-inline: var(--spacing-4);
+}
+
+.profile-menu__section:last-child {
+  padding-block-end: var(--spacing-4);
+}
+
+/* Verificado en vivo: las 2 filas de OpsSystem (mode/logout) están
+   pegadas una a la otra — gap real 0, no 4px. */
+.profile-menu__section--system {
+  gap: 0;
+}
+
+/* — Filas — §5.
+   ⚠️ Miden 40px, un tercer tamaño que el spec general del Listbox no
+   cubre: ahí las filas son de 36px (Button, Circular Button) o 48px
+   (Combo Box, Dropdown). §5 pide actualizar el documento general si esta
+   variante se usa en más de un lugar. */
+.profile-menu__option {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--spacing-8);
+  height: var(--spacing-40);
+  padding-inline: var(--spacing-8);
+  border: none;
+  border-radius: var(--radius-size-8);
+  background-color: transparent;
+  color: var(--profile-menu-option-text);
+  font-family: inherit;
+  font-size: var(--typography-size-14);
+  line-height: var(--typography-line-height-1-5);
+  letter-spacing: var(--typography-letter-spacing-3);
+  text-align: start;
+  cursor: pointer;
+  transition: background-color var(--motion-fast);
+}
+
+.profile-menu__option:hover {
+  background-color: var(--profile-menu-option-hover);
+}
+
+.profile-menu__option:focus-visible {
+  outline: var(--focus-ring-width) var(--border-style-solid) var(--focus-ring-color);
+  outline-offset: calc(var(--focus-ring-offset) * -1);
+}
+
+.profile-menu__option-left {
+  display: flex;
+  align-items: center;
+  gap: var(--spacing-8);
+}
+
+.profile-menu__option-icon {
+  flex-shrink: 0;
+  display: grid;
+  place-items: center;
+  width: var(--icons-size-20);
+  height: var(--icons-size-20);
+}
+
+/* — Switch — §4.
+   El spec solo documenta los tokens básicos y las medidas: track de
+   28×16px, handle de 12px. §7.2 pide completar su especificación aparte
+   si se necesita en más lugares.
+
+   Namespace propio (`profile-menu__switch`): NO es el componente Switch
+   de `switch.css` (44×24, handle 20px, con hover/disabled). Antes ambos
+   usaban la clase `.switch` y, como este archivo se importa después en
+   `components.css`, estas reglas pisaban al componente real y lo
+   renderizaba a 28×16. Ver docs/Switch.md §7. */
+.profile-menu__switch {
+  position: relative;
+  flex-shrink: 0;
+  display: inline-flex;
+  align-items: center;
+  width: 1.75rem; /* 28px */
+  height: var(--icons-size-16);
+  padding: var(--spacing-2);
+  border: none;
+  border-radius: var(--radius-size-9999);
+  background-color: var(--profile-menu-switch-track);
+  cursor: pointer;
+  transition: background-color var(--motion-fast);
+}
+
+.profile-menu__switch-handle {
+  width: var(--spacing-12);
+  height: var(--spacing-12);
+  border-radius: var(--radius-size-9999);
+  background-color: var(--profile-menu-switch-handle);
+  transition: translate var(--motion-fast);
+}
+
+/* Prendido = modo oscuro activo. El estado lo lleva el botón de la fila
+   (`menuitemcheckbox` + `aria-checked`): el switch es su dibujo, con
+   `aria-hidden`. Antes la regla esperaba `aria-checked` en el span del
+   switch, que no lo tiene, y el switch no se veía prendido nunca. */
+.profile-menu__option[aria-checked='true'] .profile-menu__switch {
+  background-color: var(--profile-menu-switch-track-active);
+}
+
+.profile-menu__option[aria-checked='true'] .profile-menu__switch-handle {
+  translate: 0.75rem 0;
+}
+
+.profile-menu__switch:focus-visible {
+  outline: var(--focus-ring-width) var(--border-style-solid) var(--focus-ring-color);
+  outline-offset: var(--focus-ring-offset);
+}

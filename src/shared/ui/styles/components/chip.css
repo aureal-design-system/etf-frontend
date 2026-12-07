@@ -1,0 +1,418 @@
+/* ===================================================================
+   AUREAL — Sistema Chip
+   Spec: componentes/chip-especificacion.md
+   Nodes: Chip 876:1344 · _ChipPrueba 17275:8475 · Profile Chip 960:1610
+          Filter Chip 11350:6931 · CarruselChip 11328:1440
+
+   Cinco piezas: el Chip base sólido, la variante outlined (marcada como
+   WIP en Figma), Profile Chip con menú de perfil, Filter Chip con panel
+   de checkboxes y CarruselChip con scroll horizontal.
+
+   Reutiliza Checkbox, Divider y el sistema Listbox (§6.2).
+   =================================================================== */
+
+/* ===================================================================
+   TOKENS — uno por modo, tal cual la tabla de variables del componente
+
+     Variable                 darkMode           lightMode
+     chip/background/default  color/blue/700     color/lightBlue/50
+     chip/background/hover    color/blue/600     color/lightBlue/50
+     chip/background/active   color/blue/600     color/lightBlue/200
+     chip/background/disabled color/neutral/500  color/neutral/150
+     chip/typography/default·hover  primary      primary
+     chip/typography/active   selection/active   (los dos modos)
+     chip/typography/disabled selection/disabled (los dos modos)
+     chip/icon/default·hover  color/neutral/50   color/blue/900
+     chip/icon/active         color/blue/300     color/blue/700
+     chip/icon/disabled       color/neutral/100  color/neutral/500
+
+   Mismo juego de fondos que Button tertiary: en oscuro `hover` y
+   `active` comparten blue/600, en claro no (lightBlue/50 vs /200).
+
+   ⚠️ Corregido: el Chip estaba declarado como superficie oscura fija y
+   figuraba en la lista de "islas oscuras" de style.css. Tiene variante
+   clara real, así que sale de esa lista y sigue el tema. Faltaban además
+   los tokens de ícono, que no coinciden con los de tipografía.
+   =================================================================== */
+
+:root,
+[data-theme='light'] {
+  --chip-background-default: var(--color-lightblue-50);
+  --chip-background-hover: var(--color-lightblue-50);
+  --chip-background-active: var(--color-lightblue-200);
+  --chip-background-disabled: var(--color-neutral-150);
+  --chip-icon-default: var(--color-blue-900);
+  --chip-icon-active: var(--color-blue-700);
+  --chip-icon-disabled: var(--color-neutral-500);
+  --chip-typography-disabled: var(--color-neutral-500);
+  --header-dropdown-background: var(--color-neutral-50);
+}
+
+[data-theme='dark'] {
+  --chip-background-default: var(--color-blue-700);
+  --chip-background-hover: var(--color-blue-600);
+  --chip-background-active: var(--color-blue-600);
+  --chip-background-disabled: var(--color-neutral-500);
+  --chip-icon-default: var(--color-neutral-50);
+  --chip-icon-active: var(--color-blue-300);
+  --chip-icon-disabled: var(--color-neutral-100);
+  --chip-typography-disabled: var(--color-neutral-100);
+  --header-dropdown-background: var(--color-blue-700);
+}
+
+/* `chip/typography/disabled` es `selection/disabled`: neutral/100 en
+   oscuro, neutral/500 en claro. ⚠️ Corregido: apuntaba al alias global
+   `--selection-disabled`, que es neutral/100 en los dos modos, y en claro
+   el texto del chip deshabilitado quedaba neutral/100 sobre su fondo
+   neutral/150 (1,03:1): invisible. Va con el primitivo en cada bloque
+   por modo, como el ícono. */
+
+/* ============================ Chip base ============================ */
+
+.chip {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--spacing-4);
+  height: 1.75rem; /* 28px fijo — sin token de spacing equivalente */
+  padding: 0.375rem var(--spacing-8); /* 6px vertical / 8px horizontal */
+  border: none;
+  border-radius: var(--radius-size-8);
+  background-color: var(--chip-background-default);
+  color: var(--chip-typography-default);
+  font-family: var(--typography-family-lato);
+  font-size: var(--typography-size-14);
+  line-height: var(--typography-line-height-1-5);
+  letter-spacing: var(--typography-letter-spacing-3);
+  white-space: nowrap;
+  cursor: pointer;
+  transition: background-color var(--motion-fast), color var(--motion-fast),
+    box-shadow var(--motion-fast);
+}
+
+.chip:focus-visible {
+  outline: var(--focus-ring-width) var(--border-style-solid) var(--focus-ring-color);
+  outline-offset: var(--focus-ring-offset);
+}
+
+/* §1.2: el ancho depende del type. */
+.chip--text,
+.chip--select {
+  min-width: 2.8125rem; /* 45px */
+  max-width: 25rem; /* 400px */
+}
+
+.chip--count {
+  min-width: 1.875rem; /* 30px */
+  max-width: 7rem; /* 112px */
+}
+
+.chip__label {
+  /* Nunca se recorta: el texto envuelve y el contenedor crece. Antes
+     llevaba `text-overflow: ellipsis` y el contenido largo se leía con
+     "…" — ver Quick start/Quick Start.md §12.2. */
+  overflow-wrap: anywhere;
+}
+
+/* `chip/icon/*` no coincide con `chip/typography/*`: el texto activo es
+   selection/active y el ícono activo es blue/300 (oscuro) o blue/700
+   (claro). Por eso tiene sus propios tokens. */
+.chip__icon {
+  flex-shrink: 0;
+  display: grid;
+  place-items: center;
+  width: var(--icons-size-16);
+  height: var(--icons-size-16);
+  color: var(--chip-icon-default);
+}
+
+.chip:active:not(:disabled) .chip__icon {
+  color: var(--chip-icon-active);
+}
+
+.chip:disabled .chip__icon {
+  color: var(--chip-icon-disabled);
+}
+
+.chip:hover:not(:disabled) {
+  background-color: var(--chip-background-hover);
+  color: var(--chip-typography-hover);
+  /* §1.3: glow level 1 en hover. */
+  box-shadow: var(--glow-level-1);
+}
+
+/* §1.3: hover y active resuelven al mismo background (blue-600); lo que
+   los distingue es el color de texto. Mismo patrón que Button tertiary. */
+.chip[aria-pressed='true'],
+.chip:active:not(:disabled) {
+  background-color: var(--chip-background-active);
+  color: var(--chip-typography-active);
+  box-shadow: none;
+}
+
+.chip:disabled {
+  background-color: var(--chip-background-disabled);
+  color: var(--chip-typography-disabled);
+  box-shadow: none;
+  cursor: not-allowed;
+}
+
+/* ==================== _ChipPrueba (outlined) ====================
+   §2: variante con borde en vez de fondo sólido, con tamaños y chevron
+   fijo. El nombre interno ("Prueba") sugiere que es una iteración WIP
+   que todavía no reemplazó al Chip base — el spec pide confirmar con
+   diseño cuál es la vigente antes de usar las dos en producción. */
+
+.chip-outlined {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--spacing-4);
+  padding-inline: var(--spacing-8);
+  border: var(--border-weight-1) var(--border-style-solid) var(--chip-outlined-border-default);
+  border-radius: var(--radius-size-8);
+  background-color: transparent;
+  /* §2.1: el texto default usa el token de paleta neutral-150, no un
+     token semántico de chip. Inconsistencia del archivo fuente. Ese es el
+     valor oscuro; en claro, blue-900 — neutral-150 sobre fondo claro
+     daba 1,17:1. */
+  color: var(--chip-outlined-typography);
+  font-family: var(--typography-family-lato);
+  line-height: var(--typography-line-height-1-5);
+  letter-spacing: var(--typography-letter-spacing-3);
+  white-space: nowrap;
+  cursor: pointer;
+  transition: border-color var(--motion-fast), background-color var(--motion-fast),
+    color var(--motion-fast), box-shadow var(--motion-fast);
+}
+
+.chip-outlined--small {
+  height: var(--spacing-32);
+  font-size: var(--typography-size-14);
+}
+
+.chip-outlined--medium {
+  height: var(--spacing-40);
+  font-size: var(--typography-size-16);
+}
+
+.chip-outlined:hover:not(:disabled) {
+  border-color: var(--chip-outlined-border-hover);
+  color: var(--chip-typography-hover);
+  box-shadow: var(--glow-level-1);
+}
+
+.chip-outlined:hover:not(:disabled) .chip__icon {
+  /* §2.2: en hover el chevron lleva glow level 2, distinto del chip. */
+  filter: var(--chip-outlined-icon-glow);
+}
+
+.chip-outlined[aria-pressed='true'] {
+  /* §2.2: en el archivo fuente este borde está hardcodeado como #8fadf2
+     sin variable. Corresponde a blue-300, así que se usa el token. */
+  border-color: var(--chip-outlined-border-active);
+  background-color: var(--chip-background-active);
+  color: var(--chip-typography-active);
+  box-shadow: none;
+}
+
+.chip-outlined:disabled {
+  border-color: var(--chip-outlined-border-disabled);
+  color: var(--chip-outlined-typography-disabled);
+  box-shadow: none;
+  cursor: not-allowed;
+}
+
+/* `_ChipPrueba` sólo trae los primitivos del modo oscuro (§2 de
+   docs/_ChipPrueba.md); el claro se lee de los pares que la tabla usa
+   para lo mismo en otros componentes:
+
+     Elemento          darkMode     lightMode   (par de la tabla)
+     borde default     neutral/400  neutral/500 divider/secondary, input/border/disabled
+     borde hover       neutral/300  neutral/600
+     borde active      blue/300     blue/700    chip/icon/active, selection/active
+     borde disabled    neutral/600  neutral/300 radiobutton/border/disabled
+     texto disabled    neutral/600  neutral/500 selection/disabled
+     glow del chevron  neutral/50   blue/900    la escala de glow (style.css)
+
+   ⚠️ Corregido: el borde default, el active, el disabled y el glow
+   estaban puestos a mano con el valor oscuro. En claro el borde quedaba
+   neutral/400 sobre neutral-50 (2,81:1, debajo del 3:1 de un borde), el
+   del seleccionado blue/300 (2,19:1), el deshabilitado MÁS marcado que
+   el habilitado (neutral/600) y el glow del chevron, blanco. */
+
+:root,
+[data-theme='light'] {
+  --chip-outlined-typography: var(--color-blue-900);
+  --chip-outlined-border-default: var(--color-neutral-500);
+  --chip-outlined-border-hover: var(--color-neutral-600);
+  --chip-outlined-border-active: var(--color-blue-700);
+  --chip-outlined-border-disabled: var(--color-neutral-300);
+  --chip-outlined-typography-disabled: var(--color-neutral-500);
+  --chip-outlined-icon-glow: drop-shadow(0 0 0.125rem var(--opacities-blue-900-50));
+}
+
+[data-theme='dark'] {
+  --chip-outlined-typography: var(--color-neutral-150);
+  --chip-outlined-border-default: var(--color-neutral-400);
+  --chip-outlined-border-hover: var(--color-neutral-300);
+  --chip-outlined-border-active: var(--color-blue-300);
+  --chip-outlined-border-disabled: var(--color-neutral-600);
+  --chip-outlined-typography-disabled: var(--color-neutral-600);
+  --chip-outlined-icon-glow: drop-shadow(0 0 0.125rem var(--opacities-neutral-50-50));
+}
+
+/* ========================= Profile Chip ========================= */
+
+.profile-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--spacing-8);
+  height: var(--spacing-40);
+  padding: var(--spacing-8) var(--spacing-16);
+  border: none;
+  border-radius: var(--radius-size-8);
+  background-color: var(--chip-background-default);
+  color: var(--profile-chip-typography-default);
+  font-family: var(--typography-family-lato);
+  font-weight: var(--typography-weight-medium);
+  font-size: var(--typography-size-16);
+  line-height: var(--typography-line-height-1-5);
+  letter-spacing: var(--typography-letter-spacing-3);
+  white-space: nowrap;
+  cursor: pointer;
+  transition: background-color var(--motion-fast), color var(--motion-fast),
+    box-shadow var(--motion-fast);
+}
+
+.profile-chip:hover:not(:disabled) {
+  background-color: var(--chip-background-hover);
+  color: var(--chip-typography-hover);
+  /* §3.1: glow level 2 en hover, no level 1 como el Chip base. */
+  box-shadow: var(--glow-level-2);
+}
+
+.profile-chip[aria-expanded='true'] {
+  background-color: var(--chip-background-active);
+  color: var(--chip-typography-active);
+  box-shadow: none;
+}
+
+.profile-chip:disabled {
+  background-color: var(--chip-background-disabled);
+  color: var(--chip-typography-disabled);
+  cursor: not-allowed;
+}
+
+.profile-chip:focus-visible {
+  outline: var(--focus-ring-width) var(--border-style-solid) var(--focus-ring-color);
+  outline-offset: var(--focus-ring-offset);
+}
+
+.profile-chip__icon {
+  flex-shrink: 0;
+  display: grid;
+  place-items: center;
+  width: var(--icons-size-16);
+  height: var(--icons-size-16);
+}
+
+/* El menú de perfil vive en profile-menu.css: tiene su propia
+   especificación (dropdown-profile-content-especificacion.md), que
+   reemplaza la mención parcial de §3.2 de este spec. */
+
+/* ========================= CarruselChip ========================= */
+
+.chip-carrusel {
+  display: flex;
+  align-items: center;
+  /* Sin gap: verificado en vivo (nodo 11328:1440) que 36+184+36=256px sin
+     espacio entre flecha/track/flecha. El botón "Expandir" es un ítem
+     aparte, separado con su propio margin-inline-start. */
+  height: 2.25rem; /* 36px — sin token de spacing equivalente */
+  width: 100%;
+  min-width: 16rem; /* 256px */
+  max-width: 106rem; /* 1696px */
+}
+
+/* Confirmado en vivo (get_metadata, nodo 11328:1440): cada flecha es una
+   caja cuadrada de 36×36px ("Arrow Container Left/Right") con el ícono
+   de 16px CENTRADO adentro (spacing/10px de cada lado: 36 - 16 = 20,
+   /2 = 10 — coincide exacto con el spacing/10px confirmado en el nodo).
+   Antes esto usaba padding solo de un lado, empujando el ícono contra
+   el borde exterior en vez de centrarlo en la caja de 36px. */
+.chip-carrusel__arrow--left,
+.chip-carrusel__arrow--right {
+  display: grid;
+  place-items: center;
+  width: 2.25rem; /* 36px */
+  height: 2.25rem;
+  flex-shrink: 0;
+}
+
+.chip-carrusel__track {
+  flex: 1;
+  display: flex;
+  align-items: center;
+  gap: var(--spacing-10);
+  overflow-x: auto;
+  scrollbar-width: none;
+}
+
+.chip-carrusel__track::-webkit-scrollbar {
+  display: none;
+}
+
+.chip-carrusel__expand {
+  flex-shrink: 0;
+  margin-inline-start: var(--spacing-8);
+}
+
+.chip-carrusel__modal-body {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--spacing-10);
+}
+
+/* ⚠️ Estos alias se declaran acá, sobre el selector del componente, y no
+   en el bloque `:root` / `[data-theme]`.
+
+   Un `var()` dentro de una custom property se sustituye en el elemento
+   donde está DECLARADA, y el valor ya resuelto se hereda fijo hacia
+   abajo. Declarado en `:root`, `var(--typography-primary)` quedaba
+   congelado en el valor del tema de la página — y adentro de una isla
+   oscura (Panel, Combo Box, FAQs Panel…), que fija su propio juego de
+   tokens, el texto salía blue-900 sobre blue-800: ilegible.
+
+   Declarado sobre el componente, se resuelve con lo que el componente
+   hereda, que es lo correcto esté donde esté.
+
+   ⚠️ Corregido: se declaraban sólo sobre `.chip`, pero el Chip outlined
+   y el Profile Chip también los leen en hover y en el seleccionado, y
+   no son `.chip`. Sin el token el color se heredaba del contenedor: el
+   outlined seleccionado salía blanco en oscuro (no blue/300) y blue-900
+   en claro (no blue/700). */
+
+.chip,
+.chip-outlined,
+.profile-chip {
+  --chip-typography-default: var(--typography-primary);
+  --chip-typography-hover: var(--typography-primary);
+}
+
+.profile-chip {
+  --profile-chip-typography-default: var(--typography-primary);
+}
+
+.profile-menu,
+.listbox__header-title {
+  --header-dropdown-typography: var(--typography-primary);
+}
+
+/* `selection/active` cambia por modo, así que va sobre el selector
+   del componente — ver Quick start/Quick Start.md §10. */
+
+.chip,
+.chip-outlined,
+.profile-chip {
+  --chip-typography-active: var(--selection-active);
+}

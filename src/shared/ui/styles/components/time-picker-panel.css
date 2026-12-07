@@ -1,0 +1,113 @@
+/* ===================================================================
+   AUREAL — Time Picker Panel (el desplegable del Time Picker)
+   Fuente: captura del diseño (19/10/2026), medida a 1920 — ver
+   docs/Time Picker.md §Panel.
+
+   Tres ruedas (horas · minutos · segundos), 5 filas visibles de 56, la
+   del medio resaltada a todo el ancho.
+
+   TOKENS — tabla de variables del UI Kit (`timePicker/*`):
+
+     Variable                       darkMode          lightMode
+     timePicker/background/default  color/blue/700    color/neutral/50
+     timePicker/background/active   color/blue/600    color/lightBlue/200
+     timePicker/typography/default  selection/default (los dos modos)
+     timePicker/typography/active   selection/active  (los dos modos)
+
+   El borde no tiene variable propia: usa el del Calendar (`calendar/
+   border`), que es el mismo tipo de superficie desplegable.
+
+   ⚠️ Corregido: la banda de la fila elegida copiaba el `select` del
+   Calendar (neutral-150, gris) en claro. La tabla le da lightBlue/200,
+   el mismo celeste de la opción activa del List box.
+   =================================================================== */
+
+:root,
+[data-theme='light'] {
+  --time-picker-border: var(--color-blue-700);
+  --time-picker-background-default: var(--color-neutral-50);
+  --time-picker-background-select: var(--color-lightblue-200);
+}
+
+[data-theme='dark'] {
+  --time-picker-border: var(--color-blue-300);
+  --time-picker-background-default: var(--color-blue-700);
+  --time-picker-background-select: var(--color-blue-600);
+}
+
+.time-picker-panel {
+  --time-picker-fila: 3.5rem; /* 56px */
+  --time-picker-typography-default: var(--selection-default);
+  --time-picker-typography-select: var(--selection-active);
+
+  position: relative;
+  display: grid;
+  grid-template-columns: repeat(3, 3.75rem); /* 60px por rueda */
+  justify-content: center;
+  inline-size: 17.5rem; /* 280px */
+  padding-block: var(--spacing-12);
+  border: var(--border-weight-1) var(--border-style-solid) var(--time-picker-border);
+  border-radius: var(--radius-size-12);
+  background-color: var(--time-picker-background-default);
+  box-shadow: var(--glow-level-2);
+  color: var(--time-picker-typography-default);
+  font-family: var(--typography-family-lato);
+  font-size: var(--typography-size-16);
+  line-height: var(--typography-line-height-1-5);
+}
+
+/* La fila elegida: banda a todo el ancho, detrás de las ruedas. */
+.time-picker-panel__banda {
+  position: absolute;
+  inset-inline: 0;
+  inset-block-start: calc(var(--spacing-12) + 2 * var(--time-picker-fila));
+  block-size: var(--time-picker-fila);
+  background-color: var(--time-picker-background-select);
+  pointer-events: none;
+}
+
+/* Cada rueda scrollea sola y se acomoda a una fila al soltar. El aire
+   de 2 filas arriba y abajo deja centrar la primera y la última. */
+.time-picker-panel__rueda {
+  position: relative;
+  box-sizing: border-box;
+  block-size: calc(5 * var(--time-picker-fila));
+  padding-block: calc(2 * var(--time-picker-fila));
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  scroll-snap-type: y mandatory;
+  scrollbar-width: none;
+  border-radius: var(--radius-size-4);
+  outline: none;
+}
+
+.time-picker-panel__rueda::-webkit-scrollbar {
+  display: none;
+}
+
+.time-picker-panel__rueda:focus-visible {
+  outline: var(--focus-ring-width) var(--border-style-solid) var(--focus-ring-color);
+  outline-offset: calc(var(--focus-ring-offset) * -1);
+}
+
+.time-picker-panel__fila {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  block-size: var(--time-picker-fila);
+  scroll-snap-align: center;
+  cursor: pointer;
+  user-select: none;
+}
+
+.time-picker-panel__fila--select {
+  color: var(--time-picker-typography-select);
+}
+
+/* Desplegado desde el campo del Time Picker (como el Calendar). */
+.time-picker__panel {
+  position: absolute;
+  top: calc(100% + var(--spacing-4));
+  inset-inline-start: 0;
+  z-index: 20;
+}

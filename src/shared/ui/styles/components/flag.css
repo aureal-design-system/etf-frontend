@@ -1,0 +1,13 @@
+/* ===================================================================
+   AUREAL — Flag
+   La bandera de moneda. Mismo asset en claro y en oscuro: no tiene
+   tokens de color. Ver Flag.jsx.
+   =================================================================== */
+
+.flag {
+  display: block;
+  flex-shrink: 0;
+  border-radius: 50%;
+  object-fit: contain;
+  user-select: none;
+}

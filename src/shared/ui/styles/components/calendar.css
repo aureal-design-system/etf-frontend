@@ -1,0 +1,384 @@
+/* ===================================================================
+   AUREAL — Calendar (date picker)
+   Spec: componentes/calendar-especificacion.md
+   Nodes: Calendar 2905:10414 · _Day 2846:9869 · _Month 2845:6502 ·
+   _Calendar (grid) 2846:5908 · _DayNumber 2845:6732 ·
+   _CalendarOptions 2846:9796
+
+   Date picker desplegable de 360px. No confundir con Calendar Panel,
+   que es el calendario de página completa.
+   Reutiliza Link y Divider (§8.1).
+
+   Auditoría pixel-perfect (docs/Calendar.md): ver docs/Calendar.md para
+   el detalle de las 4 correcciones aplicadas (ícono de editar accent,
+   gap de 20px bajo el divider, grilla inset 12px/336px, footer 60px).
+   =================================================================== */
+
+/* ===================================================================
+   TOKENS — uno por modo, tal cual la tabla de variables del componente
+
+     Variable                 darkMode          lightMode
+     calendar/border          color/blue/300    color/blue/700
+     calendar/background/default color/blue/700 color/neutral/50
+     calendar/background/active  color/teal/500 color/teal/500
+     calendar/background/select  color/blue/600 color/neutral/150
+     calendar/background/hover   color/blue/600 color/neutral/150
+     calendar/typography/default primary        primary
+     calendar/typography/hover   primary        primary
+     calendar/typography/select  selection/active (los dos modos)
+     calendar/typography/active  static         static
+
+   `hover` y `select` comparten fondo en los dos modos. El día activo es
+   teal/500 con texto `static` también en los dos: es la única celda que
+   no se mueve.
+
+   ⚠️ Corregido: el Calendar estaba declarado como superficie oscura fija
+   y figuraba en la lista de "islas oscuras" de style.css. Tiene variante
+   clara real (neutral/50), así que sale de esa lista y sigue el tema.
+   =================================================================== */
+
+:root,
+[data-theme='light'] {
+  --calendar-border: var(--color-blue-700);
+  --calendar-background-default: var(--color-neutral-50);
+  --calendar-background-hover: var(--color-neutral-150);
+  --calendar-background-select: var(--color-neutral-150);
+}
+
+[data-theme='dark'] {
+  --calendar-border: var(--color-blue-300);
+  --calendar-background-default: var(--color-blue-700);
+  --calendar-background-hover: var(--color-blue-600);
+  --calendar-background-select: var(--color-blue-600);
+}
+
+:root {
+  /* Iguales en los dos modos, vía los alias semánticos (style.css §5.0). */
+  --calendar-background-active: var(--color-teal-500);
+  --calendar-typography-active: var(--typography-static);
+}
+
+.calendar {
+  width: 22.5rem; /* 360px fijo */
+  min-width: 22.5rem;
+  max-width: 22.5rem;
+  padding-block-start: var(--spacing-10);
+  border-radius: var(--radius-size-12);
+  background-color: var(--calendar-background-default);
+  color: var(--calendar-typography-default);
+  font-family: var(--typography-family-lato);
+  box-shadow: var(--glow-level-2);
+}
+
+/* — _Day: header con la fecha seleccionada — §3 */
+.calendar__day-header {
+  display: flex;
+  flex-direction: column;
+  gap: 1.5625rem; /* 25px — sin token equivalente */
+  padding: var(--spacing-10) var(--spacing-16);
+}
+
+.calendar__row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--spacing-8);
+}
+
+.calendar__label {
+  font-weight: var(--typography-weight-regular);
+  font-size: var(--typography-size-14);
+  line-height: var(--typography-line-height-1-5);
+  letter-spacing: var(--typography-letter-spacing-3);
+}
+
+.calendar__value {
+  font-weight: var(--typography-weight-semibold);
+  font-size: var(--typography-size-16);
+  line-height: var(--typography-line-height-1-5);
+  letter-spacing: var(--typography-letter-spacing-3);
+}
+
+/* — _Month: navegación — §4 */
+.calendar__month {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  height: var(--spacing-56);
+  padding: var(--spacing-10) var(--spacing-16);
+  background-color: var(--calendar-background-default);
+}
+
+.calendar__month-nav {
+  display: flex;
+  align-items: center;
+  gap: 0.375rem; /* 6px */
+}
+
+.calendar__month-label {
+  flex: 1;
+  text-align: center;
+  font-weight: var(--typography-weight-regular);
+  font-size: var(--typography-size-14);
+  line-height: var(--typography-line-height-1-5);
+  letter-spacing: var(--typography-letter-spacing-3);
+}
+
+/* Gap real entre el Divider de _Day y la navegación de mes: 20px
+   (10px de padding-bottom interno de _Day + 10px de gap externo hacia
+   Content, confirmados en vivo por posición absoluta en el nodo
+   Selection=single, 2846:10966). */
+.calendar__day-divider {
+  margin-block-end: 1.25rem; /* 20px */
+}
+
+/* — _Calendar: grid — §5. Confirmado en vivo (2846:10966): la grilla
+   mide 336px, no los 360px completos — inset de 12px a cada lado,
+   así las celdas de _DayNumber quedan en 48px cuadrados exactos
+   (336 / 7 = 48), no estiradas a ~51.4px. */
+.calendar__grid {
+  display: grid;
+  grid-template-columns: repeat(7, 1fr);
+  padding-inline: var(--spacing-12);
+}
+
+.calendar__weekday {
+  display: grid;
+  place-items: center;
+  height: var(--spacing-48);
+  font-weight: var(--typography-weight-bold);
+  font-size: var(--typography-size-16);
+  line-height: var(--typography-line-height-1-5);
+}
+
+/* — _DayNumber — §6. La celda es de 48px con área útil de 24px, así que
+     la franja de rango se dibuja sobre la celda y el número va encima. */
+.calendar__day {
+  position: relative;
+  display: grid;
+  place-items: center;
+  height: var(--spacing-48);
+  border: none;
+  background: none;
+  color: var(--calendar-typography-default);
+  font-family: inherit;
+  font-size: var(--typography-size-14);
+  cursor: pointer;
+}
+
+.calendar__day:focus-visible {
+  outline: var(--focus-ring-width) var(--border-style-solid) var(--focus-ring-color);
+  outline-offset: calc(var(--focus-ring-offset) * -1);
+}
+
+.calendar__day-number {
+  position: relative;
+  z-index: 1;
+  display: grid;
+  place-items: center;
+  width: var(--icons-size-24);
+  height: var(--icons-size-24);
+  border: var(--border-weight-1) var(--border-style-solid) transparent;
+  border-radius: var(--radius-size-4);
+}
+
+.calendar__day--empty {
+  cursor: default;
+}
+
+.calendar__day:not(.calendar__day--empty):hover .calendar__day-number {
+  background-color: var(--calendar-background-hover);
+}
+
+/* Día de hoy: píldora teal con texto oscuro. */
+.calendar__day--today .calendar__day-number {
+  background-color: var(--calendar-background-active);
+  color: var(--calendar-typography-active);
+  border-radius: var(--radius-size-9999);
+}
+
+/* Seleccionado simple (modo single). */
+.calendar__day--select .calendar__day-number {
+  background-color: var(--calendar-background-select);
+  border-color: var(--calendar-border);
+  color: var(--calendar-typography-select);
+}
+
+/* — Rango — §6.1: la franja de fondo cubre la celda entera, con radio
+     solo en el extremo correspondiente; los extremos además llevan el
+     círculo bordeado del día. */
+.calendar__day--range-left::before,
+.calendar__day--range-middle::before,
+.calendar__day--range-right::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background-color: var(--calendar-background-select);
+}
+
+.calendar__day--range-left::before {
+  border-radius: var(--border-weight-2) 0 0 var(--border-weight-2);
+}
+
+.calendar__day--range-right::before {
+  border-radius: 0 var(--border-weight-2) var(--border-weight-2) 0;
+}
+
+.calendar__day--range-middle {
+  color: var(--calendar-typography-select);
+}
+
+.calendar__day--range-left .calendar__day-number,
+.calendar__day--range-right .calendar__day-number {
+  border-color: var(--calendar-border);
+  color: var(--calendar-typography-select);
+}
+
+/* — _CalendarOptions: footer — §7. Alto real 60px, confirmado en vivo
+   (nodo 2846:9796) — no hay token de spacing para 60px (la escala salta
+   de 56 a 64), así que va como valor literal. */
+.calendar__options {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  height: 3.75rem; /* 60px, sin token */
+  padding: var(--spacing-10) var(--spacing-16);
+}
+
+.calendar__options-right {
+  display: flex;
+  align-items: center;
+  gap: var(--spacing-16);
+}
+
+/* ⚠️ Estos alias se declaran acá, sobre el selector del componente, y no
+   en el bloque `:root` / `[data-theme]`.
+
+   Un `var()` dentro de una custom property se sustituye en el elemento
+   donde está DECLARADA, y el valor ya resuelto se hereda fijo hacia
+   abajo. Declarado en `:root`, `var(--typography-primary)` quedaba
+   congelado en el valor del tema de la página — y adentro de una isla
+   oscura (Panel, Combo Box, FAQs Panel…), que fija su propio juego de
+   tokens, el texto salía blue-900 sobre blue-800: ilegible.
+
+   Declarado sobre el componente, se resuelve con lo que el componente
+   hereda, que es lo correcto esté donde esté. */
+
+.calendar {
+  --calendar-typography-default: var(--typography-primary);
+}
+
+/* `selection/active` cambia por modo, así que va sobre el selector
+   del componente — ver Quick start/Quick Start.md §10. */
+
+.calendar {
+  --calendar-typography-select: var(--selection-active);
+}
+
+/* ===================================================================
+   Agregados del checklist de conformidad v1.0
+   =================================================================== */
+
+/* Mes y año: dos selectores independientes que se ven como el texto
+   de siempre. Al tocarlos, su lista ocupa el lugar de la grilla. */
+.calendar__month-trigger {
+  padding: 0 var(--spacing-2);
+  border: none;
+  border-radius: var(--radius-size-4);
+  background: none;
+  color: inherit;
+  font: inherit;
+  letter-spacing: inherit;
+  cursor: pointer;
+}
+
+.calendar__month-trigger:hover,
+.calendar__month-trigger[aria-expanded='true'] {
+  background-color: var(--calendar-background-hover);
+}
+
+.calendar__month-trigger:focus-visible {
+  outline: var(--focus-ring-width) var(--border-style-solid) var(--focus-ring-color);
+  outline-offset: var(--focus-ring-offset);
+}
+
+/* La lista de meses (3 columnas) o de años (con scroll) ocupa el mismo
+   alto que la grilla de días: el calendario no cambia de tamaño. */
+.calendar__picker {
+  display: grid;
+  gap: var(--spacing-4);
+  height: 18rem; /* 7 filas de 48px − el aire: lo que mide la grilla */
+  padding: var(--spacing-8) var(--spacing-12);
+  align-content: start;
+}
+
+.calendar__picker--meses {
+  grid-template-columns: repeat(3, 1fr);
+}
+
+.calendar__picker--anios {
+  grid-template-columns: repeat(4, 1fr);
+  overflow-y: auto;
+}
+
+.calendar__picker-option {
+  height: var(--spacing-40);
+  border: none;
+  border-radius: var(--radius-size-9999);
+  background: none;
+  color: var(--calendar-typography-default);
+  font-family: inherit;
+  font-size: var(--typography-size-14);
+  cursor: pointer;
+}
+
+.calendar__picker-option:hover {
+  background-color: var(--calendar-background-hover);
+}
+
+.calendar__picker-option[aria-selected='true'] {
+  background-color: var(--calendar-background-active);
+  color: var(--calendar-typography-active);
+}
+
+.calendar__picker-option:focus-visible {
+  outline: var(--focus-ring-width) var(--border-style-solid) var(--focus-ring-color);
+  outline-offset: calc(var(--focus-ring-offset) * -1);
+}
+
+/* Días fuera de min / max: sin interacción y atenuados.
+   ⚠️ Corregido (2026-10-19): usaba `selection/disabled` (neutral-100,
+   #e3e3e3), que sobre el fondo oscuro del calendario casi no se distingue
+   del día habilitado (#fdfdfd). El component set no define un token de
+   día deshabilitado; se usa el gris secundario del sistema
+   (`typography/secondary`, neutral-500), que se lee atenuado en los dos
+   temas. Lo hizo visible el filtro de 7 días hábiles del historial de PCF
+   (proyecto ETF). */
+.calendar__day:disabled {
+  cursor: not-allowed;
+}
+
+.calendar__day:disabled .calendar__day-number {
+  color: var(--typography-secondary);
+  background: none;
+}
+
+/* El campo editable del encabezado (lápiz): se ve como el valor. */
+.calendar__value-input {
+  flex: 1;
+  min-width: 0;
+  padding: 0;
+  border: none;
+  border-block-end: var(--border-weight-1) var(--border-style-solid) currentColor;
+  background: none;
+  color: inherit;
+  font-family: inherit;
+}
+
+.calendar__value-input:focus {
+  outline: none;
+}
+
+.calendar__value-input[aria-invalid='true'] {
+  border-block-end-color: var(--feedback-negative);
+}

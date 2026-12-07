@@ -1,0 +1,113 @@
+/* ===================================================================
+   AUREAL — Searchbar y Time Picker
+   Spec: componentes/filters-especificacion.md (Figma 12808:5928)
+
+   ⚠️ "Filters" no es un componente: es un frame de muestra que agrupa 5
+   campos ya existentes como catálogo de referencia (§1). De ahí salen
+   dos piezas que sí hacían falta:
+
+   - Searchbar: variante del Input base enfocada en búsqueda. §3.2 marca
+     que no está documentada en profundidad en ningún análisis.
+   - Time Picker: idéntico a Date Picker Input pero con ícono `schedule`.
+     §3.3 aclara que solo se documentó el estado default y que la vista
+     desplegada de selección de hora no fue provista.
+   =================================================================== */
+
+/* Con `showLabel`: label arriba y campo abajo, con los mismos 8px de gap
+   que `.input`. El label usa `.input__label` — es la misma pieza del
+   Input base, no un estilo nuevo. */
+.searchbar-field {
+  display: flex;
+  flex-direction: column;
+  gap: var(--spacing-8);
+  width: 100%;
+  font-family: var(--typography-family-lato);
+}
+
+.searchbar {
+  display: flex;
+  align-items: center;
+  gap: var(--spacing-8);
+  width: 100%;
+  height: var(--spacing-40);
+  padding: var(--spacing-4) var(--spacing-8);
+  border: var(--border-weight-1) var(--border-style-solid) var(--input-border-default);
+  border-radius: var(--radius-size-12);
+  color: var(--input-typography-primary);
+  font-family: var(--typography-family-lato);
+  font-size: var(--typography-size-14);
+  line-height: var(--typography-line-height-1-5);
+  letter-spacing: var(--typography-letter-spacing-3);
+  transition: border-color var(--motion-fast);
+}
+
+/* El borde con foco va en `border/base/accent`: teal/500 en oscuro,
+   teal/600 en claro. Era teal-500 directo en los dos modos, que sobre la
+   página clara da 2,22:1 (teal-600: 3,61:1). */
+:root,
+[data-theme='light'] {
+  --searchbar-border-focus: var(--color-teal-600);
+}
+
+[data-theme='dark'] {
+  --searchbar-border-focus: var(--color-teal-500);
+}
+
+.searchbar:focus-within {
+  border-color: var(--searchbar-border-focus);
+}
+
+.searchbar__input {
+  flex: 1;
+  min-width: 0;
+  border: none;
+  background: none;
+  color: inherit;
+  font: inherit;
+  letter-spacing: inherit;
+}
+
+.searchbar__input::placeholder {
+  color: var(--input-typography-secondary);
+}
+
+.searchbar__input:focus {
+  outline: none;
+}
+
+.searchbar__icon {
+  flex-shrink: 0;
+  display: grid;
+  place-items: center;
+  width: var(--icons-size-20);
+  height: var(--icons-size-20);
+}
+
+.searchbar--disabled {
+  border-color: var(--input-border-disabled);
+  color: var(--input-typography-disabled);
+}
+
+/* Barra de filtros: el frame "Filters" solo los pone uno al lado del
+   otro con gap, sin estilos propios (§1). */
+.filters-bar {
+  display: flex;
+  align-items: flex-end;
+  gap: var(--spacing-16);
+  flex-wrap: wrap;
+}
+
+/* Foco visible: el anillo va en la CAJA de la Searchbar, no en el
+   <input> de adentro. Antes lo llevaba el input y se dibujaba un
+   rectángulo dentro de la pastilla. En un campo de texto `:focus-visible`
+   se activa también con el mouse, así que la caja usa `:focus-within`
+   (mismo resultado, sin depender de cómo llegó el foco). El input no
+   muestra ningún contorno, tampoco el global de style.css. */
+.searchbar__input:focus-visible {
+  outline: none;
+}
+
+.searchbar:focus-within {
+  outline: var(--focus-ring-width) var(--border-style-solid) var(--focus-ring-color);
+  outline-offset: var(--focus-ring-offset);
+}

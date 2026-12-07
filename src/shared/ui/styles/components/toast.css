@@ -1,0 +1,271 @@
+/* ===================================================================
+   AUREAL — Toast
+   Spec: componentes/toast-especificacion.md · docs/Toast.md
+   Figma: component set `Toast`, nodo 1445:5703 (5 symbols de 460×178).
+
+   Mensaje breve y transitorio. Reutiliza Link (los 2 CTA) y Action Icon
+   (el botón de cerrar).
+
+   Anatomía verificada con `get_metadata` sobre el symbol `State=negative`
+   (1445:5693) — posiciones absolutas, no estimadas:
+
+     Toast            460×178, padding 16
+     ├── ToastContent   x=16 y=16   428×106
+     │   ├── LeadingContent          392×101
+     │   │   ├── Icon                 40×40  → glifo de 24 con 8 de padding
+     │   │   └── ToastInfo    x=40   352×101
+     │   │       ├── ToastHeader      352×43
+     │   │       │   ├── ToastLabel   252×43 → texto en x=8 y=8, 236×27
+     │   │       │   └── ToasTime x=252 100×43 → "Hace" x=0 + time x=37, y=12
+     │   │       └── ToastBody  y=43  352×58 → texto en x=8 y=8, 336×42
+     │   └── TrailingContent  x=392   36×36 → ícono de 20 con 8 de padding
+     └── ToastFooter    x=16 y=122  428×40
+         └── ToastCTA     x=8 y=5.5 412×29 → 2 Link alineados a la derecha
+
+   Las sumas cierran: 16 + 106 (content) + 16 (gap footer) + 40 (footer)
+   = 178. Y 16 + 428 + 16 = 460.
+   =================================================================== */
+
+/* ===================================================================
+   TOKENS — uno por modo, tal cual la tabla de variables del componente
+
+     Variable                darkMode          lightMode
+     toast/background        color/blue/900    color/neutral/80
+     toast/icon/default      color/neutral/50  color/blue/900
+     toast/icon/error        color/red/500     igual
+     toast/icon/success      color/green/600   igual
+     toast/icon/informative  color/cyan/500    igual
+     toast/icon/warning      color/yellow/500  igual
+     toast/typography/primary   primary        primary
+     toast/typography/secondary secondary      secondary
+
+   ⚠️ El Toast deja de ser una isla oscura: tiene variante clara real.
+
+   ⚠️ Desvío de la tabla en claro (Quick Start §10.6): el ícono `warning`
+   es yellow/700 y no yellow/500, que daba 1,32:1 sobre el neutral-80 del
+   Toast; yellow/700 da 4,53. En oscuro sigue yellow/500 (12,12). Los
+   otros tres tonos pasan en los dos modos (3,45–4,63).
+   =================================================================== */
+
+:root,
+[data-theme='light'] {
+  --toast-background: var(--color-neutral-80);
+  --toast-icon-default: var(--color-blue-900);
+  --toast-icon-warning: var(--color-yellow-700);
+}
+
+[data-theme='dark'] {
+  --toast-background: var(--color-blue-900);
+  --toast-icon-default: var(--color-neutral-50);
+  --toast-icon-warning: var(--color-yellow-500);
+}
+
+:root {
+  --toast-icon-error: var(--color-red-500);
+  --toast-icon-success: var(--color-green-600);
+  --toast-icon-informative: var(--color-cyan-500);
+}
+
+/* El radio de 12px y el padding de 16px NO están vinculados a token en
+   Figma (valores crudos), aunque coincidan con `radius/sizes/12px` y
+   `spacing/16px`. El spec (§4 y §5) pide explícitamente no tokenizarlos
+   sin validación de diseño, así que se usan los tokens del proyecto por
+   consistencia interna pero queda anotada la discrepancia — dentro del
+   MISMO componente, el gap de ToastCTA (también 16px) sí está
+   tokenizado y el padding exterior no.
+
+   `Glow/Level 3` (blurs 8/16/26, color #fdfdfd40) se aplica con
+   `box-shadow: var(--glow-level-3)` y el blur COMPLETO — el token del
+   proyecto ya replica esos tres valores exactos.
+
+   Corregido: la primera versión usaba `filter: drop-shadow()` a la
+   mitad de radio, copiando el patrón de Access Panel / Dual Panel /
+   Navigation bar. Ese patrón NO aplica acá por dos motivos:
+
+   1. Ese glow a mitad de radio es de nodos donde Figma lo genera como
+      `filter`; en Toast el efecto es una sombra normal del contenedor,
+      igual que en Avatar, Button y Circular Button — que ya lo resuelven
+      con `box-shadow: var(--glow-level-3)`.
+   2. `filter: drop-shadow()` traza el canal alfa REAL del elemento y de
+      todo su contenido. En un contenedor con fondo opaco eso da lo mismo
+      que un box-shadow, pero el resultado se vuelve grumoso porque cada
+      capa se recalcula sobre el render completo.
+
+   Verificado contra el render: el halo se extiende ~16px desde el borde
+   con una degradación suave (#58657d en el borde hasta el fondo), lo que
+   corresponde al blur de 26px, no al de 13. */
+.toast {
+  display: flex;
+  flex-direction: column;
+  width: 28.75rem; /* 460px */
+  min-width: 25rem; /* 400px */
+  max-width: 43rem; /* 688px */
+  min-height: 8.125rem; /* 130px */
+  /* NO hay gap entre ToastContent y ToastFooter: el content termina en
+     y=122 (16 + 106) y el footer arranca exactamente ahí. Los 178px del
+     symbol salen de 16 + 106 + 40 + 16, y los 106 del content son lo que
+     le queda tras descontar footer y paddings — por eso el content lleva
+     `flex: 1` y no un alto propio. */
+  padding: var(--spacing-16);
+  border-radius: var(--radius-size-12);
+  background-color: var(--toast-background);
+  color: var(--toast-typography-primary);
+  font-family: var(--typography-family-lato);
+  box-shadow: var(--glow-level-3);
+}
+
+/* `ToastContent` separa el bloque de contenido del botón de cerrar.
+
+   Corregido — acá NO va `flex: 1 0 0`. `.toast` es un contenedor en
+   COLUMNA, así que ese shorthand aplica sobre el eje vertical: con
+   `flex-basis: 0` el content ignora el alto natural de su contenido y
+   se estira a lo que sobre del `min-height` del toast, empujando el
+   cuerpo del texto hacia abajo hasta desbordarlo.
+
+   El `flex: 1 0 0` que sí describe Figma es el reparto HORIZONTAL —
+   está en `.toast__leading`, `.toast__info` y `.toast__title`, que viven
+   en contenedores fila. El content simplemente mide lo que mide su
+   contenido: los 106px del symbol son el resultado de que el toast de
+   ejemplo llega a 178 con footer, no un alto propio. */
+.toast__content {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  min-height: 0;
+}
+
+.toast__leading {
+  display: flex;
+  align-items: flex-start;
+  flex: 1 0 0;
+  min-width: 0;
+}
+
+/* `Icon` mide 40×40 con el glifo de 24 centrado — 8px de padding. */
+.toast__icon {
+  flex-shrink: 0;
+  display: grid;
+  place-items: center;
+  width: var(--spacing-40);
+  height: var(--spacing-40);
+  color: var(--toast-icon-color);
+}
+
+.toast__info {
+  display: flex;
+  flex-direction: column;
+  flex: 1 0 0;
+  min-width: 0;
+}
+
+/* `ToastHeader`: el título toma el espacio libre y el bloque de tiempo
+   queda a la derecha con ancho fijo. */
+.toast__header {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: var(--spacing-8);
+}
+
+/* `ToastLabel` tiene 8px de padding propio (el texto arranca en x=8/y=8
+   dentro de un frame de 252×43).
+
+   Los tres bloques de texto del Toast son `<span>`, no `<p>`: la hoja
+   global declara `p { color: var(--text-secondary); margin-block-end:
+   24px }`, y un color puesto en el propio elemento le gana al heredado
+   del contenedor — el texto salía gris y con un hueco de 24px entre
+   título y cuerpo. Mismo motivo por el que Alert y Message usan `span`.
+   Por eso necesitan `display: block` explícito. */
+.toast__title {
+  display: block;
+  flex: 1 0 0;
+  min-width: 0;
+  padding: var(--spacing-8);
+  font-family: var(--typography-family-montserrat);
+  font-weight: var(--typography-weight-semibold);
+  font-size: var(--typography-size-18);
+  line-height: var(--typography-line-height-1-5);
+  letter-spacing: var(--typography-letter-spacing-4);
+}
+
+/* `ToasTime`: 100px de ancho fijo, con los dos textos a y=12 — de ahí el
+   `padding-block-start` de 12px. Gap de 4px entre "Hace" y el valor.
+   No hace wrap. */
+.toast__time {
+  flex-shrink: 0;
+  display: flex;
+  gap: var(--spacing-4);
+  width: 6.25rem; /* 100px */
+  padding-block-start: var(--spacing-12);
+  overflow: hidden;
+  color: var(--toast-typography-secondary);
+  font-size: var(--typography-size-14);
+  line-height: var(--typography-line-height-1-5);
+  letter-spacing: var(--typography-letter-spacing-3);
+  white-space: nowrap;
+}
+
+/* `ToastBody`: mismo padding de 8px que el label. A diferencia del
+   título y del tiempo, SÍ permite múltiples líneas (§6). */
+.toast__body {
+  display: block;
+  padding: var(--spacing-8);
+  font-weight: var(--typography-weight-regular);
+  font-size: var(--typography-size-14);
+  line-height: var(--typography-line-height-1-5);
+  letter-spacing: var(--typography-letter-spacing-3);
+}
+
+/* `TrailingContent` mide 36×36: el ícono de 20 más 8px de padding por
+   lado. Queda por debajo del mínimo táctil recomendado de 44×44 — está
+   anotado en docs/Toast.md §5 como limitación del diseño, no se corrige
+   unilateralmente. */
+.toast__trailing {
+  flex-shrink: 0;
+  display: grid;
+  place-items: center;
+  padding: var(--spacing-8);
+}
+
+/* `ToastFooter`: alto fijo de 40px con los CTA alineados a la derecha y
+   8px de padding horizontal. */
+.toast__footer {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  flex-shrink: 0;
+  height: var(--spacing-40);
+  padding-inline: var(--spacing-8);
+}
+
+/* El gap de 16px de `ToastCTA` es el ÚNICO valor del componente
+   explícitamente vinculado a `spacing/16px` en Figma. */
+.toast__cta {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: var(--spacing-16);
+}
+
+/* — Estados semánticos — §8: lo único que cambia es el color del ícono. */
+.toast--negative { --toast-icon-color: var(--toast-icon-error); }
+.toast--positive { --toast-icon-color: var(--toast-icon-success); }
+.toast--warning { --toast-icon-color: var(--toast-icon-warning); }
+.toast--informative { --toast-icon-color: var(--toast-icon-informative); }
+.toast--message { --toast-icon-color: var(--toast-icon-default); }
+
+/* Alias declarados sobre el selector del componente, no en `:root`: un
+   `var()` dentro de una custom property se resuelve donde está declarada
+   y el valor se hereda fijo. Ver Quick start/Quick Start.md §10. */
+
+.toast {
+  --toast-typography-primary: var(--typography-primary);
+}
+
+/* Alias que cambian por modo, sobre el selector del componente: un
+   `var()` en una custom property se resuelve donde está declarada. Ver
+   Quick start/Quick Start.md §10. */
+
+.toast {
+  --toast-typography-secondary: var(--typography-secondary);
+}

@@ -1,0 +1,318 @@
+/* ===================================================================
+   AUREAL — Error State / Empty State
+   Specs: componentes/error-state-especificacion.md (Figma 2616:92679)
+          componentes/empty-state-especificacion.md (Figma 17869:2337)
+
+   Los dos specs describen el mismo layout — mismas dimensiones por
+   tamaño, mismo layout, mismos botones — y solo cambia el set de
+   ilustraciones y el propósito semántico. Por eso comparten esta misma
+   hoja de estilos con las clases `.state-screen*`, aunque a pedido
+   explícito ErrorState (src/components/ui/ErrorState.jsx) y EmptyState
+   (src/components/ui/EmptyState.jsx) ahora son dos componentes
+   separados, cada uno en su propio archivo, en vez de un único
+   componente con una prop de variante.
+
+   Reutiliza Button (§7.1 / §5.1).
+   =================================================================== */
+
+/* ===================================================================
+   TOKENS — uno por modo, tal cual las tablas `error screen` y
+   `empty state`, que son idénticas entre sí:
+
+     Variable     darkMode         lightMode
+     background   color/blue/800   color/neutral/60
+     typography   primary          primary
+
+   ⚠️ DESVIACIÓN DELIBERADA: el fondo va `transparent`, no el color de la
+   tabla.
+
+   Error State y Empty State casi nunca ocupan una pantalla entera: van
+   adentro de una tabla sin filas, de una Card, de un Drawer, de un
+   Modal. Con fondo propio aparecía un rectángulo blue-800 —o neutral-60—
+   recortado encima de la superficie del contenedor, que casi nunca es
+   del mismo color. Transparente se integra con cualquiera: la pantalla
+   de estado aporta ilustración y texto, y el fondo lo pone quien la
+   contiene.
+
+   El token se mantiene declarado por si una pantalla necesita pintarlo:
+   basta con reasignarlo en el contenedor.
+
+   Las ilustraciones ya eran transparentes —ninguno de los doce SVG trae
+   un `<rect>` de fondo— y además siguen al tema, porque sus cuatro
+   colores son el grupo `image`. Ver Ilustracion.jsx.
+   =================================================================== */
+
+/* `loadingScreen/icon` es blue/600 en LOS DOS modos (tabla de variables
+   del componente). ⚠️ Corregido: en claro iba neutral-200, que sobre el
+   fondo neutral-60 daba 1,52:1 — el anillo casi no se veía. blue-600 da
+   9,61:1.
+
+   `--loading-screen-accent` es el tramo que gira del stand-in. No tiene
+   variable propia en Figma (el loader real es una ilustración): toma el
+   acento del kit, `accent/default` — teal/500 en oscuro, teal/600 en
+   claro. ⚠️ Corregido: estaba como teal-500 directo en la regla, fijo en
+   el valor oscuro, y en claro daba 2,36:1 sobre neutral-60 (teal-600:
+   3,84). */
+:root,
+[data-theme='light'] {
+  --state-screen-background: transparent;
+  --loading-screen-background: var(--color-neutral-60);
+  --loading-screen-icon: var(--color-blue-600);
+  --loading-screen-accent: var(--color-teal-600);
+}
+
+[data-theme='dark'] {
+  --state-screen-background: transparent;
+  --loading-screen-background: var(--color-blue-800);
+  --loading-screen-icon: var(--color-blue-600);
+  --loading-screen-accent: var(--color-teal-500);
+}
+
+.state-screen {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: var(--spacing-24);
+  /* §1: todo centrado, horizontal y verticalmente. */
+  text-align: center;
+  background-color: var(--state-screen-background);
+  color: var(--state-screen-typography);
+  font-family: var(--typography-family-lato);
+}
+
+/* §2: `Orientation` NO cambia la dirección del layout interno — siempre
+   es una columna. Describe la proporción del bloque en la página. */
+.state-screen--l {
+  max-width: 106rem; /* 1696px */
+  min-height: 57.5rem; /* 920px */
+  /* docs/Error State.md: gap raíz de L confirmado en vivo = 32px, no los
+     24px de la regla base que comparten M/S/M-vertical. */
+  gap: var(--spacing-32);
+}
+
+.state-screen--m {
+  max-width: 75.0625rem; /* 1201px */
+  min-height: 27.75rem; /* 444px */
+}
+
+.state-screen--s {
+  max-width: 52rem; /* 832px */
+  min-height: 27.75rem; /* 444px */
+}
+
+.state-screen--xs {
+  max-width: 25rem; /* 400px */
+  min-height: 17rem; /* 272px */
+  /* docs/Error State.md: gap raíz de XS confirmado en vivo = 20px, no
+     16px. */
+  gap: var(--spacing-20);
+}
+
+.state-screen--m-vertical {
+  max-width: 43rem; /* 688px */
+  min-height: 50rem; /* 800px */
+}
+
+/* — Ilustración — §5.
+   Assets vectoriales multicolor que hay que exportar de Figma; no se
+   pueden reconstruir por especificación. Acá va el marco con las
+   proporciones correctas por tamaño. */
+.state-screen__illustration {
+  display: grid;
+  place-items: center;
+  flex-shrink: 0;
+}
+
+.state-screen__illustration img {
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+}
+
+.state-screen--l .state-screen__illustration {
+  width: 15rem; /* 240px */
+  height: 11rem; /* 176px */
+}
+
+/* docs/Error State.md: M y S NO comparten tamaño de ilustración como
+   asumía esta regla combinada (200×147px para ambos) — verificado en
+   vivo, M mide 180×132px (igual que M-vertical) y S mide 150×110px. */
+.state-screen--m .state-screen__illustration {
+  width: 11.25rem; /* 180px */
+  height: 8.25rem; /* 132px */
+}
+
+.state-screen--s .state-screen__illustration {
+  width: 9.375rem; /* 150px */
+  height: 6.875rem; /* 110px */
+}
+
+.state-screen--m-vertical .state-screen__illustration {
+  width: 11.25rem; /* 180px */
+  height: 8.25rem; /* 132px */
+}
+
+.state-screen--xs .state-screen__illustration {
+  width: 6.875rem; /* 110px */
+  height: 5.0625rem; /* 81px */
+}
+
+.state-screen__content {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: var(--spacing-24);
+}
+
+/* docs/Error State.md: el ancho del bloque de texto+botones varía mucho
+   por tamaño, verificado en vivo — no es un valor fijo de 544px como
+   tenía esta regla antes (que además no coincidía con ninguno de los 5
+   tamaños reales). */
+.state-screen--l .state-screen__content { max-width: 76.875rem; } /* 1230px */
+.state-screen--m .state-screen__content { max-width: 57.5rem; } /* 920px */
+.state-screen--s .state-screen__content { max-width: 43.75rem; } /* 700px */
+.state-screen--xs .state-screen__content { max-width: 21.25rem; } /* 340px */
+.state-screen--m-vertical .state-screen__content { max-width: 35rem; } /* 560px */
+
+.state-screen__header {
+  display: flex;
+  flex-direction: column;
+  gap: var(--spacing-8);
+}
+
+/* — Tipografía — §3: escala con el tamaño. */
+.state-screen__title {
+  font-family: var(--typography-family-montserrat);
+  font-weight: var(--typography-weight-medium);
+  line-height: var(--typography-line-height-1-5);
+}
+
+.state-screen__description {
+  font-weight: var(--typography-weight-regular);
+  line-height: var(--typography-line-height-1-5);
+  letter-spacing: var(--typography-letter-spacing-3);
+}
+
+/* docs/Error State.md: escala tipográfica corregida contra los 5 symbols
+   verificados en vivo. Solo L (24/16) ya era correcto — M, S y XS tenían
+   el título un paso más grande de lo real en cada caso (20→18, 18→16,
+   14→12); la descripción ya era correcta en los 5 tamaños. */
+.state-screen--l .state-screen__title { font-size: var(--typography-size-24); }
+.state-screen--l .state-screen__description { font-size: var(--typography-size-16); }
+
+.state-screen--m .state-screen__title,
+.state-screen--m-vertical .state-screen__title { font-size: var(--typography-size-18); }
+.state-screen--m .state-screen__description,
+.state-screen--m-vertical .state-screen__description { font-size: var(--typography-size-14); }
+
+.state-screen--s .state-screen__title { font-size: var(--typography-size-16); }
+.state-screen--s .state-screen__description { font-size: var(--typography-size-14); }
+
+.state-screen--xs .state-screen__title { font-size: var(--typography-size-12); }
+.state-screen--xs .state-screen__description { font-size: var(--typography-size-12); }
+
+/* — Botones — §4: 2 en L/M/S/M-vertical, 1 solo primary en XS. */
+.state-screen__buttons {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--spacing-16);
+}
+
+/* ===================================================================
+   AUREAL — Loading Screen
+   Spec: componentes/loading-screen-especificacion.md (Figma 14182:6008)
+
+   Comparte el patrón de layout de Error State y Empty State —1696×920px,
+   contenido centrado— pero más simple: sin botones y sin variantes de
+   tamaño documentadas (§4.3).
+   =================================================================== */
+
+/* El fondo y el ícono del loader se declaran por modo arriba (claro:
+   neutral-60 y blue-600; oscuro: blue-800 y blue-600) y el texto con
+   el alias de `.loading-screen`. Acá había un `:root` repetido con los
+   valores del oscuro que, por venir después, PISABA el claro: en modo
+   claro la pantalla de carga quedaba blue-800 con texto blue-900. Se
+   eliminó.
+
+   §2: el color del loader es #274071 fijo, sin token semántico. El spec
+   pide confirmar si debería tokenizarse como loadingScreen/icon. */
+
+.loading-screen {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: var(--spacing-32);
+  width: 100%;
+  max-width: 106rem; /* 1696px */
+  min-height: 57.5rem; /* 920px */
+  background-color: var(--loading-screen-background);
+  color: var(--loading-screen-typography);
+  text-align: center;
+}
+
+/* docs/Loading screen.md: verificado en vivo (nodo 2645:112206) — el
+   texto es Montserrat Medium 32px/48/0,8px, no Lato Regular 16px como
+   tenía esta regla antes (nunca se había confirmado contra Figma). El
+   padding gigante (px-597 py-176) que trae el nodo real es un artefacto
+   de cómo Figma centra manualmente el contenido dentro del frame de
+   1696×920 — no se replica: el `justify-content/align-items: center` de
+   `.loading-screen` ya logra el mismo resultado. */
+.loading-screen p {
+  margin: 0;
+  font-family: var(--typography-family-montserrat);
+  font-weight: var(--typography-weight-medium);
+  font-size: var(--typography-size-32);
+  line-height: var(--typography-line-height-1-5);
+  letter-spacing: var(--typography-letter-spacing-8);
+}
+
+.loading-screen__animation {
+  display: grid;
+  place-items: center;
+  width: 12.5rem; /* 200×200px */
+  height: 12.5rem;
+}
+
+/* §4.1: el loader real hay que exportarlo como Lottie o SVG animado, no
+   reconstruir los 30 paths a mano. Este es un stand-in con el color y el
+   tamaño correctos. */
+.loading-screen__spinner {
+  width: 100%;
+  height: 100%;
+  border: var(--border-weight-4) var(--border-style-solid) var(--loading-screen-icon);
+  border-block-start-color: var(--loading-screen-accent);
+  border-radius: var(--radius-size-9999);
+  animation: loading-screen-spin 1200ms linear infinite;
+}
+
+@keyframes loading-screen-spin {
+  to { rotate: 360deg; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .loading-screen__spinner { animation: none; }
+}
+
+/* ⚠️ Estos alias se declaran acá, sobre el selector del componente, y no
+   en el bloque `:root` / `[data-theme]`.
+
+   Un `var()` dentro de una custom property se sustituye en el elemento
+   donde está DECLARADA, y el valor ya resuelto se hereda fijo hacia
+   abajo. Declarado en `:root`, `var(--typography-primary)` quedaba
+   congelado en el valor del tema de la página — y adentro de una isla
+   oscura (Panel, Combo Box, FAQs Panel…), que fija su propio juego de
+   tokens, el texto salía blue-900 sobre blue-800: ilegible.
+
+   Declarado sobre el componente, se resuelve con lo que el componente
+   hereda, que es lo correcto esté donde esté. */
+
+.state-screen {
+  --state-screen-typography: var(--typography-primary);
+}
+
+.loading-screen {
+  --loading-screen-typography: var(--typography-primary);
+}

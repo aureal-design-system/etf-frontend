@@ -1,0 +1,100 @@
+/* ===================================================================
+   AUREAL — Slider
+   Spec: componentes/avatar-especificacion.md §5
+   Node: 5515:6854
+
+   Selección de un valor dentro de un rango. Rail de 8px, thumb de 18px.
+   Se apoya en <input type="range"> para no reimplementar drag, teclado
+   ni accesibilidad.
+   =================================================================== */
+
+/* ===================================================================
+   TOKENS — la tabla sólo mueve el riel entre modos:
+
+     Variable              darkMode          lightMode
+     slider/filled track   color/teal/500    color/teal/500
+     slider/rail           color/neutral/50  color/neutral/150
+     slider/thumb          color/teal/500    color/teal/500
+
+   ⚠️ Desvío de la tabla en claro (WCAG 1.4.11, 3:1; Quick Start §10.6):
+     riel            neutral/150 → neutral/500   1,24 → 3,72 sobre neutral-60
+     thumb y relleno teal/500    → teal/600      2,36 → 3,84
+   El thumb (18px) sobresale del riel (8px), así que se recorta contra el
+   fondo de la pantalla. En oscuro no cambia nada (riel 15,6, teal 6,34).
+   =================================================================== */
+
+:root,
+[data-theme='light'] {
+  --slider-rail: var(--color-neutral-500);
+  --slider-filled-track: var(--color-teal-600);
+  --slider-thumb: var(--color-teal-600);
+}
+
+[data-theme='dark'] {
+  --slider-rail: var(--color-neutral-50);
+  --slider-filled-track: var(--color-teal-500);
+  --slider-thumb: var(--color-teal-500);
+}
+
+.slider {
+  display: flex;
+  flex-direction: column;
+  /* Corregido: 12px, no 4px — spacing/12px es el único valor de spacing
+     presente en el nodo; no hay drill-down puntual que confirme el
+     elemento exacto, pero 4px no aparece en ningún lado de la consulta. */
+  gap: var(--spacing-12);
+}
+
+.slider__label {
+  font-family: var(--typography-family-lato);
+  font-weight: var(--typography-weight-semibold);
+  font-size: var(--typography-size-14);
+  line-height: var(--typography-line-height-1-5);
+  letter-spacing: var(--typography-letter-spacing-3);
+  /* Texto primario del tema. Era neutral-50 fijo: blanco sobre fondo
+     claro, 1,04:1. */
+  color: var(--typography-primary);
+}
+
+.slider__input {
+  -webkit-appearance: none;
+  appearance: none;
+  width: 100%;
+  height: var(--spacing-8);
+  margin: 0;
+  /* Corregido: radius/sizes/20px confirmado en vivo, no 10px adivinado. */
+  border-radius: var(--radius-size-20);
+  /* El relleno se dibuja con un gradiente hasta el valor actual, que el
+     componente pasa como --slider-progress. */
+  background: linear-gradient(
+      to right,
+      var(--slider-filled-track) 0 var(--slider-progress, 50%),
+      var(--slider-rail) var(--slider-progress, 50%) 100%
+    );
+  cursor: pointer;
+}
+
+.slider__input::-webkit-slider-thumb {
+  -webkit-appearance: none;
+  appearance: none;
+  width: 1.125rem; /* 18px */
+  height: 1.125rem;
+  border: none;
+  border-radius: var(--radius-size-9999);
+  background-color: var(--slider-thumb);
+  cursor: grab;
+}
+
+.slider__input::-moz-range-thumb {
+  width: 1.125rem;
+  height: 1.125rem;
+  border: none;
+  border-radius: var(--radius-size-9999);
+  background-color: var(--slider-thumb);
+  cursor: grab;
+}
+
+.slider__input:focus-visible {
+  outline: var(--focus-ring-width) var(--border-style-solid) var(--focus-ring-color);
+  outline-offset: var(--focus-ring-offset);
+}

@@ -1,0 +1,211 @@
+/* ===================================================================
+   AUREAL — Pagination
+   Spec: componentes/table-system-especificacion.md §9
+   Figma: `Pagination` 3267:35275 (lo envuelve `TablePagination`
+   3633:23012, cuyo fondo y radio viven en table.css)
+
+   Molécula suelta, no una parte privada de la tabla: la tabla es su
+   consumidor principal, pero una grilla de cards o un listado paginado
+   la usan igual. Por eso el fondo NO está acá — lo pone quien la
+   contiene.
+
+   Del frame (`TablePagination` 3633:23012, leído en vivo 2026-10-19):
+   16px entre los grupos (« ‹ · números · › »), los números PEGADOS
+   entre sí (sin gap), cada uno de 24×24 con radio 4px, tipografía
+   `lato/14px/regular` sobre `pagination/typography/default`, flechas de
+   16px (`icons/size/16px`) y el corte como ícono de 20px.
+   ⚠️ Corregido: el spec §9.2 decía "gap de 16px entre números" y así
+   estaba; el frame los apila sin separación.
+   =================================================================== */
+
+/* ===================================================================
+   TOKENS — uno por modo, tal cual la tabla de variables del componente
+
+     Variable                 darkMode           lightMode
+     pagination/background    color/blue/600     color/lightBlue/200
+     pagination/typography/default  selection/default (los dos modos)
+     pagination/typography/hover    selection/hover
+     pagination/typography/active   selection/active
+     pagination/typography/disabled secondary
+
+   `background` es el de la página activa. Confirmado en vivo sobre
+   3633:23012 (`get_variable_defs`): `pagination/background` #274071
+   (blue-600) y `pagination/typography/active` #8fadf2 (blue-300).
+   ⚠️ Corregido: `pagination/border` no aparece en el frame (los números
+   no tienen contorno) y el hover no pinta fondo, es el Glow level 2:
+   se quitaron el borde, `--pagination-border` y
+   `--pagination-background-hover`, que no tienen token en Figma.
+   =================================================================== */
+
+:root,
+[data-theme='light'] {
+  --pagination-background-active: var(--color-lightblue-200);
+}
+
+[data-theme='dark'] {
+  --pagination-background-active: var(--color-blue-600);
+}
+
+.pagination {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: var(--spacing-16);
+  color: var(--pagination-typography-default);
+  font-family: var(--typography-family-lato);
+}
+
+/* ControlPages: « ‹ · números · › », 16px entre grupos. */
+.pagination__controls {
+  display: flex;
+  align-items: center;
+  gap: var(--spacing-16);
+}
+
+/* `Pages`: los números y el corte van pegados, sin gap. */
+.pagination__pages {
+  display: flex;
+  align-items: center;
+}
+
+/* — Número de página — 24×24 con radio 4, Lato 14 regular. */
+.pagination__page {
+  display: grid;
+  place-items: center;
+  min-width: var(--spacing-24);
+  height: var(--spacing-24);
+  padding-inline: var(--spacing-4);
+  border: none;
+  border-radius: var(--radius-size-4);
+  background: none;
+  color: var(--pagination-typography-default);
+  font-family: inherit;
+  font-weight: var(--typography-weight-regular);
+  font-size: var(--typography-size-14);
+  line-height: var(--typography-line-height-1-5);
+  letter-spacing: var(--typography-letter-spacing-3);
+  cursor: pointer;
+  transition: filter var(--motion-fast), color var(--motion-fast);
+}
+
+/* Hover: Glow level 2 sobre el número, sin fondo (frame 3633:23012). */
+.pagination__page:hover:not(.pagination__page--active) {
+  filter: var(--glow-level-2-filter-half);
+}
+
+.pagination__page--active {
+  background-color: var(--pagination-background-active);
+  color: var(--pagination-typography-active);
+  cursor: default;
+}
+
+/* El corte de la ventana de páginas: el ícono de 20px del frame. No es
+   interactivo: es un `span` con aria-hidden, así que no recibe foco. */
+.pagination__gap {
+  display: grid;
+  place-items: center;
+  width: var(--icons-size-20);
+  height: var(--icons-size-20);
+  color: var(--pagination-typography-default);
+  user-select: none;
+}
+
+/* — Flechas de navegación — 16px de ícono en una caja de 24, para que
+     el área de click iguale a la de los números. */
+.pagination__control {
+  display: grid;
+  place-items: center;
+  width: var(--spacing-24);
+  height: var(--spacing-24);
+  padding: var(--spacing-4);
+  border: none;
+  border-radius: var(--radius-size-4);
+  background: none;
+  color: var(--pagination-typography-default);
+  cursor: pointer;
+  transition: filter var(--motion-fast), opacity var(--motion-fast);
+}
+
+.pagination__control > svg {
+  width: var(--icons-size-16);
+  height: var(--icons-size-16);
+}
+
+/* Glow level 2, el mismo tratamiento de hover que el Action Icon: son
+   íconos sueltos sin fondo, así que el halo sigue el trazo. */
+.pagination__control:hover:not(:disabled) {
+  filter: var(--glow-level-2-filter);
+}
+
+.pagination__control:active:not(:disabled) {
+  filter: none;
+}
+
+/* Deshabilitado en los extremos: primera/anterior en la página 1,
+   siguiente/última en la última. Se atenúa en vez de desaparecer para
+   que la fila de controles no cambie de ancho al paginar. */
+.pagination__control:disabled {
+  opacity: 0.4;
+  cursor: not-allowed;
+  filter: none;
+}
+
+.pagination__page:focus-visible,
+.pagination__control:focus-visible {
+  outline: var(--focus-ring-width) var(--border-style-solid) var(--focus-ring-color);
+  outline-offset: var(--focus-ring-offset);
+}
+
+/* Contador de la variante `simple`, que no numera las páginas. */
+.pagination__counter {
+  font-weight: var(--typography-weight-regular);
+  font-size: var(--typography-size-14);
+  line-height: var(--typography-line-height-1-5);
+  letter-spacing: var(--typography-letter-spacing-3);
+  white-space: nowrap;
+}
+
+/* GroupPages: el rango visible sobre el total, debajo de los controles. */
+.pagination__range {
+  margin: 0;
+  color: var(--pagination-typography-default);
+  font-weight: var(--typography-weight-regular);
+  font-size: var(--typography-size-14);
+  line-height: var(--typography-line-height-1-5);
+  letter-spacing: var(--typography-letter-spacing-3);
+}
+
+/* Alias declarados sobre el selector del componente, no en `:root`: un
+   `var()` dentro de una custom property se resuelve donde está declarada
+   y el valor se hereda fijo. Ver Quick start/Quick Start.md §10. */
+
+.pagination {
+  --pagination-typography-default: var(--selection-default);
+  --pagination-typography-hover: var(--selection-hover);
+}
+
+
+/* Los estados de tipografía de hover y disabled. */
+.pagination__page:hover:not(:disabled):not(.pagination__page--active) {
+  color: var(--pagination-typography-hover);
+}
+
+.pagination__page:disabled,
+.pagination__control:disabled {
+  color: var(--pagination-typography-disabled);
+}
+
+/* Alias que cambian por modo, sobre el selector del componente: un
+   `var()` en una custom property se resuelve donde está declarada. Ver
+   Quick start/Quick Start.md §10. */
+
+.pagination {
+  --pagination-typography-disabled: var(--typography-secondary);
+}
+
+/* `selection/active` cambia por modo, así que va sobre el selector
+   del componente — ver Quick start/Quick Start.md §10. */
+
+.pagination {
+  --pagination-typography-active: var(--selection-active);
+}

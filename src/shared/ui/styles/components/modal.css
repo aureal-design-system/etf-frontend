@@ -1,0 +1,341 @@
+/* ===================================================================
+   AUREAL — Modal
+   Spec: componentes/modal-especificacion.md (Figma 2893:5354)
+
+   Cuatro tamaños. Los tipos de feedback (success, error, warning) solo
+   existen en S; M, L y XL solo tienen `default`.
+
+   Reutiliza Button, Link y Scrollbar (§9.1), y se usa junto con Backdrop.
+
+   Debajo de S (< 1280, fuera del alcance del kit) se agregó el mínimo de
+   mobile usable: el alto mínimo de cada tamaño no pasa el alto visible
+   (ver el bloque después de los tamaños).
+   =================================================================== */
+
+/* ===================================================================
+   TOKENS — uno por modo, tal cual la tabla de variables del componente
+
+     Variable                   darkMode          lightMode
+     modal/background           color/blue/800    color/neutral/60
+     modal/icon                 color/neutral/50  color/blue/900
+     modal/typography/primary   primary           primary
+     modal/typography/secondary secondary         secondary
+
+   ⚠️ Corregido dos veces: el Modal deja de ser una isla oscura —tiene
+   variante clara real— y su `typography/secondary` era neutral/400
+   cuando el alias `secondary` es neutral/500.
+   =================================================================== */
+
+:root,
+[data-theme='light'] {
+  --modal-background: var(--color-neutral-60);
+  --modal-icon: var(--color-blue-900);
+  /* La sombra que separa el pie de L / XL: `elevations/shadow/color`. */
+  --modal-footer-sombra: var(--opacities-neutral-900-25);
+}
+
+[data-theme='dark'] {
+  --modal-background: var(--color-blue-800);
+  --modal-icon: var(--color-neutral-50);
+  --modal-footer-sombra: var(--opacities-blue-900-50);
+}
+
+:root {
+}
+
+.modal {
+
+  position: fixed;
+  top: 50%;
+  left: 50%;
+  translate: -50% -50%;
+  z-index: 41;
+  display: flex;
+  flex-direction: column;
+  max-width: calc(100vw - var(--spacing-32));
+  max-height: calc(100vh - var(--spacing-32));
+  border-radius: var(--radius-size-12);
+  background-color: var(--modal-background);
+  color: var(--modal-typography-primary);
+  font-family: var(--typography-family-lato);
+  font-size: var(--typography-size-14);
+  line-height: var(--typography-line-height-1-5);
+  letter-spacing: var(--typography-letter-spacing-3);
+  /* docs/Modal.md §2: verificado en vivo en los 4 tamaños (S/M/L/XL) —
+     es literalmente Glow/Level 3 (blur 8/16/26px, #fdfdfd @ 25%), no la
+     sombra oscura --unknown-shadow que tenía esta regla antes. */
+  box-shadow: var(--glow-level-3);
+}
+
+.modal--static {
+  position: static;
+  translate: none;
+  max-height: none;
+}
+
+/* — Tamaños — §3 a §7 */
+.modal--s { width: 25rem; min-height: 16.25rem; padding: var(--spacing-20); }
+.modal--m { width: 43rem; min-height: 31.25rem; padding: var(--spacing-20); }
+.modal--l { width: 52rem; min-height: 41rem; }
+.modal--xl { width: 88rem; min-height: 57.5rem; }
+
+/* Utilidad: para contenido liviano (ej. el Carrusel expandido) que no
+   necesita el alto mínimo pensado para modales con ilustración/footer. */
+.modal--compact.modal--l,
+.modal--compact.modal--xl {
+  min-height: 0;
+}
+
+/* Debajo de S (< 1280): fuera del alcance del kit — Quick start/Quick
+   Start.md §11.1 y §11.10. Mínimo de mobile usable, no una variante de
+   Figma. El ancho ya se ajusta (`max-width`), pero el alto mínimo de
+   cada tamaño ganaba sobre `max-height` (en CSS el mínimo manda): un XL
+   (920) en una pantalla de 844, o un L (656) en un teléfono acostado,
+   salía de la pantalla con el header y los botones fuera de alcance.
+   Ahora el mínimo nunca pasa el alto visible y el cuerpo scrollea.
+   `dvh`: el alto real, sin la barra del navegador del teléfono. Literal:
+   las custom properties no funcionan en la condición de @media. */
+@media (width < 80rem) {
+  .modal {
+    max-height: calc(100dvh - var(--spacing-32));
+  }
+
+  .modal--s { min-height: min(16.25rem, calc(100dvh - var(--spacing-32))); }
+  .modal--m { min-height: min(31.25rem, calc(100dvh - var(--spacing-32))); }
+  .modal--l { min-height: min(41rem, calc(100dvh - var(--spacing-32))); }
+  .modal--xl { min-height: min(57.5rem, calc(100dvh - var(--spacing-32))); }
+}
+
+.modal__header {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: var(--spacing-16);
+}
+
+.modal__titles {
+  display: flex;
+  flex-direction: column;
+  gap: var(--spacing-4);
+  min-width: 0;
+}
+
+.modal__title-row {
+  display: flex;
+  align-items: center;
+  gap: var(--spacing-16);
+}
+
+/* docs/Modal.md §2: ícono junto al título, presente en S y M por default
+   real de Figma (ausente en L/XL). 24px, hereda color del texto. */
+.modal__title-icon {
+  display: grid;
+  place-items: center;
+  flex-shrink: 0;
+  width: var(--icons-size-24);
+  height: var(--icons-size-24);
+  color: var(--modal-icon);
+}
+
+.modal__title {
+  font-family: var(--typography-family-montserrat);
+  font-weight: var(--typography-weight-semibold);
+  font-size: var(--typography-size-18);
+  line-height: var(--typography-line-height-1-5);
+  letter-spacing: var(--typography-letter-spacing-4);
+}
+
+/* §6: L y XL agregan un subtítulo bajo el título. */
+.modal__subtitle {
+  font-weight: var(--typography-weight-regular);
+  font-size: var(--typography-size-14);
+  color: var(--modal-typography-secondary);
+}
+
+/* docs/Modal.md §3: XL es el único tamaño con el título en Montserrat
+   Semibold 24px/36/0.6 — S, M y L comparten los 18px de la regla base. */
+.modal--xl .modal__title {
+  font-size: var(--typography-size-24);
+  line-height: var(--typography-line-height-1-5);
+  letter-spacing: var(--typography-letter-spacing-6);
+}
+
+.modal__top-icons {
+  display: flex;
+  align-items: center;
+  gap: var(--spacing-8);
+  flex-shrink: 0;
+}
+
+.modal__body {
+  flex: 1;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  gap: var(--spacing-16);
+  padding-block: var(--spacing-16);
+}
+
+/* docs/Modal.md §3: verificado en vivo (nodos L 13467:3751, XL 6286:7491)
+   — el padding real no es simétrico 20px como se asumía. L: pt/px 32px
+   sin padding propio (el hueco con el body sale de un gap de 20px, acá
+   aproximado con el padding-block-start del body). XL: 32px en las 4
+   direcciones del TopSection, sin gap adicional. Ambos reservan el lado
+   derecho para el scrollbar (padding-inline-end: 0), en vez de los 20px
+   simétricos que tenía esta regla antes. */
+.modal--l .modal__body {
+  padding-block: var(--spacing-20);
+  padding-inline-start: var(--spacing-32);
+  padding-inline-end: 0;
+  overflow-y: auto;
+}
+
+.modal--xl .modal__body {
+  padding-block-start: 0;
+  padding-block-end: var(--spacing-20);
+  padding-inline-start: var(--spacing-32);
+  padding-inline-end: 0;
+  overflow-y: auto;
+}
+
+.modal--l .modal__header {
+  padding: var(--spacing-32) var(--spacing-32) 0;
+}
+
+.modal--xl .modal__header {
+  padding: var(--spacing-32);
+}
+
+.modal__footer {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: var(--spacing-16);
+}
+
+/* docs/Modal.md §3: en Figma el footer de L/XL NO tiene un Divider —
+   la separación visual es un drop-shadow hacia arriba (offset -4px,
+   blur 2px, color blue-900 @ 50%), confirmado en vivo en ambos nodos.
+   Reemplaza el border-block-start que había acá antes (no existe en el
+   archivo fuente). L además es de alto fijo 64px con padding asimétrico
+   (32px a la izquierda, 16px a la derecha); XL es simétrico (32px) y
+   alinea las acciones en los extremos (patrón de paginador
+   "Anterior"/"Siguiente", no de flex-end).
+
+   ⚠️ Corregido: el color de la sombra iba fijo (blue-900 @ 50%, el valor
+   oscuro de `elevations/shadow/color`). En claro dejaba una mancha azul
+   oscura sobre los botones del pie; ahora sale de `--modal-footer-sombra`
+   (neutral-900 @ 25% en claro), y el oscuro queda igual. */
+.modal--l .modal__footer {
+  height: 4rem;
+  padding: 0 var(--spacing-16) 0 var(--spacing-32);
+  filter: drop-shadow(0 -0.25rem 0.125rem var(--modal-footer-sombra));
+}
+
+.modal--xl .modal__footer {
+  padding: var(--spacing-16) var(--spacing-32);
+  justify-content: space-between;
+  filter: drop-shadow(0 -0.25rem 0.125rem var(--modal-footer-sombra));
+}
+
+/* — Tipos de feedback — §3.2: solo en S, con layout centrado. */
+.modal--feedback {
+  align-items: center;
+  text-align: center;
+  gap: var(--spacing-16);
+}
+
+/* El pie NO se centra: ocupa todo el ancho y sus botones van a la
+   derecha, como en el resto de los tamaños. Con el `align-items: center`
+   de arriba el pie se achicaba a sus botones y quedaba al medio.
+   Referencia: «Confirmar baja de orden» (ETF — Wireframes en alta,
+   2173:63383), una instancia de Modal S warning con «Volver» y «Dar de
+   baja» alineados a la derecha. */
+.modal--feedback .modal__footer {
+  align-self: stretch;
+}
+
+.modal--feedback .modal__close {
+  position: absolute;
+  top: var(--spacing-20);
+  right: var(--spacing-20);
+}
+
+/* docs/Modal.md §4: _Modal Illustrations verificado en vivo en los 3
+   estados (success/error/warning) = 87×64px exacto (el spec previo no
+   había relevado la medida; no es un cuadrado de 72×72 como se asumía). */
+.modal__illustration {
+  display: grid;
+  place-items: center;
+  width: 5.4375rem; /* 87px */
+  height: 4rem; /* 64px */
+}
+
+.modal__illustration img {
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+}
+
+/* ⚠️ Estos alias se declaran acá, sobre el selector del componente, y no
+   en el bloque `:root` / `[data-theme]`.
+
+   Un `var()` dentro de una custom property se sustituye en el elemento
+   donde está DECLARADA, y el valor ya resuelto se hereda fijo hacia
+   abajo. Declarado en `:root`, `var(--typography-primary)` quedaba
+   congelado en el valor del tema de la página — y adentro de una isla
+   oscura (Panel, Combo Box, FAQs Panel…), que fija su propio juego de
+   tokens, el texto salía blue-900 sobre blue-800: ilegible.
+
+   Declarado sobre el componente, se resuelve con lo que el componente
+   hereda, que es lo correcto esté donde esté. */
+
+.modal {
+  --modal-typography-primary: var(--typography-primary);
+}
+
+/* Alias que cambian por modo, sobre el selector del componente: un
+   `var()` en una custom property se resuelve donde está declarada. Ver
+   Quick start/Quick Start.md §10. */
+
+.modal {
+  --modal-typography-secondary: var(--typography-secondary);
+}
+
+/* ===================================================================
+   ENTRADA Y SALIDA — checklist de conformidad (Modal XL & Backdrop)
+
+     apertura  opacity 0→1, translateY 8→0px, scale 0,99→1
+               motion.base (320ms) · ease.decelerate
+     cierre    opacity 1→0, translateY 0→8px, scale 1→0,99
+               motion.fast (200ms) · ease.accelerate
+
+   Se anima `transform`, que se compone con el `translate: -50% -50%`
+   que centra el modal (son propiedades distintas): el centrado no se
+   toca. La salida la dispara `.modal--saliendo`, que pone useSalida
+   mientras espera para desmontar. Sólo al montar: re-renderizar el
+   modal no la repite.
+   =================================================================== */
+
+.modal {
+  animation: modal-entrar var(--duration-base) var(--ease-decelerate) both;
+}
+
+.modal--saliendo {
+  animation: modal-salir var(--duration-fast) var(--ease-accelerate) both;
+  pointer-events: none;
+}
+
+@keyframes modal-entrar {
+  from {
+    opacity: 0;
+    transform: translateY(0.5rem) scale(0.99);
+  }
+}
+
+@keyframes modal-salir {
+  to {
+    opacity: 0;
+    transform: translateY(0.5rem) scale(0.99);
+  }
+}

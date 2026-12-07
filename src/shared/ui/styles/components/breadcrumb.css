@@ -1,0 +1,195 @@
+/* ===================================================================
+   AUREAL — Breadcrumb
+   Spec: componentes/breadcrumb-especificacion.md (Figma 15071:1719)
+   Implementación fiel a la especificación de Figma (AUREAL 3.0).
+   Los tokens semánticos replican la tabla "tokens semánticos → tokens
+   de paleta" del spec.
+   =================================================================== */
+
+:root {
+  /* Los niveles navegables son Link accent: se enganchan a sus tokens en
+     vez de repetir los valores, así siguen el modo sin duplicar la tabla.
+     Inferencia, no dato de la tabla de variables del Breadcrumb —que sólo
+     tipa `breadcrumb/icon`— pero es el mismo alias `accent/*` que usan
+     Link y Button secondary. */
+
+}
+
+/* El nivel actual es texto primario: blanco en oscuro, blue-900 en claro.
+   ⚠️ Corregido: estaba fijo en neutral-50 y en modo claro quedaba blanco
+   sobre blanco. */
+:root,
+[data-theme='light'] {
+  --breadcrumb-current: var(--color-blue-900);
+  /* Hover y active del nivel navegable: los mismos que el Link accent
+     en claro (más oscuros que `accent/*`, ver link.css). ⚠️ El hover era
+     teal/600, 3,61–4,01:1 sobre las superficies claras: pasa a teal/700
+     (5,21–5,79), como el Link. */
+  --breadcrumb-link-hover: var(--color-teal-700);
+  --breadcrumb-link-active: var(--color-teal-800);
+}
+
+[data-theme='dark'] {
+  --breadcrumb-current: var(--color-neutral-50);
+  --breadcrumb-link-hover: var(--color-teal-300);
+  /* ⚠️ Como el Link: teal/600 daba 3,90:1 sobre blue-800. */
+  --breadcrumb-link-active: var(--color-teal-500);
+}
+
+:root {
+  /* Nivel deshabilitado: `secondary` (neutral/500) en los dos modos, el
+     mismo gris que el Link deshabilitado.
+     ⚠️ Corregido: en claro, el alias global `--selection-disabled`
+     dejaba el nivel blanco sobre blanco (1,26:1); y en oscuro era
+     neutral/100, casi igual al nivel actual (neutral/50) — deshabilitado
+     y actual no se distinguían. */
+  --breadcrumb-link-disabled: var(--color-neutral-500);
+}
+
+/* breadcrumb/icon — confirmado en vivo contra Figma (get_variable_defs,
+   nodo 15071:1719): neutral-50 en oscuro, no neutral-400. La
+   especificación previa no tenía tipado el token del separador y
+   proponía "un color neutro fijo, a confirmar". Ver docs/Breadcrumb.md.
+
+   ⚠️ Corregido: es el único token del componente con valor por modo —
+   blue/900 en claro, donde el blanco era invisible. */
+:root,
+[data-theme='light'] {
+  --breadcrumb-icon: var(--color-blue-900); /* #061533 */
+}
+
+[data-theme='dark'] {
+  --breadcrumb-icon: var(--color-neutral-50); /* #fdfdfd */
+}
+
+.breadcrumb {
+  display: flex;
+  align-items: center;
+  gap: var(--spacing-8);
+  min-height: var(--spacing-32);
+  max-height: var(--spacing-32);
+}
+
+.breadcrumb__list {
+  display: flex;
+  align-items: center;
+  gap: var(--spacing-8);
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  min-width: 0;
+}
+
+.breadcrumb__item {
+  display: flex;
+  align-items: center;
+  gap: var(--spacing-8);
+  min-width: 0;
+}
+
+.breadcrumb__link,
+.breadcrumb__current {
+  display: inline-flex;
+  align-items: center;
+  /* Spec §3: el chip mide 36px de alto y radio 20px, sin fondo visible.
+     Discrepancia conocida con el alto de 32px del contenedor. */
+  min-height: 2.25rem;
+  padding-block: 0.375rem;
+  border-radius: var(--radius-size-20);
+  font-family: var(--typography-family-lato);
+  font-weight: var(--typography-weight-semibold);
+  font-size: var(--typography-size-16);
+  line-height: var(--typography-line-height-1-5);
+  letter-spacing: var(--typography-letter-spacing-3);
+  /* Spec §7.3: truncar con contenido dinámico. */
+  /* Nunca se recorta: el texto envuelve y el contenedor crece. Antes
+     llevaba `text-overflow: ellipsis` y el contenido largo se leía con
+     "…" — ver Quick start/Quick Start.md §12.2. */
+  overflow-wrap: anywhere;
+}
+
+.breadcrumb__link {
+  color: var(--breadcrumb-link-default);
+  text-decoration: none;
+  cursor: pointer;
+  background: none;
+  border: none;
+  transition: color var(--motion-fast);
+}
+
+/* Hover con glow (checklist): el mismo halo de texto que el Link accent
+   (Glow/Level 1 como filter, para que siga las letras). */
+.breadcrumb__link:hover:not(.breadcrumb__link--disabled) {
+  color: var(--breadcrumb-link-hover);
+  filter: var(--glow-level-1-filter);
+}
+/* Con el mismo `:not()` que el hover: sin él, el hover le ganaba por
+   especificidad y el active nunca se veía (siempre se presiona con el
+   mouse encima). */
+.breadcrumb__link:active:not(.breadcrumb__link--disabled) { color: var(--breadcrumb-link-active); }
+
+.breadcrumb__current {
+  /* neutral-50: el spec asume fondo oscuro para el nivel actual. */
+  color: var(--breadcrumb-current);
+  cursor: default;
+}
+
+.breadcrumb__separator {
+  flex-shrink: 0;
+  width: var(--icons-size-16);
+  height: var(--icons-size-16);
+  display: grid;
+  place-items: center;
+  color: var(--breadcrumb-icon);
+}
+
+/* Los niveles navegables son texto accent. Apuntan a `--accent-typography`
+   —teal/700 en claro, teal/500 en oscuro— y no a los tokens del Link:
+   referenciarlos desde acá no funcionaba, porque el Link los declara
+   sobre su propio selector y un Breadcrumb no es un `.link`. Con
+   teal/600 el enlace daba 4.01:1 sobre neutral-50, por debajo de AA.
+   Va sobre el selector porque cambia con el modo.
+
+   ⚠️ Corregido: el hover (teal/600) y el active (teal/800) también
+   estaban acá, fijos en los dos modos. Son el juego claro: en oscuro el
+   active daba 1,67:1 sobre blue-800, oscuro sobre oscuro. Pasaron a los
+   bloques por modo del principio de la hoja. */
+.breadcrumb {
+  --breadcrumb-link-default: var(--accent-typography);
+}
+
+/* Foco visible. El nivel navegable es un enlace y no tenía estado de foco propio: con teclado no se veía dónde estabas. */
+.breadcrumb__link:focus-visible {
+  outline: var(--focus-ring-width) var(--border-style-solid) var(--focus-ring-color);
+  outline-offset: var(--focus-ring-offset);
+  border-radius: var(--radius-size-4);
+}
+
+/* — Agregados del checklist de conformidad — */
+
+/* Ícono opcional antes del texto. */
+.breadcrumb__icon {
+  display: inline-grid;
+  place-items: center;
+  width: var(--icons-size-20);
+  height: var(--icons-size-20);
+  margin-inline-end: var(--spacing-4);
+}
+
+/* Nivel deshabilitado: atenuado y sin interacción. */
+.breadcrumb__link--disabled {
+  color: var(--breadcrumb-link-disabled);
+  cursor: not-allowed;
+}
+
+/* «…» de los niveles colapsados: un botón con el aspecto de un nivel. */
+.breadcrumb__elipsis {
+  border: none;
+  background: none;
+  padding-inline: var(--spacing-4);
+}
+
+.breadcrumb__elipsis:focus-visible {
+  outline: var(--focus-ring-width) var(--border-style-solid) var(--focus-ring-color);
+  outline-offset: var(--focus-ring-offset);
+}

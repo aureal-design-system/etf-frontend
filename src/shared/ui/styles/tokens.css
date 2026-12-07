@@ -1,0 +1,265 @@
+/* ===================================================================
+   AUREAL — tokens de diseño — v1.3
+   Exported: 2026-08-21T13:48:32.047Z
+   Primitivos. No editar a mano: se regenera desde Figma / Token Studio.
+   =================================================================== */
+
+:root {
+  /* ---------------- Colors ---------------- */
+  --color-teal-50: #E6F4F4;
+  --color-teal-100: #C4E6E7;
+  --color-teal-200: #9DDADB;
+  --color-teal-300: #56CCCE;
+  --color-teal-400: #1DC7C9;
+  --color-teal-500: #00B6B8;
+  --color-teal-600: #058C8E;
+  --color-teal-700: #047072;
+  --color-teal-800: #034E4F;
+  --color-teal-900: #023132;
+
+  --color-blue-50: #F5F8FF;
+  --color-blue-100: #D6E2FB;
+  --color-blue-200: #B4CAF6;
+  --color-blue-300: #8FADF2;
+  --color-blue-400: #7391CE;
+  --color-blue-500: #5471AA;
+  --color-blue-600: #274071;
+  --color-blue-700: #152D5C;
+  --color-blue-800: #0F2144;
+  --color-blue-900: #061533;
+
+  /* Corregido a mano (2026-10-13): el export v1.3 traía #F9FAFB, un
+     casi-blanco neutro. `color/lightBlue/50` en la colección de variables
+     de Figma es #D5EFF8 — un próximo export desde Figma da este mismo
+     valor. */
+  --color-lightblue-50: #D5EFF8;
+  --color-lightblue-100: #AEEBFF;
+  --color-lightblue-200: #9BE6FF;
+  --color-lightblue-300: #72D1F1;
+  --color-lightblue-400: #4BBCE3;
+  --color-lightblue-500: #119ECD;
+  --color-lightblue-600: #007CA5;
+  --color-lightblue-700: #005E90;
+  --color-lightblue-800: #003F5D;
+  --color-lightblue-900: #001F2D;
+
+  --color-cyan-50: #E6F5FE;
+  --color-cyan-100: #BAE2FD;
+  --color-cyan-200: #7CC9FD;
+  --color-cyan-300: #37ABF9;
+  --color-cyan-400: #0D98EA;
+  --color-cyan-500: #0183D9;
+  --color-cyan-600: #066DB2;
+  --color-cyan-700: #095990;
+  --color-cyan-800: #093B5D;
+  --color-cyan-900: #061D2D;
+
+  --color-purple-50: #F8E4FB;
+  --color-purple-100: #EBC4F2;
+  --color-purple-200: #CC90D7;
+  --color-purple-300: #AF67BC;
+  --color-purple-400: #9449A1;
+  --color-purple-500: #793386;
+  --color-purple-600: #60236B;
+  --color-purple-700: #471850;
+  --color-purple-800: #321038;
+  --color-purple-900: #240B28;
+
+  --color-red-50: #FFEBEB;
+  --color-red-100: #FFBDBE;
+  --color-red-200: #FF9597;
+  --color-red-300: #FF6E70;
+  --color-red-400: #FF4D50;
+  --color-red-500: #E7272B;
+  --color-red-600: #B81418;
+  --color-red-700: #7F0709;
+  --color-red-800: #590304;
+  --color-red-900: #330001;
+
+  --color-orange-50: #FFEABF;
+  --color-orange-100: #FED686;
+  --color-orange-200: #FCC04A;
+  --color-orange-300: #FAAD14;
+  --color-orange-400: #D99610;
+  --color-orange-500: #BA810E;
+  --color-orange-600: #986B0F;
+  --color-orange-700: #70500F;
+  --color-orange-800: #553E0F;
+  --color-orange-900: #412F0B;
+
+  --color-amber-50: #FFE7D1;
+  --color-amber-100: #FFD0A5;
+  --color-amber-200: #E6B88D;
+  --color-amber-300: #C69F7B;
+  --color-amber-400: #A98462;
+  --color-amber-500: #8C6949;
+  --color-amber-600: #704F30;
+  --color-amber-700: #53361B;
+  --color-amber-800: #392008;
+  --color-amber-900: #2E1905;
+
+  --color-yellow-50: #FFFEE6;
+  --color-yellow-100: #FFFDCC;
+  --color-yellow-200: #FFFC9E;
+  --color-yellow-300: #FFFA72;
+  --color-yellow-400: #FFF93D;
+  --color-yellow-500: #E0D900;
+  --color-yellow-600: #B3AC00;
+  --color-yellow-700: #747100;
+  --color-yellow-800: #524F00;
+  --color-yellow-900: #333100;
+
+  --color-green-50: #E6FFE6;
+  --color-green-100: #B4F2B4;
+  --color-green-200: #85E685;
+  --color-green-300: #57D957;
+  --color-green-400: #2BCD2B;
+  --color-green-500: #00C000;
+  --color-green-600: #0E960E;
+  --color-green-700: #126D12;
+  --color-green-800: #104310;
+  --color-green-900: #081908;
+
+  --color-neutral-50: #FDFDFD;
+  --color-neutral-60: #F8F8F8;
+  --color-neutral-80: #F1F1F1;
+  --color-neutral-100: #E3E3E3;
+  --color-neutral-150: #E1E0E0;
+  --color-neutral-200: #CACCCF;
+  --color-neutral-300: #AFB2B8;
+  --color-neutral-400: #9499A3;
+  --color-neutral-500: #7B808C;
+  --color-neutral-600: #63676F;
+  --color-neutral-700: #4A4D53;
+  --color-neutral-800: #313236;
+  --color-neutral-900: #181A1B;
+
+  /* ---------------- Tipografía (primitivos) ---------------- */
+  /* family */
+  --typography-family-montserrat: 'Montserrat', sans-serif;
+  --typography-family-lato: 'Lato', sans-serif;
+  /* weight */
+  --typography-weight-regular: 400;
+  --typography-weight-medium: 500;
+  --typography-weight-semibold: 600;
+  --typography-weight-bold: 700;
+  /* size */
+  --typography-size-11: 0.6875rem;
+  --typography-size-12: 0.75rem;
+  --typography-size-14: 0.875rem;
+  --typography-size-16: 1rem;
+  --typography-size-18: 1.125rem;
+  --typography-size-20: 1.25rem;
+  --typography-size-24: 1.5rem;
+  --typography-size-32: 2rem;
+  /* lineHeight */
+  --typography-line-height-1-5: 1.5;
+  --typography-line-height-1-455: 1.455;
+  /* letterSpacing */
+  --typography-letter-spacing-2: 0.0125rem;
+  --typography-letter-spacing-3: 0.0187rem;
+  --typography-letter-spacing-4: 0.025rem;
+  --typography-letter-spacing-5: 0.0313rem;
+  --typography-letter-spacing-6: 0.0375rem;
+  --typography-letter-spacing-8: 0.05rem;
+  /* paragraphSpacing */
+  --typography-paragraph-spacing-16: 1rem;
+  --typography-paragraph-spacing-18: 1.125rem;
+  --typography-paragraph-spacing-21: 1.3125rem;
+  --typography-paragraph-spacing-24: 1.5rem;
+  --typography-paragraph-spacing-27: 1.6875rem;
+  --typography-paragraph-spacing-30: 1.875rem;
+  --typography-paragraph-spacing-36: 2.25rem;
+  --typography-paragraph-spacing-48: 3rem;
+
+  /* ---------------- Icon sizes ---------------- */
+  --icons-size-16: 1rem;
+  --icons-size-20: 1.25rem;
+  --icons-size-24: 1.5rem;
+  --icons-size-32: 2rem;
+  --icons-size-64: 4rem;
+
+  /* ---------------- Borders ---------------- */
+  --border-weight-1: 0.0625rem;
+  --border-weight-2: 0.125rem;
+  --border-weight-3: 0.1875rem;
+  --border-weight-4: 0.25rem;
+  --border-style-solid: solid;
+
+  /* ---------------- Radius ---------------- */
+  --radius-size-0: 0rem;
+  --radius-size-4: 0.25rem;
+  --radius-size-8: 0.5rem;
+  --radius-size-12: 0.75rem;
+  --radius-size-16: 1rem;
+  --radius-size-20: 1.25rem;
+  --radius-size-24: 1.5rem;
+  --radius-size-9999: 624.9375rem;
+
+  /* ---------------- Opacities ---------------- */
+  --opacities-blue-900-50: #06153380;
+  --opacities-blue-900-75: #061533BF;
+  --opacities-neutral-50-25: #FDFDFD40;
+  --opacities-neutral-50-50: #FDFDFD80;
+  --opacities-neutral-50-75: #FDFDFDBF;
+  --opacities-neutral-50-100: #FDFDFD;
+  --opacities-neutral-900-25: #181A1B40;
+  --opacities-neutral-900-50: #181A1B80;
+  --opacities-neutral-900-75: #181A1BBF;
+  --opacities-neutral-900-100: #181A1B;
+
+  /* ---------------- Spacings ---------------- */
+  /* Escala canónica en rem (1rem = 16px → --spacing-16 = 16px). */
+  --spacing-0: 0rem;
+  --spacing-2: 0.125rem;
+  --spacing-3: 0.1875rem;
+  --spacing-4: 0.25rem;
+  --spacing-8: 0.5rem;
+  --spacing-10: 0.625rem;
+  --spacing-12: 0.75rem;
+  --spacing-16: 1rem;
+  --spacing-20: 1.25rem;
+  --spacing-24: 1.5rem;
+  --spacing-26: 1.625rem;
+  --spacing-32: 2rem;
+  --spacing-40: 2.5rem;
+  --spacing-44: 2.75rem;
+  --spacing-48: 3rem;
+  --spacing-52: 3.25rem;
+  --spacing-56: 3.5rem;
+  --spacing-64: 4rem;
+  --spacing-72: 4.5rem;
+  --spacing-94: 5.875rem;
+  --spacing-128: 8rem;
+
+  /* ---------------- Shadows ---------------- */
+  --unknown-shadow: 0rem 0rem 0.375rem 0.125rem rgba(6, 21, 51, 0.75), 0rem 0rem 0.625rem 0rem rgba(6, 21, 51, 0.75);
+
+  /* Mismos niveles, como filter: drop-shadow() en vez de box-shadow.
+     box-shadow ilumina el borde de la CAJA del elemento — correcto para
+     botones y paneles con fondo o borde visible. En un elemento sin
+     fondo ni borde (Link, Action Icon: solo texto/ícono), box-shadow
+     dibuja un rectángulo invisible alrededor del hit-area, no un glow
+     sobre las letras. drop-shadow() en cambio sigue el canal alfa del
+     contenido renderizado — se ilumina el glifo, no la caja. Las capas
+     tienen spread 0 en el export original, así que la conversión es
+     directa (drop-shadow no admite spread). */
+
+  /* ---------------- Blurs ---------------- */
+  --blur-2: 0.125rem;
+  --blur-4: 0.25rem;
+  /* ⚠️ La escala de Glow se movió a style.css: su color cambia con el
+     modo y un `var()` dentro de una custom property se resuelve donde
+     está declarada, así que acá quedaba congelada en un solo color.
+     Ver "LA ESCALA DE GLOW" en style.css. */
+
+  --blur-6: 0.375rem;
+  --blur-8: 0.5rem;
+  --blur-10: 0.625rem;
+  --blur-12: 0.75rem;
+  --blur-16: 1rem;
+  --blur-26: 1.625rem;
+
+  /* ---------------- Spreads ---------------- */
+  --spread-2: 0.125rem;
+}

@@ -1,0 +1,108 @@
+/* ===================================================================
+   AUREAL — _2nd Level Menu
+   Spec: componentes/2nd-level-menu-especificacion.md (Figma 12080:2858)
+
+   Submenú de segundo nivel: filas de ícono + texto apiladas con gap 8px.
+   Cada fila mide 238×36px.
+
+   ⚠️ Los tokens usan el prefijo `sidebar/`, no `header/` ni `navbar/`.
+   §5.1 sugiere que el componente pertenece al sistema de sidebar y pide
+   confirmar con diseño en qué contextos se reutiliza realmente.
+   =================================================================== */
+
+/* ===================================================================
+   TOKENS — uno por modo, tal cual la tabla de variables `sidebar/*`
+
+     Variable                            darkMode           lightMode
+     sidebar/section/background/default  color/blue/700     color/neutral/50
+     sidebar/typography/default          selection/default  (los dos modos)
+
+   Corregido: los dos estaban en `:root` con el valor oscuro, así que en
+   claro el submenú del Header salía azul oscuro (blue-700) adentro de la
+   barra clara —la auditoría lo marcaba como superficie oscura en modo
+   claro—. El fondo va por modo y el texto es `selection/default`, que
+   cambia por modo: va sobre el selector del componente (Quick start/
+   Quick Start.md §10.2).
+   =================================================================== */
+
+:root,
+[data-theme='light'] {
+  --sidebar-section-background-default: var(--color-neutral-50);
+}
+
+[data-theme='dark'] {
+  --sidebar-section-background-default: var(--color-blue-700);
+}
+
+.second-level-menu {
+  --sidebar-typography-default: var(--selection-default);
+
+  display: flex;
+  flex-direction: column;
+  gap: var(--spacing-8);
+  padding: var(--spacing-8);
+  border-radius: var(--radius-size-8);
+  background-color: var(--sidebar-section-background-default);
+  box-shadow: var(--glow-level-1);
+}
+
+/* Verificado en vivo (_2nd Items Mobile, nodo 12080:2614, dentro del
+   symbol "Number of items=3", 12080:2854): padding real pl-24/pr-8/py-8
+   (no 8px simétrico), y el radio es SOLO en las esquinas izquierdas
+   (rounded-tl-12px / rounded-bl-12px) — las derechas quedan cuadradas.
+   No es 4px en las 4 esquinas como estaba. */
+.second-level-menu__item {
+  display: flex;
+  align-items: center;
+  gap: var(--spacing-16);
+  width: 14.875rem; /* 238px */
+  max-width: 100%;
+  height: 2.25rem; /* 36px */
+  padding: var(--spacing-8) var(--spacing-8) var(--spacing-8) var(--spacing-24);
+  border: none;
+  border-radius: var(--radius-size-12) 0 0 var(--radius-size-12);
+  background-color: var(--sidebar-section-background-default);
+  color: var(--sidebar-typography-default);
+  font-family: var(--typography-family-lato);
+  font-size: var(--typography-size-14);
+  line-height: var(--typography-line-height-1-5);
+  letter-spacing: var(--typography-letter-spacing-3);
+  text-align: start;
+  white-space: nowrap;
+  cursor: pointer;
+  transition: background-color var(--motion-fast);
+}
+
+/* El texto real (SectionTitle) es flex-1 con overflow-hidden y
+   text-ellipsis — ausente hasta ahora, así que un label largo se salía
+   del ancho fijo de 238px en vez de truncarse. */
+.second-level-menu__item-label {
+  flex: 1 1 0%;
+  min-width: 0;
+  /* Nunca se recorta: el texto envuelve y el contenedor crece. Antes
+     llevaba `text-overflow: ellipsis` y el contenido largo se leía con
+     "…" — ver Quick start/Quick Start.md §12.2. */
+  overflow-wrap: anywhere;
+}
+
+/* §5.2: el archivo fuente solo documenta el estado default, pero el
+   nombre del token (sidebar/section/background/default) implica que hay
+   hover/active/disabled sin capturar. Se agrega un hover mínimo con el
+   token de listbox, que es el patrón del resto del sistema, hasta que
+   llegue la especificación completa. */
+.second-level-menu__item:hover {
+  background-color: var(--listbox-background-hover);
+}
+
+.second-level-menu__item:focus-visible {
+  outline: var(--focus-ring-width) var(--border-style-solid) var(--focus-ring-color);
+  outline-offset: calc(var(--focus-ring-offset) * -1);
+}
+
+.second-level-menu__icon {
+  flex-shrink: 0;
+  display: grid;
+  place-items: center;
+  width: var(--icons-size-20);
+  height: var(--icons-size-20);
+}

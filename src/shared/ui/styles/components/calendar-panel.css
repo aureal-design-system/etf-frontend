@@ -1,0 +1,356 @@
+/* ===================================================================
+   AUREAL — Calendar Panel
+   Spec: componentes/calendar-panel-especificacion.md (Figma 13904:5080)
+
+   Calendario de página completa con 3 vistas: collapsed, expanded y
+   list. Reutiliza Circular Button, Action Icon, Collapsible y Divider
+   (§8.1). No confundir con Calendar (el date picker de 360px).
+
+   Spec §8.5: los valores fraccionarios del archivo fuente (244.857px de
+   celda, 23.72px de ícono) son artefactos de exportación de Figma —
+   acá el grid se reparte con `1fr` y los íconos van a 24px.
+
+   Auditoría pixel-perfect (docs/Calendar Panel.md): ver ese archivo para
+   el detalle de las correcciones aplicadas (borde neutral-700, gap de
+   navegación 20px, wrapper de contenido del día con gap 2px, radio 2px
+   en la píldora de "hoy").
+   =================================================================== */
+
+/* ===================================================================
+   TOKENS — uno por modo, tal cual la tabla de variables del componente
+
+     Variable                    darkMode          lightMode
+     calendarPanel/border        color/neutral/700 color/neutral/400
+     calendarPanel/bg/default    color/blue/800    color/neutral/60
+     calendarPanel/bg/active     color/blue/700    color/lightBlue/50
+     calendarPanel/bg/secondary  color/blue/900    color/neutral/80
+     calendarPanel/bg/tertiary   color/teal/500    color/teal/600
+     calendarPanel/typography/primary   primary    primary
+     calendarPanel/typography/hover     primary    primary
+     calendarPanel/typography/select    selection/active
+     calendarPanel/typography/active    static
+     calendarPanel/typography/disabled  secondary
+     calendarPanel/icon/*        mismos valores que typography
+     table/stroke/TR             color/neutral/500 color/neutral/200
+
+   El ícono repite la fila de tipografía en los cinco estados, así que
+   apunta a los mismos tokens en vez de duplicarlos.
+
+   ⚠️ Corregido: estaba declarado como superficie oscura fija y figuraba
+   en la lista de "islas oscuras" de style.css. Tiene variante clara real.
+
+   ⚠️ Desvío de la tabla en claro (Quick Start §10.6): la píldora de «hoy»
+   y la etiqueta de la fila de hoy llevan texto `static` (blue-900) sobre
+   `bg/tertiary` / `border/active`, que en claro son teal/600: 4,43:1. Van
+   teal/500 (7,21), el valor del modo oscuro y del día de hoy del
+   Calendar.
+   =================================================================== */
+
+:root,
+[data-theme='light'] {
+  --calendarpanel-border: var(--color-neutral-400);
+  --calendarpanel-background-default: var(--color-neutral-60);
+  --calendarpanel-background-active: var(--color-lightblue-50);
+  --calendarpanel-background-secondary: var(--color-neutral-80);
+  /* ⚠️ tabla: teal-600, 4,43:1 con el texto `static`. */
+  --calendarpanel-background-tertiary: var(--color-teal-500);
+  --calendarpanel-border-active: var(--color-teal-500);
+  --table-stroke-tr: var(--color-neutral-200);
+}
+
+[data-theme='dark'] {
+  --calendarpanel-border: var(--color-neutral-700);
+  --calendarpanel-background-default: var(--color-blue-800);
+  --calendarpanel-background-active: var(--color-blue-700);
+  --calendarpanel-background-secondary: var(--color-blue-900);
+  --calendarpanel-background-tertiary: var(--color-teal-500);
+  --calendarpanel-border-active: var(--color-teal-500);
+  /* ⚠️ Corregido: la raya de la vista lista (`table/stroke/TR`) estaba
+     sólo en `:root`, fija en neutral-500. Y como esta hoja se importa
+     después de table.css, ese `:root` le ganaba al bloque claro de la
+     Table en el `<html>`: en claro TODAS las tablas de la página salían
+     con la raya oscura de las filas. Va en los dos bloques, con los
+     mismos valores que table.css. */
+  --table-stroke-tr: var(--color-neutral-500);
+}
+
+:root {
+  --calendarpanel-typography-active: var(--typography-static);
+  /* El ícono repite la fila de tipografía. */
+  --calendarpanel-icon-active: var(--typography-static);
+}
+
+.calendar-panel {
+  display: flex;
+  flex-direction: column;
+  gap: var(--spacing-16);
+  color: var(--calendarpanel-typography-primary);
+  font-family: var(--typography-family-lato);
+}
+
+/* Spec §8.2: la diferencia documentada entre collapsed y expanded es el
+   ancho total del componente (1400px vs 1696px); el criterio exacto de
+   cuándo usar cada uno queda pendiente de diseño. */
+.calendar-panel--collapsed { max-width: 87.5rem; } /* 1400px */
+.calendar-panel--expanded { max-width: 106rem; } /* 1696px */
+
+/* — Date Selector — §3 */
+.calendar-panel__selector {
+  display: flex;
+  align-items: center;
+  gap: var(--spacing-26);
+}
+
+.calendar-panel__nav {
+  display: flex;
+  align-items: center;
+  /* Corregido: 20px, no 16px — confirmado en vivo (Date Controls,
+     13914:2769: gap real entre flecha/label/flecha es spacing/20px). */
+  gap: var(--spacing-20);
+}
+
+.calendar-panel__month {
+  min-width: 11rem;
+  text-align: center;
+  font-family: var(--typography-family-montserrat);
+  font-weight: var(--typography-weight-semibold);
+  font-size: var(--typography-size-20);
+  line-height: var(--typography-line-height-1-5);
+  letter-spacing: var(--typography-letter-spacing-5);
+}
+
+/* — Grid mensual — §2 */
+.calendar-panel__grid {
+  display: grid;
+  grid-template-columns: repeat(7, 1fr);
+}
+
+.calendar-panel__weekday {
+  padding: var(--spacing-4);
+  font-weight: var(--typography-weight-semibold);
+  font-size: var(--typography-size-14);
+  line-height: var(--typography-line-height-1-5);
+  letter-spacing: var(--typography-letter-spacing-3);
+}
+
+/* — _Day — §4 */
+.calendar-panel__day {
+  display: flex;
+  flex-direction: column;
+  gap: var(--spacing-4);
+  min-height: 8.65rem; /* 138.5px del spec, redondeado */
+  padding: var(--spacing-2) var(--spacing-4);
+  border: var(--border-weight-1) var(--border-style-solid) var(--calendarpanel-border);
+  background-color: var(--calendarpanel-background-default);
+  color: var(--calendarpanel-typography-primary);
+  text-align: start;
+  cursor: pointer;
+  transition: background-color var(--motion-fast), box-shadow var(--motion-fast);
+}
+
+.calendar-panel--collapsed .calendar-panel__day {
+  min-height: 6rem;
+}
+
+.calendar-panel__day:hover {
+  box-shadow: var(--glow-level-2);
+}
+
+.calendar-panel__day:focus-visible {
+  outline: var(--focus-ring-width) var(--border-style-solid) var(--focus-ring-color);
+  outline-offset: calc(var(--focus-ring-offset) * -1);
+}
+
+.calendar-panel__day-number {
+  align-self: flex-end;
+  display: grid;
+  place-items: center;
+  min-width: var(--icons-size-24);
+  padding-inline: var(--spacing-4);
+  border-radius: var(--radius-size-9999);
+  font-weight: var(--typography-weight-semibold);
+  font-size: var(--typography-size-14);
+}
+
+/* §4 (Corregido — CSS faltante): "Content" en Figma (13888:4326) es un
+   wrapper flex-col propio, con flex:1 (llena el alto restante de la
+   celda bajo el número de día), justify-content:flex-end (el bloque de
+   texto queda pegado abajo) y gap 2px hacia "X más". La sesión anterior
+   agregó el wrapper en el JSX (`.calendar-panel__day-body`) pero se
+   interrumpió antes de escribir esta regla — sin ella el wrapper
+   renderizaba como bloque inline sin layout ni gap. */
+.calendar-panel__day-body {
+  display: flex;
+  flex: 1;
+  min-height: 0;
+  width: 100%;
+  flex-direction: column;
+  align-items: flex-start;
+  justify-content: flex-end;
+  gap: var(--spacing-2);
+}
+
+.calendar-panel__day-content {
+  flex: 1;
+  min-width: 0;
+  min-height: 0;
+  font-size: var(--typography-size-12);
+  line-height: var(--typography-line-height-1-5);
+  letter-spacing: var(--typography-letter-spacing-2);
+}
+
+/* §4: "X más" al pie de la celda cuando hay más eventos de los que caben. */
+.calendar-panel__day-more {
+  font-weight: var(--typography-weight-semibold);
+  font-size: var(--typography-size-12);
+  line-height: var(--typography-line-height-1-5);
+  letter-spacing: var(--typography-letter-spacing-2);
+  /* ⚠️ Corregido: usaba `--collapsible-typography-primary`, un token de
+     otro componente y fijo en neutral-50, así que en modo claro quedaba
+     blanco sobre blanco. */
+  color: var(--calendarpanel-typography-primary);
+}
+
+/* — Estados de _Day — §4.1 */
+.calendar-panel__day--another-month {
+  cursor: default;
+}
+
+.calendar-panel__day--another-month .calendar-panel__day-number {
+  color: var(--calendarpanel-typography-disabled);
+}
+
+.calendar-panel__day--another-month .calendar-panel__day-number,
+.calendar-panel__day--another-month .calendar-panel__day-content {
+  opacity: 0.25;
+}
+
+.calendar-panel__day--selected {
+  background-color: var(--calendarpanel-background-active);
+}
+
+.calendar-panel__day--selected .calendar-panel__day-number {
+  color: var(--calendarpanel-typography-select);
+}
+
+.calendar-panel__day--today .calendar-panel__day-number {
+  background-color: var(--calendarpanel-border-active);
+  color: var(--calendarpanel-typography-active);
+  /* Corregido: la píldora de "hoy" tiene radio 2px en Figma (13888:4335,
+     13888:4341 — confirmado también con captura en vivo: es un cuadrado
+     de esquinas casi rectas, no un círculo), no el radio 9999 heredado
+     de .calendar-panel__day-number. Sin token exacto (la escala salta
+     de 0 a 4), va como valor literal. */
+  border-radius: 0.125rem; /* 2px, sin token */
+}
+
+/* — Vista lista — §5 */
+.calendar-panel__list {
+  display: flex;
+  flex-direction: column;
+  gap: var(--spacing-8);
+}
+
+.calendar-panel__row-header {
+  display: flex;
+  align-items: center;
+  gap: var(--spacing-8);
+  height: 3.25rem; /* 52px */
+  padding-inline: var(--spacing-16);
+  border-radius: var(--radius-size-4);
+  background-color: var(--calendarpanel-background-secondary);
+  font-family: var(--typography-family-montserrat);
+  font-weight: var(--typography-weight-bold);
+  font-size: var(--typography-size-16);
+  line-height: var(--typography-line-height-1-5);
+  letter-spacing: var(--typography-letter-spacing-3);
+}
+
+/* §5.2: en la fila de hoy, la etiqueta de fecha va sobre fondo teal. */
+.calendar-panel__row-today-label {
+  padding: var(--spacing-2) var(--spacing-8);
+  border-radius: var(--radius-size-4);
+  background-color: var(--calendarpanel-background-tertiary);
+  color: var(--calendarpanel-typography-active);
+}
+
+/* §5.3: la vista lista es estructuralmente una tabla. */
+.calendar-panel__row {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(9rem, 1fr));
+}
+
+.calendar-panel__cell {
+  display: flex;
+  align-items: center;
+  gap: var(--spacing-8);
+  min-height: 3.25rem;
+  padding: var(--spacing-10);
+  border-block-end: var(--border-weight-1) var(--border-style-solid) var(--table-stroke-tr);
+  font-weight: var(--typography-weight-regular);
+  font-size: var(--typography-size-14);
+  line-height: var(--typography-line-height-1-5);
+  letter-spacing: var(--typography-letter-spacing-3);
+  /* Nunca se recorta: el texto envuelve y el contenedor crece. Antes
+     llevaba `text-overflow: ellipsis` y el contenido largo se leía con
+     "…" — ver Quick start/Quick Start.md §12.2. */
+  overflow-wrap: anywhere;
+}
+
+/* ⚠️ Estos alias se declaran acá, sobre el selector del componente, y no
+   en el bloque `:root` / `[data-theme]`.
+
+   Un `var()` dentro de una custom property se sustituye en el elemento
+   donde está DECLARADA, y el valor ya resuelto se hereda fijo hacia
+   abajo. Declarado en `:root`, `var(--typography-primary)` quedaba
+   congelado en el valor del tema de la página — y adentro de una isla
+   oscura (Panel, Combo Box, FAQs Panel…), que fija su propio juego de
+   tokens, el texto salía blue-900 sobre blue-800: ilegible.
+
+   Declarado sobre el componente, se resuelve con lo que el componente
+   hereda, que es lo correcto esté donde esté. */
+
+.calendar-panel {
+  --calendarpanel-typography-primary: var(--typography-primary);
+  --calendarpanel-icon-default: var(--typography-primary);
+}
+
+/* Alias que cambian por modo, sobre el selector del componente: un
+   `var()` en una custom property se resuelve donde está declarada. Ver
+   Quick start/Quick Start.md §10. */
+
+.calendar-panel {
+  --calendarpanel-typography-disabled: var(--typography-secondary);
+  --calendarpanel-icon-disabled: var(--typography-secondary);
+}
+
+/* `selection/active` cambia por modo, así que va sobre el selector
+   del componente — ver Quick start/Quick Start.md §10. */
+
+.calendar-panel {
+  --calendarpanel-typography-select: var(--selection-active);
+  --calendarpanel-icon-select: var(--selection-active);
+}
+
+/* — Agregados del checklist de conformidad — */
+
+/* Referencias / leyenda (Show references). */
+.calendar-panel__references {
+  margin: var(--spacing-16) 0 0;
+  font-size: var(--typography-size-12);
+  line-height: var(--typography-line-height-1-5);
+  color: var(--typography-secondary);
+}
+
+/* Scroll cuando el contenido no entra: si el panel vive en una caja con
+   alto acotado, la lista scrollea adentro en vez de desbordar. Sin alto
+   acotado no cambia nada. */
+.calendar-panel {
+  min-height: 0;
+}
+
+.calendar-panel__list {
+  flex: 1 1 auto;
+  min-height: 0;
+  overflow-y: auto;
+}

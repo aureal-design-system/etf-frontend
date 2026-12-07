@@ -1,0 +1,31 @@
+/* ===================================================================
+   AUREAL — Floating Button
+   Spec: componentes/floating-button-especificacion.md (Figma 11348:827)
+
+   Es el Circular Button tertiary/default con una sombra de elevación
+   oscura en vez del glow claro. Solo M y L, un único estado documentado.
+   La clase se compone sobre .circular-btn: no duplica padding ni radio
+   (nota §6.1 del spec).
+   =================================================================== */
+
+.floating-btn {
+  /* Confirmado en vivo contra Figma (get_variable_defs, nodo 11348:827):
+     dos capas de drop-shadow, color opacities/blue/900/75% (#061533bf),
+     capa 1 blur/6=6px CON spread/2=2px, capa 2 blur/10=10px sin spread.
+     El spec original decía "sin spread" para la capa 1 y especulaba que
+     los blur venían divididos a la mitad — ninguna de las dos cosas es
+     cierta: el spread de 2px es real, y blur/6 y blur/10 se usan tal
+     cual, sin dividir. --unknown-shadow ya codificaba esto correctamente
+     (ver docs/Floating Button.md, sección de hallazgos). */
+  box-shadow: var(--unknown-shadow);
+}
+
+/* Spec §6.3: el archivo fuente no define hover/active/disabled. Se
+   heredan los de Circular Button tertiary (mismos tokens) y la sombra se
+   mantiene, que es la recomendación del propio spec. Pendiente de
+   validación de diseño. */
+.floating-btn:hover:not(:disabled) {
+  /* El glow de hover de los botones (más tenue que Level 3), el mismo de
+     Circular Button tertiary, de donde se heredan estos estados. */
+  box-shadow: var(--unknown-shadow), var(--button-glow-hover);
+}

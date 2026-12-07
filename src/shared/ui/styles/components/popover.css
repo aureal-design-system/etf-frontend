@@ -1,0 +1,125 @@
+/* ===================================================================
+   AUREAL — Popover
+   El panel flotante de los desplegables que no pueden colgar de su
+   disparador (ver Popover.jsx: el overflow de la grilla los recortaba).
+
+   La caja es la de los desplegables del kit: el fondo
+   `listbox/background/default` (blue-700) y el radio de 12px del
+   `List box`, para que un menú que se abre desde la tabla sea el mismo
+   objeto que el panel de un Input o de un Dropdown Icon.
+
+   Todo se resuelve con el tema del DISPARADOR (el root lleva su
+   `data-theme`): la caja es blue-700 en oscuro y neutral-50 en claro,
+   el halo es blanco sobre una página oscura y la sombra blue-900 sobre
+   una clara, y el contenido hereda el mismo tema.
+   =================================================================== */
+
+.popover {
+  position: fixed;
+  z-index: 50; /* sobre el backdrop (40) y el modal (41); bajo el tooltip (60) */
+  display: flex;
+  flex-direction: column;
+  min-width: 12.5rem; /* 200px */
+  max-width: min(22.5rem, calc(100vw - 2rem)); /* 360px */
+  /* Tope de 480px, la ventana y el lugar que queda del lado en que abre
+     (`--popover-alto-max`, lo calcula Popover.jsx): si no entra, la lista
+     de adentro scrollea en vez de que el panel salte arriba. */
+  max-height: min(30rem, calc(100vh - 2rem), var(--popover-alto-max, 100vh));
+  border-radius: var(--radius-size-12);
+  background-color: var(--listbox-background-default);
+  box-shadow: var(--glow-level-1);
+  outline: none;
+  animation: popover-entrar var(--motion-fast);
+}
+
+.popover__contenido {
+  display: flex;
+  flex-direction: column;
+  gap: var(--spacing-8);
+  min-height: 0;
+  padding: var(--spacing-8);
+  color: var(--listbox-typography-default);
+  font-family: var(--typography-family-lato);
+  font-size: var(--typography-size-14);
+  line-height: var(--typography-line-height-1-5);
+  letter-spacing: var(--typography-letter-spacing-3);
+}
+
+@keyframes popover-entrar {
+  from {
+    opacity: 0;
+    transform: translateY(-0.25rem);
+  }
+}
+
+.popover--arriba {
+  animation-name: popover-entrar-arriba;
+}
+
+/* Con un panel que trae su propia superficie (el Calendar o la rueda
+   del Time Picker, en los filtros de la Table): el panel trae fondo,
+   borde, radio y glow; el Popover sólo lo posiciona y lo cierra. */
+.popover--sin-superficie {
+  max-width: none;
+  max-height: none;
+  background-color: transparent;
+  box-shadow: none;
+}
+
+.popover--sin-superficie > .popover__contenido {
+  padding: 0;
+}
+
+/* Contenido que no entra en 360 (las dos ruedas del filtro de horas de
+   la Table): el ancho lo da el contenido, con tope en la ventana. */
+.popover--ancho {
+  max-width: calc(100vw - 2rem);
+  max-height: none;
+}
+
+@keyframes popover-entrar-arriba {
+  from {
+    opacity: 0;
+    transform: translateY(0.25rem);
+  }
+}
+
+/* Título del panel, cuando lo lleva. */
+.popover__titulo {
+  margin: 0;
+  padding: var(--spacing-4) var(--spacing-8) 0;
+  font-weight: var(--typography-weight-semibold);
+  font-size: var(--typography-size-14);
+  color: var(--listbox-typography-default);
+}
+
+/* Lista con scroll propio: a partir de 5 opciones scrollea con el
+   Scrollbar del kit (la clase `.scrollbar` la pone el JSX), como la
+   variante +5 del List box y el panel del Combo Box. Antes sólo tenía el
+   tope de 480px del panel: con muchas opciones (p. ej. los estados de
+   una orden) la lista seguía de largo y no se veía el scroll. */
+.popover__lista {
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+  max-height: 15rem; /* 240px = 5 filas de 48px */
+  overflow-y: auto;
+  scrollbar-gutter: stable;
+}
+
+/* Las filas conservan sus 48px: en una columna flex con tope de alto se
+   encogían hasta el mínimo (37px) en lugar de scrollear. */
+.popover__lista > * {
+  flex-shrink: 0;
+}
+
+/* Pie con las acciones del panel (Limpiar · Aplicar). La raya es
+   `divider/tertiary` (blue-600 en oscuro, neutral-200 en claro): antes
+   era blue-600 fijo, una línea oscura sobre la caja clara. */
+.popover__pie {
+  display: flex;
+  justify-content: flex-end;
+  gap: var(--spacing-8);
+  padding: var(--spacing-8) var(--spacing-8) var(--spacing-4);
+  border-block-start: var(--border-weight-1) var(--border-style-solid) var(--divider-tertiary);
+}

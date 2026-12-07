@@ -1,0 +1,102 @@
+/* ===================================================================
+   AUREAL — Badge
+   Spec: componentes/badge-especificacion.md (Figma 958:6507)
+   Implementación fiel a la especificación de Figma (AUREAL 3.0).
+   Los tokens semánticos replican la tabla "tokens semánticos → tokens
+   de paleta" del spec.
+   =================================================================== */
+
+/* ===================================================================
+   TOKENS — la tabla de variables da el MISMO valor en los dos modos:
+
+     badge/background/accent      color/teal/500
+     badge/background/disabled    color/neutral/400
+     badge/background/success     color/green/400
+     badge/background/error       color/red/400
+     badge/background/warning     color/yellow/400
+     badge/background/informative color/cyan/500
+     badge/typography/default     static
+
+   Es el único componente de este grupo que no cambia con el tema: el
+   badge es una pastilla de color plano con texto `static` (#061533)
+   encima, y ese contraste funciona igual sobre fondo claro u oscuro.
+   =================================================================== */
+
+:root {
+  --badge-background-accent: var(--color-teal-500);
+  --badge-background-disabled: var(--color-neutral-400);
+  --badge-background-success: var(--color-green-400);
+  --badge-background-error: var(--color-red-400);
+  --badge-background-warning: var(--color-yellow-400);
+  --badge-background-informative: var(--color-cyan-500);
+  --badge-typography-default: var(--color-blue-900); /* typography/static */
+}
+
+.badge {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  /* Spec §2 y §7.5: el radio es el token icon/size/small (12px), no un
+     radio "completo" genérico, para mantener trazabilidad. */
+  border-radius: var(--radius-size-12);
+  background-color: var(--badge-background-accent);
+  color: var(--badge-typography-default);
+  font-family: var(--typography-family-lato);
+  font-weight: var(--typography-weight-semibold);
+  font-size: var(--typography-size-11);
+  line-height: var(--typography-line-height-1-455); /* 16px sobre 11px */
+  letter-spacing: var(--typography-letter-spacing-2);
+  white-space: nowrap;
+  text-align: center;
+}
+
+/* — type=text — Spec §3.1 */
+.badge--text-m {
+  height: var(--icons-size-24);
+  padding: var(--spacing-4) var(--spacing-8);
+}
+
+.badge--text-s {
+  height: var(--icons-size-16);
+  /* 6px horizontal: valor del spec sin token de spacing equivalente. */
+  padding: var(--spacing-4) 0.375rem;
+}
+
+/* — type=number — Spec §3.2 */
+.badge--number-m {
+  width: var(--icons-size-24);
+  height: var(--icons-size-24);
+  padding: var(--spacing-4);
+}
+
+.badge--number-s {
+  height: var(--icons-size-16);
+  min-width: var(--icons-size-16);
+  padding: var(--spacing-4) var(--spacing-2);
+}
+
+/* — type=99+ — Spec §3.3: píldora fija 30×24, no es un number con overflow. */
+.badge--overflow-m {
+  width: 1.875rem; /* 30px — sin token equivalente */
+  height: var(--icons-size-24);
+  padding: var(--spacing-4);
+}
+
+/* — type=system — Spec §3.4: punto de color, sin texto. */
+.badge--system {
+  border-radius: var(--radius-size-9999);
+}
+
+.badge--system-m { width: var(--icons-size-24); height: var(--icons-size-24); }
+.badge--system-s { width: var(--icons-size-16); height: var(--icons-size-16); }
+.badge--system-xs { width: var(--spacing-8); height: var(--spacing-8); }
+
+.badge--state-teal { background-color: var(--badge-background-accent); }
+.badge--state-disabled { background-color: var(--badge-background-disabled); }
+
+/* Los cuatro de feedback. Estaban declarados como token y sin regla que
+   los usara, así que el Badge no podía expresarlos. */
+.badge--state-success { background-color: var(--badge-background-success); }
+.badge--state-error { background-color: var(--badge-background-error); }
+.badge--state-warning { background-color: var(--badge-background-warning); }
+.badge--state-informative { background-color: var(--badge-background-informative); }

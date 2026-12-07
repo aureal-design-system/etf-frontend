@@ -1,0 +1,1724 @@
+/* ===================================================================
+   ETF Mercado Primario — pantallas
+
+   NO es CSS de design system: es la composición de las pantallas
+   (shell, encabezados, columnas) y las piezas sin componente que cada
+   JSX declara en su cabecera. No redefine ni un color, ni una
+   tipografía, ni un radio, ni un padding de ningún componente del kit.
+
+   Layout: la grilla del sistema (Quick start §11, style.css §4.1):
+   `.layout-content` + `.layout-grid`, sin `max-width` propio. Los únicos
+   `@media` son cambios adaptive en S (`width < 100rem`).
+
+   Sólo tokens. Los colores que cambian con el tema se declaran en los
+   dos bloques (Quick start §10.2).
+   =================================================================== */
+
+/* ─── Tokens de pantalla (siguen al tema) ─────────────────────────── */
+
+:root,
+[data-theme='light'] {
+  --pantalla-fondo: var(--color-neutral-80);
+  --pantalla-superficie: var(--color-neutral-60);
+  --pantalla-texto: var(--color-blue-900);
+  --pantalla-texto-secundario: var(--color-neutral-600);
+  --pantalla-texto-terciario: var(--color-neutral-600);
+  --pantalla-acento: var(--color-blue-700);
+  --etf-borde: var(--color-neutral-200);
+  --etf-peligro: var(--color-red-600);
+  --etf-alerta: var(--color-orange-700);
+  --etf-exito: var(--color-green-700);
+  --etf-info: var(--color-cyan-700);
+  --etf-marca-hecho: var(--color-teal-600);
+}
+
+[data-theme='dark'] {
+  --pantalla-fondo: var(--color-blue-900);
+  --pantalla-superficie: var(--color-blue-800);
+  --pantalla-texto: var(--color-neutral-50);
+  --pantalla-texto-secundario: var(--color-neutral-200);
+  --pantalla-texto-terciario: var(--color-neutral-400);
+  --pantalla-acento: var(--color-blue-300);
+  --etf-borde: var(--color-blue-600);
+  --etf-peligro: var(--color-red-400);
+  --etf-alerta: var(--color-orange-300);
+  --etf-exito: var(--color-green-400);
+  --etf-info: var(--color-cyan-400);
+  --etf-marca-hecho: var(--color-teal-500);
+}
+
+:root {
+  /* La fuente de los íconos (Google Fonts, index.html). */
+  --etf-familia-iconos: 'Material Symbols Outlined';
+}
+
+/* ─── Íconos: Material Symbols ──────────────────────────────────────
+   Sin `size`, el glifo llena el slot del componente del kit donde se use
+   (Sidebar 32, Button 20, Tag 16…): el contenedor es de tamaño y el
+   glifo mide 100cqh. Con `size`, tamaño propio. */
+
+.ms-icon {
+  display: inline-grid;
+  place-items: center;
+  flex-shrink: 0;
+  overflow: hidden;
+  line-height: 1;
+}
+
+.ms-icon--llena {
+  width: 100%;
+  height: 100%;
+  container-type: size;
+}
+
+.ms-icon--fijo {
+  width: var(--icon-size);
+  height: var(--icon-size);
+  vertical-align: middle;
+}
+
+.ms-icon__glifo {
+  font-family: var(--etf-familia-iconos);
+  font-weight: var(--typography-weight-regular);
+  font-style: normal;
+  line-height: 1;
+  letter-spacing: normal;
+  text-transform: none;
+  white-space: nowrap;
+  word-wrap: normal;
+  direction: ltr;
+  -webkit-font-smoothing: antialiased;
+  font-feature-settings: 'liga';
+  font-variation-settings: 'FILL' 0, 'wght' 400, 'GRAD' 0, 'opsz' 24;
+}
+
+.ms-icon--llena .ms-icon__glifo {
+  font-size: 100cqh;
+}
+
+.ms-icon--fijo .ms-icon__glifo {
+  font-size: var(--icon-size);
+}
+
+.ms-icon--relleno .ms-icon__glifo {
+  font-variation-settings: 'FILL' 1, 'wght' 400, 'GRAD' 0, 'opsz' 24;
+}
+
+/* ─── Shell ───────────────────────────────────────────────────────── */
+
+.etf {
+  background-color: var(--pantalla-fondo);
+  color: var(--pantalla-texto);
+  font-family: var(--typography-family-lato);
+}
+
+/* El Header queda fijo arriba: la única barra global. */
+.etf > .header {
+  position: sticky;
+  top: 0;
+  z-index: 20;
+}
+
+.etf__body {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  align-items: start;
+}
+
+/* El Sidebar del kit usa `height: 100%`: este wrapper le da alto y lo
+   deja sticky bajo el Header. */
+.etf__rail {
+  position: sticky;
+  top: var(--layout-header-height);
+  z-index: 10;
+  height: calc(100dvh - var(--layout-header-height));
+}
+
+.etf__main {
+  min-width: 0;
+}
+
+/* El contenido (y su breadcrumb) arranca a 32px del Header en todas las
+   pantallas internas (diseño en alta). */
+.etf__main > .layout-content {
+  padding-block-start: var(--spacing-32);
+}
+
+.etf__aviso-global {
+  margin-block-end: var(--grid-gutter);
+}
+
+/* — Marca del producto, en texto (skill §6.1) — */
+.etf__marca {
+  display: inline-flex;
+  align-items: center;
+  min-height: var(--spacing-40);
+  font-family: var(--typography-family-montserrat);
+  font-size: var(--typography-size-20);
+  font-weight: var(--typography-weight-semibold);
+  line-height: var(--typography-line-height-1-5);
+  letter-spacing: var(--typography-letter-spacing-5);
+  color: var(--pantalla-texto);
+  white-space: nowrap;
+}
+
+/* — Hora simulada (sólo mock), en el Header — */
+/* El panel de opciones toma el ancho de sus textos (hasta el máximo del
+   kit): anclado a un botón de 32px, el ancho automático lo dejaba en el
+   mínimo y recortaba las opciones. */
+.etf-simulacion .listbox {
+  width: max-content;
+}
+
+/* — Popover de notificaciones, anclado bajo la campana — */
+.etf-notificaciones-popover {
+  position: fixed;
+  top: calc(var(--layout-header-height) + var(--spacing-8));
+  inset-inline-end: var(--grid-margin);
+  z-index: 30;
+}
+
+/* — Toasts: el kit no define su posición; abajo a la derecha — */
+/* Por encima de Backdrop (40) y de Modal / Drawer (41): el resultado de
+   una acción se lee aunque haya una modal abierta. */
+.etf-toasts {
+  position: fixed;
+  inset-block-end: var(--spacing-24);
+  inset-inline-end: var(--spacing-24);
+  z-index: 42;
+  display: flex;
+  flex-direction: column;
+  gap: var(--spacing-12);
+}
+
+/* ─── Shell en mobile ─────────────────────────────────────────────────
+   Por debajo de 1280 (S) la app está fuera del alcance del kit (Quick
+   start §11.1 y §11.10). Esto es el MÍNIMO para poder usarla en una
+   tablet o un teléfono sin scroll horizontal de la página, no un diseño
+   de mobile. En desktop (≥ 1280) no aplica nada: el resto vive dentro
+   del `@media`. El menú es el mismo rail de 76 (Sidebar 2.0) en todos los
+   anchos: su «Expandir menú» lo abre superpuesto, que es lo que hacía el
+   drawer de navegación con el Sidebar 1.0 de 152 (doc 02 §5).
+   Ver la cabecera de layouts/Layout.tsx y layouts/SectionNav.tsx. */
+
+.etf__perfil-rol {
+  display: none;
+}
+
+/* < 768. Literal: las custom properties no funcionan en la condición
+   de @media. */
+@media (width < 48rem) {
+  /* Grilla de mobile de la fuente (Quick start §11.10): margen y gutter
+     de 16 y UNA sola columna de contenido. Los tokens de grilla se
+     redefinen sólo dentro del contenido de ETF; cualquier span (de
+     componente o `.layout-span-N`) ocupa la única columna. */
+  .etf__main {
+    --grid-margin: var(--spacing-16);
+    --grid-gutter: var(--spacing-16);
+  }
+
+  .etf .etf__main .layout-grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .etf .etf__main .layout-grid > * {
+    grid-column: 1 / -1;
+  }
+
+  .etf__main > .layout-content {
+    padding-block-start: var(--spacing-24);
+  }
+
+  /* — Header compacto: marca «ETF» y chip con el rol — */
+  /* Lo que se saca de la vista sigue para el lector de pantalla (mismas
+     declaraciones que `.visually-hidden`, style.css). El menú del Profile
+     Chip muestra el nombre completo: el cambio es sólo DENTRO del chip,
+     que muestra el rol solo (`aria-hidden`: el lector ya lo lee en el
+     texto completo). */
+  .etf .profile-chip .etf__perfil-rol {
+    display: inline;
+  }
+
+  .etf__marca-resto,
+  .etf .profile-chip .etf__perfil {
+    position: absolute;
+    width: 0.0625rem;
+    height: 0.0625rem;
+    padding: 0;
+    margin: -0.0625rem;
+    overflow: hidden;
+    clip: rect(0, 0, 0, 0);
+    white-space: nowrap;
+    border: 0;
+  }
+
+  /* El popover de notificaciones (400 de ancho) no entra: va de margen a
+     margen (el NotificationModal ya tiene `max-width: 100%`). */
+  .etf-notificaciones-popover {
+    inset-inline: var(--spacing-16);
+  }
+
+  /* «Hora simulada» (sólo mock): sus opciones (hasta 250 de ancho)
+     colgaban hacia la izquierda desde el botón y salían de la pantalla.
+     Van bajo el Header, contra el margen derecho. */
+  .etf .etf-simulacion .listbox {
+    position: fixed;
+    top: calc(var(--etf-alto-header, var(--layout-header-height)) + var(--spacing-8));
+    inset-inline-end: var(--spacing-16);
+    max-width: calc(100vw - 2 * var(--spacing-16));
+  }
+
+  /* Los toasts (460, mínimo 400 en el kit) tampoco entran: van de margen
+     a margen y cada Toast toma ese ancho, como un componente en su
+     columna de la grilla (style.css §4.1.5). */
+  .etf-toasts {
+    inset-inline: var(--spacing-16);
+    inset-block-end: var(--spacing-16);
+  }
+
+  .etf-toasts > * {
+    min-width: 0;
+    max-width: 100%;
+  }
+}
+
+/* Debajo de S (< 1280): el popover de notificaciones va debajo del
+   Header REAL, que puede tener dos filas (multi-rol; `--etf-alto-header`
+   lo mide Layout.tsx), y nunca pasa el alto visible: con el teléfono
+   acostado la lista se achica y scrollea (notifications.css). */
+@media (width < 80rem) {
+  .etf-notificaciones-popover {
+    --etf-popover-top: calc(var(--etf-alto-header, var(--layout-header-height)) + var(--spacing-8));
+    top: var(--etf-popover-top);
+    display: flex;
+    flex-direction: column;
+    max-height: calc(100dvh - var(--etf-popover-top) - var(--spacing-16));
+  }
+
+  .etf-notificaciones-popover > .notification-modal {
+    min-height: 0;
+  }
+}
+
+/* ─── Encabezado de página ────────────────────────────────────────── */
+
+.etf-page-header {
+  display: flex;
+  flex-direction: column;
+  gap: var(--spacing-12);
+}
+
+.etf-page-header__fila {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: var(--spacing-16) var(--spacing-24);
+}
+
+.etf-page-header__textos {
+  display: flex;
+  /* Ocupa lo que dejan las acciones y, si no entra, el texto envuelve:
+     las acciones se quedan en la misma línea que el título. */
+  flex: 1 1 20rem;
+  flex-direction: column;
+  gap: var(--spacing-8);
+  min-width: 0;
+}
+
+.etf-page-header__titulo {
+  margin: 0;
+  font-family: var(--typography-family-montserrat);
+  font-size: var(--typography-size-32);
+  font-weight: var(--typography-weight-semibold);
+  line-height: var(--typography-line-height-1-455);
+  color: var(--pantalla-texto);
+  overflow-wrap: anywhere;
+}
+
+.etf-page-header__titulo:focus {
+  outline: none;
+}
+
+.etf-page-header__subtitulo {
+  margin: 0;
+  font-size: var(--typography-size-16);
+  line-height: var(--typography-line-height-1-5);
+  color: var(--pantalla-texto-secundario);
+}
+
+.etf-page-header__estados,
+.etf-page-header__acciones {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--spacing-12);
+}
+
+/* ─── Columnas principal + lateral (skill §6.10) ──────────────────── */
+
+.etf-columna {
+  display: flex;
+  flex-direction: column;
+  gap: var(--grid-gutter);
+  min-width: 0;
+}
+
+.etf-columna--principal {
+  grid-column: span 8;
+}
+
+.etf-columna--lateral {
+  grid-column: span 4;
+}
+
+/* Dentro de la columna el ancho lo da la columna, igual que en
+   `.layout-grid` (style.css §4.1.5): el Panel pierde su tope de kit. */
+.etf-columna > .panel {
+  width: auto;
+  max-width: none;
+}
+
+/* Breakpoint Desktop 1280 × 832 (S) — Quick start §11.1 y §11.8.
+   Adaptive: la lateral pasa debajo de la principal.
+   Literal: las custom properties no funcionan en la condición de @media. */
+@media (width < 100rem) {
+  .etf-columna--principal,
+  .etf-columna--lateral {
+    grid-column: span 12;
+  }
+}
+
+/* ─── Piezas comunes ──────────────────────────────────────────────── */
+
+/* Alertas de página (las de una fila entera de la grilla): el kit las topa
+   en 1696px (spec del Alert), así que en pantallas anchas quedaban más
+   cortas que los paneles y tarjetas de abajo. Acá ocupan la fila completa. */
+.layout-span-12 > .alert-espacio .alert {
+  max-width: none;
+}
+
+.etf-seccion__titulo {
+  margin: 0;
+  font-family: var(--typography-family-montserrat);
+  font-size: var(--typography-size-18);
+  font-weight: var(--typography-weight-medium);
+  line-height: var(--typography-line-height-1-5);
+  color: var(--pantalla-texto);
+}
+
+.etf-nota {
+  display: inline-flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--spacing-4);
+  margin: 0;
+  font-size: var(--typography-size-14);
+  line-height: var(--typography-line-height-1-5);
+  color: var(--typography-secondary);
+}
+
+.etf-nota--info {
+  color: var(--pantalla-texto);
+}
+
+.etf-error {
+  font-size: var(--typography-size-14);
+  line-height: var(--typography-line-height-1-5);
+  color: var(--feedback-negative);
+}
+
+.etf-texto {
+  display: flex;
+  flex-direction: column;
+  gap: var(--spacing-12);
+}
+
+.etf-texto p {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--spacing-8);
+  margin: 0;
+  color: inherit;
+}
+
+.etf-acciones {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: var(--spacing-12);
+}
+
+.etf-acciones--pie {
+  padding-block-start: var(--spacing-8);
+}
+
+.etf-acciones-fila {
+  display: inline-flex;
+  gap: var(--spacing-8);
+}
+
+.etf-estado-centrado {
+  display: flex;
+  justify-content: center;
+}
+
+.etf-cargando {
+  display: flex;
+  flex-direction: column;
+  gap: var(--spacing-12);
+}
+
+.etf-dialogo__cuerpo {
+  display: flex;
+  flex-direction: column;
+  gap: var(--spacing-16);
+}
+
+.etf-dialogo__cuerpo p,
+.etf-dialogo__texto {
+  margin: 0;
+  color: inherit;
+}
+
+.etf-dialogo__texto {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--spacing-8);
+}
+
+/* — Botón deshabilitado con su motivo (DisabledReason) — */
+.etf-motivo {
+  display: inline-flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: var(--spacing-4);
+}
+
+.etf-motivo__texto {
+  /* En bloque, con el ícono EN la línea: con el motivo en dos o más
+     líneas, un flex dejaba el ícono en el borde izquierdo de la caja y el
+     texto pegado a la derecha, lejos uno del otro (en desktop y mobile). */
+  display: block;
+  max-width: 22rem; /* layout: el motivo no estira la fila de acciones */
+  font-size: var(--typography-size-12);
+  line-height: var(--typography-line-height-1-5);
+  color: var(--typography-secondary);
+  text-align: end;
+}
+
+.etf-motivo__texto > .ms-icon {
+  margin-inline-end: var(--spacing-4);
+  vertical-align: text-bottom;
+}
+
+/* — PCF del día (AP, Figma V2 2854:2152) — */
+.etf-pcf-ap__acciones {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  gap: var(--spacing-16);
+}
+
+/* El selector de ETF tiene el ancho del diseño; el texto largo trunca. */
+.etf-pcf-ap__etf {
+  width: 19rem;
+}
+
+.etf-pcf-ap__meta {
+  font-size: var(--typography-size-12);
+  line-height: var(--typography-line-height-1-5);
+}
+
+/* Pantallas muy grandes (1920px o más): un poco más grande. */
+@media (width >= 120rem) {
+  .etf-pcf-ap__meta {
+    font-size: var(--typography-size-14);
+  }
+}
+
+.etf-pcf-ap__meta > span {
+  white-space: nowrap;
+}
+
+.etf-pcf-ap__meta strong {
+  font-weight: var(--typography-weight-bold);
+}
+
+/* Valuación por UMC (V2): 9 datos en filas de 5 que se reparten el ancho
+   del panel. El diseño los dibuja de 261px fijos; fijos, en pantallas
+   anchas dejaban vacío el lado derecho del panel. */
+.etf-kv--6.etf-pcf-ap__valuacion {
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+  gap: var(--spacing-20) var(--spacing-24);
+}
+
+/* Laptop chica y tablet (< 1280): filas de 3, para que los rótulos largos
+   («Total cuotapartes en circulación») no se partan. */
+@media (width < 80rem) {
+  .etf-kv--6.etf-pcf-ap__valuacion {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+}
+
+/* Mobile: tantas columnas como entren, como el resto de los KeyValue. */
+@media (width < 48rem) {
+  .etf-kv--6.etf-pcf-ap__valuacion {
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 10rem), 1fr));
+  }
+}
+
+/* — PCF del día e Historial de PCF (Emisor y Caja, capturas del 20/10 y
+   22/10/2026) —
+   Clases de las pantallas de consulta: mismas medidas que las del AP hoy,
+   pero separadas para que un cambio en una pantalla no mueva la otra. */
+.etf-pcf-consulta__acciones {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  gap: var(--spacing-16);
+}
+
+.etf-pcf-consulta__etf {
+  width: 19rem; /* layout: el ancho del selector en las capturas */
+}
+
+.etf-pcf-consulta__meta {
+  font-size: var(--typography-size-12);
+  line-height: var(--typography-line-height-1-5);
+}
+
+/* Pantallas muy grandes (1920px o más): un poco más grande. */
+@media (width >= 120rem) {
+  .etf-pcf-consulta__meta {
+    font-size: var(--typography-size-14);
+  }
+}
+
+.etf-pcf-consulta__meta > span {
+  white-space: nowrap;
+}
+
+.etf-pcf-consulta__meta strong {
+  font-weight: var(--typography-weight-bold);
+}
+
+/* — Nueva orden (modal L) — */
+/* El body del Modal L reserva el lado derecho para el scrollbar (sin
+   padding): el contenido pone el suyo. */
+.etf-nueva-orden {
+  display: flex;
+  flex-direction: column;
+  gap: var(--spacing-24);
+  padding-inline-end: var(--spacing-32);
+}
+
+.etf-nueva-orden__tipo {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: var(--spacing-8);
+}
+
+/* «Tipo de orden» va en el gris de las descripciones, no como label. */
+.etf-nueva-orden__etiqueta {
+  font-size: var(--typography-size-14);
+  line-height: var(--typography-line-height-1-5);
+  color: var(--typography-secondary);
+}
+
+/* Grilla del diseño: 2 columnas, 32px entre columnas. Cada campo reserva
+   el lugar de su texto de ayuda para que las filas tengan el mismo paso
+   aunque una columna no lo tenga (ETF | PCF de referencia). */
+.etf-nueva-orden__grilla {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  column-gap: var(--spacing-32);
+  row-gap: var(--spacing-12);
+  align-items: start;
+}
+
+.etf-nueva-orden__grilla > .input {
+  min-height: 5.75rem; /* label 21 + 8 + campo 40 + ayuda 4 + 18 */
+}
+
+@media (max-width: 40rem) {
+  .etf-nueva-orden__grilla {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+/* — Orden (modal L, Figma 07b 2173:63210) — */
+/* Medidas del frame: 36 entre bloques (resumen → grilla → nota) y filas
+   de la grilla cada 105 (campo con ayuda 95 + 10). Como «Nueva orden»,
+   el body del Modal L no tiene padding derecho: lo pone el contenido. */
+.etf-orden-modal {
+  display: flex;
+  flex-direction: column;
+  gap: calc(var(--spacing-32) + var(--spacing-4));
+  padding-inline-end: var(--spacing-32);
+}
+
+/* Estado | Próximo paso: dos columnas de 368 (no el auto-fill de 24rem
+   de KeyValue, que en 768 deja una sola) y el valor en Lato 14 semibold. */
+.etf-orden-modal__resumen.etf-kv--2 {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  column-gap: var(--spacing-32);
+}
+
+.etf-orden-modal__resumen .etf-kv__fila {
+  gap: var(--spacing-8);
+}
+
+.etf-orden-modal__resumen .etf-kv__valor {
+  font-size: var(--typography-size-14);
+  font-weight: var(--typography-weight-semibold);
+}
+
+.etf-orden-modal__grilla {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  column-gap: var(--spacing-32);
+  row-gap: var(--spacing-10);
+  align-items: start;
+}
+
+.etf-orden-modal__grilla > .input {
+  min-height: 5.9375rem; /* lo que mide el Input editable con ayuda (95): todas las filas con el mismo paso */
+}
+
+.etf-orden-modal__cargando {
+  display: flex;
+  justify-content: center;
+}
+
+@media (max-width: 40rem) {
+  .etf-orden-modal__grilla,
+  .etf-orden-modal__resumen.etf-kv--2 {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+/* — Títulos a integrar en efectivo · opcional (Figma 07i 2220:26909) —
+     Título, ayuda, buscador y tabla separados 12px. La tabla es la Table
+     del kit sin su Panel (la modal es el contenedor): columnas de 64 / 400 /
+     304 sobre los 768 del cuerpo, filas de 52. */
+.etf-titulos {
+  display: flex;
+  flex-direction: column;
+  gap: var(--spacing-12);
+}
+
+.etf-titulos__encabezado {
+  display: flex;
+  flex-direction: column;
+  gap: var(--spacing-12);
+}
+
+.etf-titulos__titulo {
+  margin: 0;
+  font-family: var(--typography-family-montserrat);
+  font-size: var(--typography-size-16);
+  font-weight: var(--typography-weight-semibold);
+  line-height: var(--typography-line-height-1-5);
+}
+
+.etf-titulos__ayuda {
+  margin: 0;
+  font-size: var(--typography-size-14);
+  line-height: var(--typography-line-height-1-5);
+  color: var(--typography-secondary);
+}
+
+.etf-titulos .searchbar-field,
+.etf-titulos .searchbar {
+  width: 100%;
+}
+
+.etf-titulos__tabla .table__th:first-child,
+.etf-titulos__tabla .table__cell:first-child {
+  width: 4rem; /* 64px, columna del Checkbox en el frame */
+}
+
+.etf-titulos__tabla .table__th:last-child,
+.etf-titulos__tabla .table__cell:last-child {
+  width: 19rem; /* 304px, columna «Cantidad nominal» en el frame */
+}
+
+.etf-titulos__tabla .table__cell .input {
+  width: 100%;
+}
+
+/* En el frame 07i la sección arranca 36 debajo del CAMPO de UMC (69),
+   con su ayuda «1 UMC = …» dentro de esos 36. La grilla reserva 95 por
+   campo (la ayuda incluida), así que se descuentan los 26 de la ayuda. */
+.etf-orden-modal__grilla + .etf-titulos {
+  margin-block-start: calc((var(--spacing-24) + var(--spacing-2)) * -1);
+}
+
+/* Filas de 52 como el frame (Input de 40 + 6 arriba y abajo): con el
+   padding de 10 de la celda medían 61. */
+.etf-titulos__tabla .table__cell {
+  padding-block: calc(var(--spacing-4) + var(--spacing-2));
+}
+
+/* Modales de órdenes («Nueva orden», «Orden» / «Modificar orden»): 832 × 656
+   FIJOS, como el symbol Modal L (docs/Modal.md: 832×656) y el frame 07i,
+   donde el cuerpo scrollea con la tabla de títulos. El kit implementa ese
+   alto como mínimo (la modal crece con el contenido); acá se fija. */
+.modal--l.etf-modal-orden {
+  /* Mismo arreglo que el detalle de PCF: sin el mínimo del kit, la modal
+     entra en ventanas de menos de ~690 px de alto. */
+  min-height: 0;
+  height: min(41rem, calc(100dvh - var(--spacing-32)));
+}
+
+/* — Detalle de PCF (modal XL, Figma 2218:951) —
+     1408 × 920 fijos (el symbol Modal XL), el cuerpo scrollea. 24 entre
+     bloques; el body del XL no tiene padding derecho: lo pone el contenido. */
+.modal--xl.etf-detalle-pcf {
+  /* Alto por contenido, con tope: un PCF de pocas especies no ocupa toda
+     la pantalla y su tabla se ve entera, sin scroll interno; uno largo
+     llega al tope (920, o la ventana menos 64) y scrollea la tabla.
+     `min-height: 0`: el mínimo de 920 del kit le ganaba al tope y en
+     ventanas bajas la modal se salía por arriba. `dvh`: el alto visible. */
+  min-height: 0;
+  height: auto;
+  max-height: min(57.5rem, calc(100dvh - var(--spacing-64)));
+}
+
+/* El contenido llena el cuerpo de la modal: los datos de arriba quedan
+   fijos y la tabla toma el alto que sobra. */
+.etf-detalle-pcf__contenido {
+  flex: 1 1 auto;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  gap: var(--spacing-24);
+  padding-inline-end: var(--spacing-32);
+}
+
+.etf-detalle-pcf__contenido > :not(.etf-detalle-pcf__tabla) {
+  flex-shrink: 0;
+}
+
+/* La tabla: scroll vertical y horizontal en el área de la grilla (la de
+   la Table del kit, que ya scrollea en horizontal). Un mínimo de 5 filas
+   aprox.: con menos alto scrollea el cuerpo de la modal. */
+.etf-detalle-pcf__tabla {
+  flex: 1 1 auto;
+  min-height: min(18rem, 100%); /* encabezado + ~4 filas + Total */
+  display: flex;
+  flex-direction: column;
+}
+
+.etf-detalle-pcf__tabla > .table {
+  flex: 1 1 auto;
+  min-height: 0;
+}
+
+.etf-detalle-pcf__tabla .table__grilla {
+  flex: 1 1 auto;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+}
+
+.etf-detalle-pcf__tabla .table__scroll {
+  flex: 1 1 auto;
+  min-height: 0;
+  overflow: auto;
+}
+
+/* Encabezado y Total quedan a la vista mientras se scrollea. Fondo propio
+   (el de la modal) para tapar las filas que pasan por debajo. */
+.etf-detalle-pcf__tabla .table__th {
+  position: sticky;
+  inset-block-start: 0;
+  z-index: 2;
+  background-color: var(--modal-background);
+  /* Con `border-collapse` el borde no viaja con la celda fija: la línea
+     del encabezado se redibuja como sombra interna. */
+  box-shadow: inset 0 calc(var(--border-weight-1) * -1) 0 var(--table-stroke-th);
+}
+
+.etf-detalle-pcf__tabla .table__row--total > .table__cell {
+  position: sticky;
+  inset-block-end: 0;
+  z-index: 1;
+  background-color: var(--modal-background);
+  box-shadow: inset 0 var(--border-weight-1) 0 var(--table-stroke-tr);
+}
+
+.etf-detalle-pcf__cargando {
+  display: flex;
+  justify-content: center;
+}
+
+.etf-detalle-pcf__meta {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--spacing-12);
+  margin: 0;
+  font-size: var(--typography-size-14);
+  line-height: var(--typography-line-height-1-5);
+  color: var(--typography-secondary);
+}
+
+/* Valuación del frame: etiqueta lato/14 regular y valor lato/14 semibold
+   (en «PCF del día» el KeyValue de 6 columnas usa 12 y 16 bold). */
+.etf-detalle-pcf .etf-kv--6 .etf-kv__clave {
+  font-size: var(--typography-size-14);
+}
+
+.etf-detalle-pcf .etf-kv--6 .etf-kv__valor {
+  font-size: var(--typography-size-14);
+  font-weight: var(--typography-weight-semibold);
+}
+
+.etf-detalle-pcf__composicion {
+  display: flex;
+  flex-direction: column;
+  gap: var(--spacing-4);
+}
+
+.etf-detalle-pcf__titulo {
+  margin: 0;
+  font-family: var(--typography-family-montserrat);
+  font-size: var(--typography-size-16);
+  font-weight: var(--typography-weight-semibold);
+  line-height: var(--typography-line-height-1-5);
+}
+
+.etf-detalle-pcf__bajada {
+  margin: 0;
+  font-size: var(--typography-size-14);
+  line-height: var(--typography-line-height-1-5);
+  color: var(--typography-secondary);
+}
+
+.etf-detalle-pcf__nota {
+  margin: 0;
+  font-size: var(--typography-size-12);
+  line-height: var(--typography-line-height-1-5);
+  color: var(--typography-secondary);
+}
+
+/* — InfoToggletip: el «i» junto a un título, con su burbuja en un portal — */
+.etf-info-toggletip {
+  display: inline-flex;
+  vertical-align: middle;
+  margin-inline-start: var(--spacing-8);
+}
+
+.etf-info-toggletip__burbuja {
+  position: fixed;
+  z-index: 40;
+}
+
+/* — KeyValue (<dl>) — */
+.etf-kv {
+  display: grid;
+  gap: var(--spacing-12);
+  margin: 0;
+}
+
+.etf-kv--2 {
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 24rem), 1fr));
+  gap: var(--spacing-16) var(--spacing-32);
+}
+
+.etf-kv--6 {
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 10rem), 1fr));
+  gap: var(--spacing-16) var(--spacing-24);
+}
+
+.etf-kv--6 .etf-kv__clave {
+  font-size: var(--typography-size-12);
+}
+
+.etf-kv--6 .etf-kv__valor {
+  font-weight: var(--typography-weight-semibold);
+}
+
+/* Un Tag como valor (p. ej. «Habilitado · 4 de 6 especies»). */
+.etf-kv__valor > .tag {
+  align-self: flex-start;
+}
+
+.etf-kv__fila {
+  display: flex;
+  flex-direction: column;
+  gap: var(--spacing-2);
+}
+
+.etf-kv__clave {
+  font-size: var(--typography-size-14);
+  line-height: var(--typography-line-height-1-5);
+  color: var(--typography-secondary);
+}
+
+.etf-kv__valor {
+  display: flex;
+  flex-direction: column;
+  margin: 0;
+  font-size: var(--typography-size-16);
+  font-weight: var(--typography-weight-bold);
+  line-height: var(--typography-line-height-1-5);
+  overflow-wrap: anywhere;
+}
+
+.etf-kv__valor--numerico {
+  font-variant-numeric: tabular-nums;
+}
+
+.etf-kv__nota {
+  font-size: var(--typography-size-14);
+  font-weight: var(--typography-weight-regular);
+  color: var(--typography-secondary);
+}
+
+/* — Stepper (lista ordenada) — */
+.etf-stepper {
+  display: flex;
+  flex-direction: column;
+  gap: var(--spacing-16);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.etf-stepper__paso {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--spacing-12);
+}
+
+.etf-stepper__marca {
+  display: inline-grid;
+  place-items: center;
+  flex-shrink: 0;
+  width: var(--icons-size-32);
+  height: var(--icons-size-32);
+  border: var(--border-weight-2) solid var(--etf-borde);
+  border-radius: var(--radius-size-9999);
+  font-weight: var(--typography-weight-bold);
+  font-variant-numeric: tabular-nums;
+}
+
+.etf-stepper__paso--hecho .etf-stepper__marca {
+  border-color: var(--etf-marca-hecho);
+  color: var(--etf-marca-hecho);
+}
+
+.etf-stepper__paso--actual .etf-stepper__marca {
+  border-color: var(--pantalla-acento);
+  color: var(--pantalla-acento);
+}
+
+.etf-stepper__texto {
+  display: flex;
+  flex-direction: column;
+  gap: var(--spacing-2);
+  padding-block-start: var(--spacing-4);
+  min-width: 0;
+}
+
+.etf-stepper__titulo {
+  font-weight: var(--typography-weight-bold);
+}
+
+.etf-stepper__detalle {
+  font-size: var(--typography-size-14);
+  color: var(--typography-secondary);
+}
+
+/* — Celdas de tabla — */
+.etf-celda-icono,
+.etf-celda-falta {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--spacing-4);
+  white-space: nowrap;
+}
+
+.etf-celda-icono--alerta {
+  color: var(--etf-alerta);
+}
+
+.etf-celda-falta {
+  font-weight: var(--typography-weight-bold);
+  color: var(--etf-peligro);
+}
+
+.etf-celda-estado {
+  display: inline-flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--spacing-8);
+}
+
+/* Tag + nota debajo (Matching): la columna va centrada como el resto de
+   los Tags, así que el Tag y la nota también. */
+.etf-celda-estado--columna {
+  flex-direction: column;
+  align-items: center;
+  text-align: center;
+}
+
+.etf-celda-orden {
+  display: inline-flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: var(--spacing-4);
+}
+
+/* ─── Acceso: login y selección de rol (Figma 2050:6149) ─────────── */
+
+/* Imagen ≈ 64 % · panel de acceso ≈ 36 %, los dos a todo el alto. */
+.etf-acceso {
+  display: grid;
+  grid-template-columns: minmax(0, 16fr) minmax(min(100%, 30rem), 9fr);
+  min-height: 100dvh;
+  background-color: var(--pantalla-fondo);
+  color: var(--pantalla-texto);
+  font-family: var(--typography-family-lato);
+}
+
+/* La imagen no depende del tema: el bloque es una isla oscura declarada
+   (`data-theme="dark"` en el <figure>, AuthLayout) y pinta con los tokens
+   de pantalla de ese modo. Antes llevaba blue-800 / blue-600 / blue-300
+   escritos a mano: el mismo color, pero fijo en una regla y sin decir
+   que era a propósito (en claro se leía como una pieza que no seguía el
+   tema). */
+.etf-acceso__imagen {
+  position: sticky;
+  top: 0;
+  height: 100dvh;
+  margin: 0;
+  background-color: var(--pantalla-superficie);
+}
+
+/* Placeholder hasta que exista la imagen (ver PENDIENTES de AuthLayout). */
+.etf-acceso__imagen-vacia {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: var(--spacing-12);
+  height: 100%;
+  border: var(--border-weight-2) dashed var(--etf-borde);
+  color: var(--pantalla-acento);
+  font-size: var(--typography-size-16);
+}
+
+/* El panel es blanco con el borde izquierdo azul del diseño. Va en claro
+   en los dos temas (`data-theme="light"`, AuthLayout): el azul es el
+   acento de pantalla de ese modo (blue-700), no el primitivo a mano. */
+.etf-acceso__panel {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: var(--spacing-40);
+  min-height: 100dvh;
+  padding: var(--spacing-48) var(--grid-margin) var(--spacing-40);
+  background-color: var(--background-tertiary);
+  border-inline-start: var(--border-weight-4) solid var(--pantalla-acento);
+  color: var(--text-primary);
+}
+
+.etf-acceso__encabezado {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: var(--spacing-16);
+  text-align: center;
+}
+
+/* Logo provisorio: «ETF» en texto (no hay logo todavía). */
+.etf-acceso__marca {
+  font-family: var(--typography-family-montserrat);
+  font-size: var(--typography-size-32);
+  font-weight: var(--typography-weight-bold);
+  line-height: var(--typography-line-height-1-455);
+  letter-spacing: var(--typography-letter-spacing-5);
+  color: var(--pantalla-acento);
+}
+
+.etf-acceso__lema {
+  max-width: 24rem;
+  text-wrap: balance;
+  margin: 0;
+  font-size: var(--typography-size-16);
+  line-height: var(--typography-line-height-1-5);
+  color: var(--text-primary);
+}
+
+/* La columna del formulario, centrada en el alto que queda libre. */
+.etf-acceso__contenido {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  justify-content: center;
+  width: 100%;
+  max-width: 25rem;
+}
+
+.etf-acceso__pie {
+  display: flex;
+  justify-content: center;
+}
+
+.etf-acceso__byma {
+  display: block;
+  height: var(--spacing-40);
+  width: auto;
+}
+
+.etf-login {
+  display: flex;
+  flex-direction: column;
+  gap: var(--spacing-24);
+}
+
+.etf-login__titulo {
+  display: flex;
+  flex-direction: column;
+  gap: var(--spacing-8);
+}
+
+.etf-login__titulo h1 {
+  margin: 0;
+  font-family: var(--typography-family-montserrat);
+  font-size: var(--typography-size-32);
+  font-weight: var(--typography-weight-semibold);
+  line-height: var(--typography-line-height-1-455);
+  color: var(--text-primary);
+}
+
+.etf-login__titulo p {
+  margin: 0;
+  font-size: var(--typography-size-16);
+  line-height: var(--typography-line-height-1-5);
+  color: var(--text-secondary);
+}
+
+.etf-login__campos {
+  display: flex;
+  flex-direction: column;
+  gap: var(--spacing-16);
+}
+
+.etf-login__ingresar {
+  width: 100%;
+}
+
+.etf-login__links {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: var(--spacing-12);
+}
+
+/* Drawer de usuarios de prueba: las Cards apiladas, a todo el ancho. */
+.etf-login__prueba {
+  display: flex;
+  flex-direction: column;
+  gap: var(--spacing-16);
+}
+
+/* La nota es un párrafo corrido (la contraseña en negrita, en línea). */
+.etf-login__prueba > .etf-nota {
+  display: block;
+}
+
+.etf-login__prueba > .card--s {
+  width: 100%;
+  max-width: none;
+}
+
+/* Tablet/mobile: la imagen pasa a una franja arriba del panel. */
+@media (width < 64rem) {
+  .etf-acceso {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .etf-acceso__imagen {
+    position: static;
+    height: 12rem;
+  }
+
+  .etf-acceso__panel {
+    border-inline-start: 0;
+    border-block-start: var(--border-weight-4) solid var(--pantalla-acento);
+  }
+}
+
+.etf-tarjetas {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 21rem), 1fr));
+  gap: var(--grid-gutter);
+}
+
+.etf-tarjetas > .card--s {
+  width: 100%;
+  max-width: none;
+}
+
+.etf-rol {
+  display: flex;
+  flex-direction: column;
+  gap: var(--spacing-24);
+}
+
+.etf-rol__opciones,
+.etf-form__grupo,
+.etf-candidatos {
+  display: flex;
+  flex-direction: column;
+  gap: var(--spacing-16);
+  margin: 0;
+  padding: 0;
+  border: 0;
+  min-width: 0;
+}
+
+/* ─── Formularios ─────────────────────────────────────────────────── */
+
+.etf-form {
+  display: flex;
+  flex-direction: column;
+  gap: var(--spacing-24);
+}
+
+.etf-form__legend {
+  margin-block-end: var(--spacing-8);
+  padding: 0;
+  font-size: var(--typography-size-14);
+  font-weight: var(--typography-weight-bold);
+  color: var(--pantalla-texto);
+}
+
+.etf-form__opcion {
+  display: flex;
+  flex-direction: column;
+  gap: var(--spacing-4);
+}
+
+.etf-form__opcion > .etf-nota,
+.etf-candidatos__detalle {
+  padding-inline-start: var(--spacing-32);
+}
+
+.etf-form__fila {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--spacing-16);
+}
+
+.etf-form__bloque {
+  display: flex;
+  flex-direction: column;
+  gap: var(--spacing-8);
+}
+
+.etf-candidatos__opcion {
+  display: flex;
+  flex-direction: column;
+  gap: var(--spacing-4);
+}
+
+.etf-candidatos__detalle {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--spacing-8);
+}
+
+.etf-pcf-ref {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--spacing-12);
+  font-weight: var(--typography-weight-bold);
+}
+
+.etf-stepper-numero__fila {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--spacing-12);
+}
+
+/* El campo conserva el ancho del símbolo `Input` (337 px, como los
+   filtros de Pool): una cantidad de 4 dígitos no ocupa todo el Panel. */
+.etf-stepper-numero__fila > .input {
+  flex: 0 1 21.0625rem;
+  min-width: 0;
+}
+
+/* Los botones −/+ se alinean con el campo, no con su label. */
+.etf-stepper-numero__fila > .circular-btn {
+  margin-block-start: var(--spacing-26);
+}
+
+.etf-resumen {
+  display: flex;
+  flex-direction: column;
+  gap: var(--spacing-20);
+}
+
+.etf-confirmacion {
+  display: flex;
+  flex-direction: column;
+  gap: var(--spacing-24);
+}
+
+.etf-confirmacion__estado {
+  display: flex;
+  align-items: center;
+  gap: var(--spacing-12);
+  color: var(--etf-exito);
+}
+
+/* ─── Detalle de orden y monitor ──────────────────────────────────── */
+
+.etf-situacion {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--spacing-12);
+  margin: 0;
+  font-size: var(--typography-size-16);
+  line-height: var(--typography-line-height-1-5);
+  color: var(--pantalla-texto);
+}
+
+.etf-situacion--danger > .ms-icon { color: var(--etf-peligro); }
+.etf-situacion--warning > .ms-icon { color: var(--etf-alerta); }
+.etf-situacion--success > .ms-icon { color: var(--etf-exito); }
+.etf-situacion--info > .ms-icon { color: var(--etf-info); }
+
+/* — Medidor «día N de 5» (DeferralMeter, sin componente) — */
+.etf-medidor {
+  display: grid;
+  grid-template-columns: repeat(5, 1fr);
+  gap: var(--spacing-4);
+  margin-block-end: var(--spacing-16);
+}
+
+.etf-medidor__dia {
+  height: var(--spacing-8);
+  border-radius: var(--radius-size-4);
+  background-color: var(--etf-borde);
+}
+
+.etf-medidor__dia--usado {
+  background-color: var(--etf-alerta);
+}
+
+.etf-simulacion,
+.etf-contadores-chips,
+.etf-vista {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--spacing-12);
+}
+
+.etf-expandido {
+  padding-block: var(--spacing-8);
+}
+
+/* ─── Notificaciones ──────────────────────────────────────────────── */
+
+.etf-notif {
+  display: flex;
+  flex-direction: column;
+  gap: var(--spacing-2);
+}
+
+.etf-notif__titulo--nueva {
+  font-weight: var(--typography-weight-bold);
+}
+
+/* — Órdenes de Emisor y Caja (capturas del 20/10 y 22/10/2026) —
+   Clases de las pantallas de consulta: mismas medidas que la modal del AP
+   hoy, pero separadas para que un cambio en una pantalla no mueva la otra. */
+.etf-ordenes-consulta__etf {
+  width: 19rem; /* layout: el ancho del selector de PCF del Emisor */
+}
+
+.etf-orden-consulta {
+  display: flex;
+  flex-direction: column;
+  gap: calc(var(--spacing-32) + var(--spacing-4));
+  padding-inline-end: var(--spacing-32);
+}
+
+.etf-orden-consulta__resumen.etf-kv--2 {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  column-gap: var(--spacing-32);
+}
+
+.etf-orden-consulta__resumen .etf-kv__fila {
+  gap: var(--spacing-8);
+}
+
+.etf-orden-consulta__resumen .etf-kv__valor {
+  font-size: var(--typography-size-14);
+  font-weight: var(--typography-weight-semibold);
+}
+
+.etf-orden-consulta__grilla {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  column-gap: var(--spacing-32);
+  row-gap: var(--spacing-10);
+  align-items: start;
+}
+
+.etf-orden-consulta__grilla > .input {
+  min-height: 5.9375rem; /* layout: el alto del campo con ayuda (95): todas las filas con el mismo paso */
+}
+
+.etf-orden-consulta__cargando {
+  display: flex;
+  justify-content: center;
+}
+
+/* Modal angosta (zoom o ventana chica): una columna. */
+@media (max-width: 40rem) {
+  .etf-orden-consulta__grilla,
+  .etf-orden-consulta__resumen.etf-kv--2 {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+/* ─── Inicio del AP (Figma «HOME - AP», 2431:15822) ──────────────── */
+
+/* Estado del día: cuatro Status Summary en fila (24 entre ellos, el
+   gutter de la grilla), del mismo alto como en el diseño. Se acomodan
+   por el ancho REAL del contenido (container query), no por el de la
+   ventana: siguen en fila mientras cada uno tenga su mínimo de kit
+   (280); si no entran, 2 × 2; en un ancho de teléfono, uno debajo del otro. */
+.etf-inicio-ap__resumen {
+  container-type: inline-size;
+}
+
+.etf-inicio-ap__resumen-grilla {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: var(--grid-gutter);
+}
+
+/* El ancho lo pone la columna, como un Panel en `.layout-grid`: el
+   Status Summary pierde su ancho de kit (320) y su mínimo (280). */
+.etf-inicio-ap__resumen-grilla > .status-summary {
+  width: auto;
+  min-width: 0;
+}
+
+/* Literales: las custom properties no funcionan en la condición.
+   74.5rem = 4 × 280 + 3 × 24 · 36.5rem = 2 × 280 + 24. */
+@container (width < 74.5rem) {
+  .etf-inicio-ap__resumen-grilla {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+@container (width < 36.5rem) {
+  .etf-inicio-ap__resumen-grilla {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+/* «Fecha operativa T0: …»: lato/14 bold, como el frame H1. */
+.etf-inicio-ap__fecha {
+  font-size: var(--typography-size-14);
+  font-weight: var(--typography-weight-bold);
+}
+
+/* «Acciones pendientes» y «Agenda de hoy»: los dos Panel del mismo
+   alto, como en el diseño (la grilla alinea al inicio por defecto). */
+.etf-inicio-ap__columna {
+  align-self: stretch;
+}
+
+.etf-inicio-ap__columna > .panel {
+  flex: 1 1 auto;
+}
+
+/* «Ver pendientes»: al pie de la Action List, a la derecha (donde el kit
+   pone la acción de cada ítem). */
+.etf-inicio-ap__pie {
+  display: flex;
+  justify-content: flex-end;
+  padding-block-start: var(--spacing-16);
+}
+
+/* Mobile (< 768): el selector de ETF ocupa el ancho y «Crear orden»
+   queda debajo. */
+@media (width < 48rem) {
+  .etf-inicio-ap__acciones {
+    width: 100%;
+  }
+
+  .etf-inicio-ap__acciones > .etf-pcf-ap__etf {
+    flex: 1 1 100%;
+    width: auto;
+  }
+}
+
+/* ===================================================================
+   Detalle de la orden (AP) — Figma D2 «Detalle de la orden» (2388:5796)
+   =================================================================== */
+
+/* «Orden CR-0102» y su Tag de estado en la misma línea (gap 16). */
+.etf-orden-detalle__titulo {
+  display: inline-flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--spacing-16);
+}
+
+/* El Tag del kit se alinea arriba; acá va centrado con el título. */
+.etf-orden-detalle__titulo > .tag {
+  align-self: center;
+}
+
+/* Seguimiento y Datos de la orden: mitades, del mismo alto. */
+.etf-orden-detalle__grilla {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--grid-gutter);
+  align-items: stretch;
+}
+
+.etf-orden-detalle__grilla > .panel {
+  width: auto;
+  max-width: none;
+}
+
+/* Datos: siempre dos columnas (el auto-fill de 24rem de KeyValue deja una
+   en media pantalla) y el valor en Lato 14 semibold, como el frame. */
+.etf-orden-detalle__datos.etf-kv--2 {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--spacing-24);
+}
+
+.etf-orden-detalle__datos .etf-kv__fila {
+  gap: var(--spacing-4);
+}
+
+.etf-orden-detalle__datos .etf-kv__valor {
+  font-size: var(--typography-size-14);
+  font-weight: var(--typography-weight-semibold);
+}
+
+@media (width < 80rem) {
+  .etf-orden-detalle__grilla {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+@media (width < 40rem) {
+  .etf-orden-detalle__datos.etf-kv--2 {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+/* ===================================================================
+   Monitor de T1 del AP — Figma sección 2571:1807 (M1, D1)
+   =================================================================== */
+
+/* KPI Module (2599:4807), size s: cuatro en fila, partes iguales, gap 24. */
+.etf-kpis {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: var(--spacing-24);
+}
+
+.etf-kpi {
+  display: flex;
+  flex-direction: column;
+  gap: var(--spacing-12);
+  min-width: 0;
+  padding: var(--spacing-20);
+  border-radius: var(--radius-size-12);
+  background-color: var(--panel-background);
+  font-family: var(--typography-family-lato);
+}
+
+/* lato/14px/regular, primary */
+.etf-kpi__label,
+.etf-kpi__nota {
+  margin: 0;
+  font-size: var(--typography-size-14);
+  font-weight: var(--typography-weight-regular);
+  line-height: var(--typography-line-height-1-5);
+  letter-spacing: var(--typography-letter-spacing-3);
+  color: var(--typography-primary);
+}
+
+/* montserrat/32px/semibold, 48 de alto */
+.etf-kpi__valor {
+  margin: 0;
+  font-family: var(--typography-family-montserrat);
+  font-size: var(--typography-size-32);
+  font-weight: var(--typography-weight-semibold);
+  line-height: 1.5;
+  letter-spacing: 0.05rem; /* 0,8px — valor del estilo de texto */
+  color: var(--typography-primary);
+  font-variant-numeric: tabular-nums;
+}
+
+.etf-kpi__pie {
+  display: flex;
+  flex-direction: column;
+  gap: var(--spacing-8);
+}
+
+.etf-kpi__nota {
+  color: var(--typography-secondary);
+}
+
+@media (width < 80rem) {
+  .etf-kpis {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+@media (width < 40rem) {
+  .etf-kpis {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+/* Datos de la orden: una fila de 6 (Detail Item: label secondary, valor
+   lato/14px/semibold, gap 4); filas de 20 / columnas de 24. */
+.etf-orden-t1__datos.etf-kv {
+  display: grid;
+  grid-template-columns: repeat(6, minmax(0, 1fr));
+  gap: var(--spacing-20) var(--spacing-24);
+}
+
+.etf-orden-t1__datos .etf-kv__fila {
+  gap: var(--spacing-4);
+}
+
+.etf-orden-t1__datos .etf-kv__valor {
+  font-size: var(--typography-size-14);
+  font-weight: var(--typography-weight-semibold);
+}
+
+@media (width < 80rem) {
+  .etf-orden-t1__datos.etf-kv {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+}
+
+@media (width < 40rem) {
+  .etf-orden-t1__datos.etf-kv {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}

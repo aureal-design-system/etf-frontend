@@ -1,0 +1,144 @@
+/* ===================================================================
+   AUREAL — Action List (propuesta)
+   Spec: componentes/action-list-especificacion.md
+   Figma: «Action List Item» (2673:49120, «ETF — Wireframes en alta»);
+   antes `ActionListItem` 22261:106654 del UI KIT.
+
+   Lista de tareas pendientes, para el slot de un Panel. Sin fondo
+   propio: cada ítem se separa del siguiente con un borde inferior.
+
+   Reutiliza sin cambios: Tag, Link accent M y Skeleton.
+   =================================================================== */
+
+/* ===================================================================
+   TOKENS — leídos de las variables de Figma con `use_figma`
+   (valuesByMode):
+
+     Variable            Uso                         darkMode           lightMode
+     divider/secondary   borde inferior del ítem     color/neutral/400  color/neutral/500
+     primary             título y subtítulo          color/neutral/50   color/blue/900
+     secondary           metadata (ID · vence)       cards/typography/secondary
+     skeleton/background/primary  carga              color/blue/700     color/neutral/100
+
+   Todos son alias que ya cambian por modo (`--divider-secondary`,
+   `--typography-primary`, los del Skeleton): se toman sobre el selector
+   del componente para que sigan al `data-theme` de su contenedor
+   (Quick Start §10.2). No hace falta un bloque por modo propio.
+   =================================================================== */
+
+.action-list {
+  --action-list-border: var(--divider-secondary);
+  --action-list-typography: var(--typography-primary);
+  --action-list-typography-secondary: var(--typography-secondary);
+
+  display: flex;
+  flex-direction: column;
+  width: 100%;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  color: var(--action-list-typography);
+  font-family: var(--typography-family-lato);
+  font-size: var(--typography-size-14);
+  font-weight: var(--typography-weight-regular);
+  line-height: var(--typography-line-height-1-5);
+  letter-spacing: var(--typography-letter-spacing-3);
+}
+
+/* — Ítem — fila: Info + Acciones, padding 20 × 16, gap 20, divisor inferior. */
+.action-list__item {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  gap: var(--spacing-8) var(--spacing-20);
+  margin: 0;
+  padding: var(--spacing-20) var(--spacing-16);
+  border-block-end: var(--border-weight-1) var(--border-style-solid) var(--action-list-border);
+}
+
+.action-list__item p {
+  margin: 0;
+  color: inherit;
+}
+
+/* Info: columna, gap 8. Toma el ancho que deja la acción; en un Panel
+   angosto la acción baja y queda a la derecha. */
+.action-list__info {
+  display: flex;
+  flex: 1 1 18rem;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: var(--spacing-8);
+  min-width: 0;
+}
+
+/* Meta: Tag + metadata, gap 12. Si no entra en el ancho, envuelve (gap
+   vertical 4) en vez de cortar el texto — Quick Start §12.2. */
+.action-list__meta {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--spacing-4) var(--spacing-12);
+  max-width: 100%;
+}
+
+/* lato/14px/regular · cards/typography/secondary */
+.action-list__metadata {
+  min-width: 0;
+  color: var(--action-list-typography-secondary);
+  overflow-wrap: anywhere;
+}
+
+/* lato/16px/semibold */
+.action-list__title {
+  width: 100%;
+  font-size: var(--typography-size-16);
+  font-weight: var(--typography-weight-semibold);
+  overflow-wrap: anywhere;
+}
+
+/* lato/14px/semibold. El symbol declara `text-ellipsis`; acá envuelve
+   (Quick Start §12.2: ningún texto se corta). */
+.action-list__description {
+  width: 100%;
+  font-weight: var(--typography-weight-semibold);
+  overflow-wrap: anywhere;
+}
+
+/* Acciones: una sola (Link accent M), arriba a la derecha. */
+.action-list__actions {
+  display: flex;
+  flex-shrink: 0;
+  justify-content: flex-end;
+  margin-inline-start: auto;
+}
+
+/* — State=Loading — tres Skeleton de 260×14, 420×16 y 640×14, gap 8.
+   El radio del Skeleton del kit es `radius/sizes/24px`; se fija acá
+   para el esqueleto de este componente. Los anchos son topes: en un
+   Panel más angosto que 640 las barras se ajustan al ítem. */
+/* `.action-list__item` adelante: le gana a `.skeleton--block` sin
+   depender del orden de las hojas. */
+.action-list__item--loading {
+  flex-direction: column;
+}
+
+.action-list__item .action-list__skeleton {
+  max-width: 100%;
+  border-radius: var(--radius-size-24);
+}
+
+.action-list__item .action-list__skeleton--meta {
+  width: 16.25rem; /* 260px */
+  height: 0.875rem; /* 14px */
+}
+
+.action-list__item .action-list__skeleton--title {
+  width: 26.25rem; /* 420px */
+  height: var(--spacing-16);
+}
+
+.action-list__item .action-list__skeleton--description {
+  width: 40rem; /* 640px */
+  height: 0.875rem; /* 14px */
+}

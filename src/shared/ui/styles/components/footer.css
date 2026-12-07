@@ -1,0 +1,259 @@
+/* ===================================================================
+   AUREAL — Footer
+   Spec: componentes/footer-especificacion.md (Figma 14182:5955)
+
+   Pie de página con grupos de links y bloque de copyright.
+   Reutiliza Logos, Link y Divider (§6.1).
+   =================================================================== */
+
+/* ===================================================================
+   TOKENS — uno por modo, tal cual la tabla de variables del componente
+
+     Variable                   darkMode         lightMode
+     footer/typography          primary          primary
+     footer/background/primary  color/blue/800   color/neutral/60
+     footer/background/secondary color/blue/700  color/neutral/50
+   =================================================================== */
+
+:root,
+[data-theme='light'] {
+  --footer-background-primary: var(--color-neutral-60);
+  --footer-background-secondary: var(--color-neutral-50);
+}
+
+[data-theme='dark'] {
+  --footer-background-primary: var(--color-blue-800);
+  --footer-background-secondary: var(--color-blue-700);
+}
+
+.footer {
+  width: 100%;
+  background-color: var(--footer-background-primary);
+  color: var(--footer-typography);
+  font-family: var(--typography-family-lato);
+
+  /* Lo que hace que el footer se apoye siempre abajo, aun con poco
+     contenido: `margin-block-start: auto` empuja el elemento al final del
+     espacio libre de su contenedor, siempre que ese contenedor sea un
+     flex en columna con alto mínimo (ver `.screen-shell` más abajo).
+     Sin esto, en una pantalla con poco contenido el footer queda flotando
+     a media altura, con fondo de página debajo. */
+  margin-block-start: auto;
+}
+
+/* Contenedor de pantalla completa. Cualquier layout que combine
+   header + contenido + footer puede usarlo para que el footer quede
+   abajo de la ventana cuando el contenido no alcanza, y después del
+   contenido cuando lo excede — el patrón "sticky footer".
+
+   Se resuelve con grid en vez de flex porque así el contenido central
+   puede tener su propio `min-height: 0` sin heredar el alto del footer,
+   que es lo que rompe el scroll interno de componentes como
+   NotificationPanel o DualPanel. */
+.screen-shell {
+  display: grid;
+  grid-template-rows: auto 1fr auto;
+  min-height: 100vh;
+  min-height: 100dvh;
+}
+
+.screen-shell > * {
+  min-width: 0;
+}
+
+/* El contenido central es la fila `1fr`: nunca se estira más de lo que
+   hay ni empuja al footer fuera de la vista. */
+.screen-shell__content {
+  min-height: 0;
+}
+
+/* Dentro del shell el footer ya lo posiciona el grid, así que el margen
+   automático sobra (y en un grid se comporta distinto). */
+.screen-shell > .footer {
+  margin-block-start: 0;
+}
+
+/* `Footer Links` mide 1820px dentro de un frame de 1920 → 50px de
+   padding-inline exacto, verificado en vivo (nodo 5508:8585).
+
+   Corregido — la estructura NO es un `flex-wrap` con gap de 32px. Los
+   hijos son 4 `Links Group` de **455px cada uno**, en posiciones fijas
+   (x = 0, 455, 910, 1365 dentro de los 1820): una grilla de 4 columnas
+   iguales, sin gap. El gap de 32px del token es el padding-inline de
+   cada grupo, no la separación entre grupos.
+
+   Con `flex-wrap` + gap, los grupos tomaban el ancho de su contenido y
+   quedaban pegados a la izquierda con aire sobrante a la derecha, en vez
+   de repartirse el ancho completo. */
+.footer__links {
+  display: grid;
+  /* 4 columnas iguales es la composición del ejemplo (logo + 3 grupos).
+     `auto-fit` sobre esa base mantiene ese reparto exacto cuando vienen
+     3 grupos, y evita columnas vacías si vienen menos — el componente no
+     fija cuántos grupos recibe. */
+  grid-auto-columns: minmax(0, 1fr);
+  grid-auto-flow: column;
+  padding-inline: 3.125rem; /* 50px, verificado en vivo, sin token de spacing */
+}
+
+/* El logo ocupa la primera de las 4 columnas y va centrado
+   verticalmente: `Logo and Links` mide 455×176 y ubica el logo en y=68,
+   o sea con su centro (93) en el centro exacto del `Link Group` de
+   186px. Antes quedaba arriba, alineado con los títulos de los grupos. */
+.footer__logo-cell {
+  display: flex;
+  align-items: center;
+}
+
+.footer__logo {
+  display: block;
+  width: 12.9375rem; /* 207px */
+  height: var(--spacing-40);
+  object-fit: contain;
+}
+
+/* Padding 16/32 verificado por geometría: el `_linkAccentFooter` mide
+   391px dentro de un `Links Group` de 455 → 32px por lado (455 − 2×32 =
+   391), y arranca en y=16. El 10px de abajo viene del token
+   `spacing/10px` presente en el nodo. */
+.footer__group {
+  display: flex;
+  flex-direction: column;
+  gap: var(--spacing-8);
+  padding: var(--spacing-16) var(--spacing-32) var(--spacing-10);
+}
+
+/* Corregido — el highlight es real y va a sangre completa, sin radio.
+   `get_variable_defs` sobre el cuarto `Links Group` (5508:8549) devuelve
+   `footer/background/secondary` (#152d5c) como token propio del nodo, no
+   como un descuido: el spec pedía confirmarlo antes de replicarlo y acá
+   queda confirmado.
+
+   Medido sobre el render: el bloque va de x=1415 a 1869 —455px exactos,
+   el ancho completo de la columna— y de y=0 a 184, todo el alto del
+   `Link Group`. La esquina superior izquierda arranca en x=1415 en todas
+   las filas, o sea **sin radio**: el `border-radius: 8px` que tenía el
+   CSS no existe en el diseño. */
+.footer__group--highlight {
+  background-color: var(--footer-background-secondary);
+}
+
+/* Verificado en vivo (_linkAccentFooter/_linkBaseFooter, nodos 5508:8429
+   y 5508:8550): el título es Montserrat Semibold 16px, no 14px. */
+.footer__group-title {
+  font-family: var(--typography-family-montserrat);
+  font-weight: var(--typography-weight-semibold);
+  font-size: var(--typography-size-16);
+  line-height: var(--typography-line-height-1-5);
+  letter-spacing: var(--typography-letter-spacing-3);
+}
+
+/* Verificado en vivo: gap real entre links de 4px, no 8px (el gap de
+   8px es el que separa el título del bloque de links, no los links
+   entre sí). */
+.footer__group-links {
+  display: flex;
+  flex-direction: column;
+  gap: var(--spacing-4);
+  align-items: flex-start;
+}
+
+/* `group.rows`: los links llenan columnas de a `rows` y siguen en la
+   próxima. El gap entre columnas es el padding lateral del grupo (32). */
+.footer__group-links--columnas {
+  display: grid;
+  grid-auto-flow: column;
+  grid-template-rows: repeat(var(--footer-group-rows), auto);
+  justify-content: start;
+  justify-items: start;
+  column-gap: var(--spacing-32);
+  row-gap: var(--spacing-4);
+}
+
+/* Si el grupo no tiene ancho para dos columnas, vuelve a una sola en vez
+   de desbordar el texto. Se mide el GRUPO (container query), no la
+   ventana: el mismo Footer puede vivir a 1920 en una pantalla o en una
+   columna angosta de documentación. La query mide el ancho interior del
+   grupo (sin su padding): 352 px alcanzan para dos columnas de links de
+   contacto (~145 cada una) + el gap de 32. */
+.footer__group:has(> .footer__group-links--columnas) {
+  container-type: inline-size;
+}
+
+@container (max-width: 22rem) {
+  .footer__group-links--columnas {
+    display: flex;
+    flex-direction: column;
+  }
+}
+
+/* §4 y §6.3: el archivo fuente usa gap: 1020px entre los dos textos, un
+   valor fijo que se rompe con texto más largo o pantalla más angosta.
+   El propio spec pide space-between.
+
+   Verificado sobre el render: el texto izquierdo va de x=51 a 500 y el
+   derecho de x=1494 a 1869 — o sea que el derecho termina en 1870 =
+   1920 − 50, confirmando los 50px de padding-inline en los dos extremos.
+   El bloque `copyright` mide 45px de alto con el texto a y=20, lo que da
+   los 20px de padding-block que ya estaban. */
+.footer__copyright {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: var(--spacing-16);
+  padding: var(--spacing-20) 3.125rem; /* 50px inline, verificado en vivo */
+  font-weight: var(--typography-weight-bold);
+  font-size: var(--typography-size-12);
+  line-height: var(--typography-line-height-1-5);
+  letter-spacing: var(--typography-letter-spacing-2);
+}
+
+/* — Responsive —
+   Figma no documenta versión mobile (§6.5 del spec), así que el colapso
+   de la grilla es decisión de implementación. Se hace en dos pasos para
+   que las columnas nunca queden más angostas que su contenido: 4 → 2 →
+   1. El logo deja de estar centrado verticalmente cuando pasa a ocupar
+   su propia fila. */
+@media (max-width: 75rem) {
+  .footer__links {
+    /* `grid-auto-flow: row` para que `grid-template-columns` vuelva a
+       gobernar: con `column` el navegador seguiría creando columnas
+       nuevas en vez de envolver a la siguiente fila. */
+    grid-auto-flow: row;
+    grid-template-columns: repeat(2, 1fr);
+  }
+}
+
+@media (max-width: 45rem) {
+  .footer__links {
+    grid-auto-flow: row;
+    grid-template-columns: 1fr;
+    padding-inline: var(--spacing-24);
+  }
+
+  .footer__logo-cell {
+    padding-block-end: var(--spacing-16);
+  }
+
+  .footer__copyright {
+    padding-inline: var(--spacing-24);
+  }
+}
+
+/* ⚠️ Estos alias se declaran acá, sobre el selector del componente, y no
+   en el bloque `:root` / `[data-theme]`.
+
+   Un `var()` dentro de una custom property se sustituye en el elemento
+   donde está DECLARADA, y el valor ya resuelto se hereda fijo hacia
+   abajo. Declarado en `:root`, `var(--typography-primary)` quedaba
+   congelado en el valor del tema de la página — y adentro de una isla
+   oscura (Panel, Combo Box, FAQs Panel…), que fija su propio juego de
+   tokens, el texto salía blue-900 sobre blue-800: ilegible.
+
+   Declarado sobre el componente, se resuelve con lo que el componente
+   hereda, que es lo correcto esté donde esté. */
+
+.footer {
+  --footer-typography: var(--typography-primary);
+}

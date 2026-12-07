@@ -1,0 +1,233 @@
+/* ===================================================================
+   AUREAL — Accordion
+   Spec: componentes/accordion-especificacion.md (Figma 15722:2097)
+
+   Bloques expandibles. Reutiliza Tag (opcional) y Divider (type primary,
+   implícito segun divider-especificacion.md §5.3), sin redefinir sus
+   estilos.
+
+   Instrucción: no hay límite de items abiertos a la vez — una, varias o
+   todas las opciones pueden estar expandidas al mismo tiempo. No es un
+   acordeón de "solo una abierta" (ver Accordion.jsx).
+   =================================================================== */
+
+/* ===================================================================
+   TOKENS — uno por modo, tal cual la tabla de variables del componente
+
+     Variable               darkMode          lightMode
+     accordion/backgroud    color/blue/800    color/neutral/60
+     accordion/typography   primary           primary
+     accordion/icon/default color/teal/500    color/teal/300
+     accordion/icon/hover   color/teal/300    color/teal/500
+     accordion/icon/active  color/teal/600    color/teal/700
+
+   El typo del archivo fuente (`backgroud`, sin la "n") se documenta pero
+   no se propaga al código.
+
+   `typography/primary` es el alias semántico de cada modo: #fdfdfd
+   (neutral-50) en oscuro, #061533 (blue-900) en claro — el mismo par que
+   usa Access Panel, y el que muestra el render del componente.
+
+   Selectores `[data-theme]` a secas, no `:root[data-theme]`: el tema se
+   puede acotar a un contenedor y las custom properties se heredan, así
+   que un Accordion claro puede vivir dentro de una pantalla oscura sin
+   tocar el `<html>` (mismo patrón que Scrollbar y Access Panel).
+
+   ⚠️ `accordion/icon/default` en lightMode = teal/300 sale de la tabla de
+   variables, pero el render del componente muestra teal/600 — y teal/600
+   es también `actionIcon/accent/default` en claro, con el que coinciden
+   el hover y el active de esta misma tabla.
+
+   ⚠️ Desvío de la tabla en claro (Quick Start §10.6): el chevron necesita
+   3:1 sobre el fondo neutral-60 del Accordion y no llegaba:
+     default  teal/300 → teal/600   1,81 → 3,84 (el valor del render)
+     hover    teal/500 → teal/700   2,36 → 5,55
+   El active ya era teal/700. En oscuro no cambia nada.
+   =================================================================== */
+
+:root,
+[data-theme='light'],
+.accordion--light {
+  --accordion-background: var(--color-neutral-60); /* #f8f8f8 */
+  --accordion-typography: var(--color-blue-900); /* #061533 */
+  --accordion-icon-default: var(--color-teal-600); /* ⚠️ tabla: teal-300, 1,81:1 */
+  --accordion-icon-hover: var(--color-teal-700); /* ⚠️ tabla: teal-500, 2,36:1 */
+  --accordion-icon-active: var(--color-teal-700); /* #047072 */
+}
+
+[data-theme='dark'],
+.accordion--dark {
+  --accordion-background: var(--color-blue-800); /* #0f2144 */
+  --accordion-typography: var(--color-neutral-50); /* #fdfdfd */
+  --accordion-icon-default: var(--color-teal-500); /* #00b6b8 */
+  --accordion-icon-hover: var(--color-teal-300); /* #56ccce */
+  --accordion-icon-active: var(--color-teal-600); /* #058c8e */
+}
+
+/* ===================================================================
+   MEDIDAS
+
+   Tomadas sobre el render del componente (export a 2x: el divider de 1px
+   ocupa 2px, y a esa escala todos los valores caen en tokens del kit).
+   El MCP de Figma no estaba autenticado para confirmarlas en vivo.
+
+     padding          20px vertical / 24px horizontal
+     gap entre items  8px
+     gap título→línea 4px
+     título           lato 12px semibold, line-height 1.5
+     chevron          ícono de 24px
+
+   Contraste contra el render (tarjeta de 4 items, 612×181px): alto
+   calculado 180 vs 181 medidos, paso entre líneas 37 vs 36.6, centro del
+   primer chevron a 32px del borde vs 31.75.
+   =================================================================== */
+
+.accordion {
+  display: flex;
+  flex-direction: column;
+  gap: var(--spacing-16);
+  /* ⚠️ Corregido: tenía `min-width: 25rem` (400px) del archivo fuente, y
+     a 390px de viewport el componente medía 400 dentro de un contenedor
+     de 358 — desbordaba. Y sin `width` se dimensionaba al contenido, así
+     que el ancho dependía del largo de los títulos y descripciones.
+
+     Ahora ocupa el ancho de su contenedor y respeta el máximo: cerrado y
+     abierto miden exactamente lo mismo, y en mobile se adapta en vez de
+     encogerse o desbordar. */
+  width: 100%;
+  min-width: 0;
+  max-width: 106rem; /* 1696px */
+  padding: var(--spacing-20) var(--spacing-24);
+  border-radius: var(--radius-size-12);
+  background-color: var(--accordion-background);
+  color: var(--accordion-typography);
+}
+
+.accordion__list {
+  display: flex;
+  flex-direction: column;
+  gap: var(--spacing-8);
+}
+
+/* Spec §4.3 y §8.4: el item completo es el disparador, no solo el
+   encabezado — el área de click abarca toda la fila. */
+.accordion__item {
+  display: flex;
+  flex-direction: column;
+  gap: var(--spacing-4);
+  width: 100%;
+  color: inherit;
+}
+
+.accordion__heading:focus-visible {
+  outline: var(--focus-ring-width) var(--border-style-solid) var(--focus-ring-color);
+  outline-offset: var(--spacing-4);
+  border-radius: var(--radius-size-4);
+}
+
+/* La cabecera es el `<button>` disparador: se resetea el botón para que
+   se vea exactamente como la fila de antes. */
+.accordion__heading {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--spacing-16);
+  width: 100%;
+  padding: 0;
+  border: none;
+  background: none;
+  color: inherit;
+  font: inherit;
+  text-align: start;
+  cursor: pointer;
+}
+
+.accordion__title {
+  font-family: var(--typography-family-lato);
+  font-weight: var(--typography-weight-semibold);
+  font-size: var(--typography-size-12);
+  line-height: var(--typography-line-height-1-5);
+  letter-spacing: var(--typography-letter-spacing-3);
+  /* El título nunca se corta: si no entra, parte en varias líneas. */
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+/* El chevron es un Action Icon type="accent" (verificado en vivo sobre
+   15722:2097 / 7136:22888), pero se dibuja como `span`: el item completo
+   ya es un `<button>` y anidar botones es HTML inválido. Toma el color de
+   los tokens del Accordion, que en claro no coinciden con los de Action
+   Icon — ver la nota de la tabla de arriba. */
+.accordion__chevron {
+  flex-shrink: 0;
+  display: grid;
+  place-items: center;
+  width: var(--icons-size-24);
+  height: var(--icons-size-24);
+  color: var(--accordion-icon-default);
+  /* Spec §8.2: un solo ícono rotado en vez de dos assets distintos. */
+  transition: transform var(--motion-base), color var(--motion-fast);
+}
+
+.accordion__heading:hover .accordion__chevron {
+  color: var(--accordion-icon-hover);
+}
+
+.accordion__heading:active .accordion__chevron {
+  color: var(--accordion-icon-active);
+}
+
+.accordion__heading[aria-expanded='true'] .accordion__chevron {
+  transform: rotate(180deg);
+}
+
+/* El Divider de cada item no tiene variable propia en la tabla del
+   Accordion, y en el render toma el mismo color que el texto: #fdfdfd en
+   oscuro, #061533 en claro. Hereda, entonces, en vez de quedarse con el
+   `divider/primary` global (neutral-50), que en claro sería invisible. */
+.accordion .divider {
+  color: inherit;
+}
+
+/* La apertura se anima SÓLO en vertical, con `grid-template-rows` de
+   `0fr` a `1fr`: es la única forma de animar a alto automático sin medir
+   el contenido con JS y sin tocar el ancho. El hijo necesita
+   `min-height: 0` y `overflow: hidden` para poder colapsar.
+
+   Antes no había animación —el spec §7.3 dice que en Figma el colapso es
+   instantáneo— y el panel aparecía de golpe. */
+.accordion__panel-wrap {
+  display: grid;
+  grid-template-rows: 0fr;
+  transition: grid-template-rows var(--motion-base);
+}
+
+.accordion__item--abierto .accordion__panel-wrap {
+  grid-template-rows: 1fr;
+}
+
+.accordion__panel {
+  display: flex;
+  flex-direction: column;
+  gap: var(--spacing-12);
+  min-height: 0;
+  overflow: hidden;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .accordion__panel-wrap {
+    transition: none;
+  }
+}
+
+.accordion__description {
+  font-family: var(--typography-family-lato);
+  font-weight: var(--typography-weight-regular);
+  font-size: var(--typography-size-12);
+  line-height: var(--typography-line-height-1-5);
+  letter-spacing: var(--typography-letter-spacing-3);
+  color: var(--accordion-typography);
+  /* Sin max-width: la descripción se adapta al contenedor y no se corta. */
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
